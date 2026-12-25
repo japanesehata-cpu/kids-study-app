@@ -1,0 +1,144 @@
+import { animate, motion, useAnimationControls, useMotionValue } from 'framer-motion'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useSwipe } from '../../shared/useSwipe'
+import { CELL_COUNT, SIZE } from '../rules/fields'
+import { planMove } from '../rules/move'
+import type { Cells, Direction, MovePlan } from '../rules/types'
+import { STEP } from './geometry'
+import { PieceView } from './PieceView'
+import { TurnEffects } from './TurnEffects'
+
+export interface ShownTurn {
+  key: number
+  plan: MovePlan
+  /** The piece that came in at the end of the turn. */
+  enteredId: number | null
+}
+
+interface Props {
+  cells: Cells
+  target: number
+  turn: ShownTurn | null
+  swipeEnabled: boolean
+  /** Returns false when the swipe did nothing, and the board shakes its head. */
+  onSwipe: (dir: Direction) => boolean
+  /** When set, tapping a piece chooses it. */
+  onPick?: (cell: number) => void
+  picked?: number[]
+  /** Shows a finger drawing this direction over the board. */
+  hint?: Direction | null
+  above: ReactNode
+  below: ReactNode
+  children?: ReactNode
+}
+
+/** The whole play screen: the board in the middle, and the full screen as the swipe area. */
+export function PlayArea({ cells, target, turn, swipeEnabled, onSwipe, onPick, picked = [], hint, above, below, children }: Props) {
+  const boardRef = useRef<HTMLDivElement>(null)
+  const [unit, setUnit] = useState(80)
+  const drag = useMotionValue(0)
+  const shake = useAnimationControls()
+  const [preview, setPreview] = useState<MovePlan | null>(null)
+  // Counts drags, so that settling back after a cancelled one never cuts into the next.
+  const dragCount = useRef(0)
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const width = boardRef.current?.clientWidth
+      if (width) setUnit(width / SIZE)
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
+
+  const swipe = useSwipe({
+    enabled: swipeEnabled,
+    step: () => unit,
+    onDrag(dir, progress) {
+      dragCount.current++
+      if (!dir) {
+        drag.jump(0)
+        if (preview) setPreview(null)
+        return
+      }
+      if (preview?.dir !== dir) {
+        drag.jump(0)
+        setPreview(planMove(cells, target, dir))
+      }
+      drag.jump(progress)
+    },
+    onSwipe(dir) {
+      // The pieces are told to stop following the finger before anything resets it, so they
+      // slide on from where they are.
+      setPreview(null)
+      if (!onSwipe(dir)) {
+        const { x, y } = STEP[dir]
+        void shake.start({ x: [0, x * 8, x * -5, 0], y: [0, y * 8, y * -5, 0], transition: { duration: 0.25 } })
+      }
+    },
+    onCancel() {
+      const count = dragCount.current
+      void animate(drag, 0, { duration: 0.12 }).then(() => {
+        if (count === dragCount.current) setPreview(null)
+      })
+    },
+  })
+
+  const moving = new Set(preview?.movingIds)
+  const meeting = new Set(preview?.merges.flatMap((m) => [m.moved.id, m.stayed.id]))
+
+  return (
+    <div className="screen play" data-testid="play" {...swipe}>
+      {above}
+      <motion.div className="board" animate={shake}>
+        <div className="board-inner" ref={boardRef}>
+          {Array.from({ length: CELL_COUNT }, (_, i) => (
+            <div key={i} className="cell" />
+          ))}
+          {cells.map(
+            (piece, cell) =>
+              piece && (
+                <PieceView
+                  key={piece.id}
+                  piece={piece}
+                  cell={cell}
+                  unit={unit}
+                  dragging={preview && moving.has(piece.id) ? preview.dir : null}
+                  drag={drag}
+                  glowing={meeting.has(piece.id)}
+                  picked={picked.includes(cell)}
+                  enterFrom={turn?.enteredId === piece.id ? turn.plan.dir : null}
+                />
+              ),
+          )}
+          {turn && <TurnEffects key={turn.key} turnKey={turn.key} plan={turn.plan} target={target} unit={unit} />}
+          {onPick && (
+            <div className="pickers">
+              {cells.map((piece, cell) =>
+                piece ? (
+                  <button key={cell} type="button" className="picker" aria-label={`${piece.value}`} aria-pressed={picked.includes(cell)} onClick={() => onPick(cell)} />
+                ) : (
+                  <span key={cell} />
+                ),
+              )}
+            </div>
+          )}
+          {hint && (
+            <motion.div
+              key={hint}
+              className="hint-finger"
+              initial={{ x: 0, y: 0, opacity: 0 }}
+              animate={{ x: STEP[hint].x * unit * 1.5, y: STEP[hint].y * unit * 1.5, opacity: [0, 1, 1, 0] }}
+              transition={{ duration: 1.3, repeat: Infinity, repeatDelay: 0.5 }}
+            >
+              👆
+            </motion.div>
+          )}
+        </div>
+      </motion.div>
+      {below}
+      {children}
+    </div>
+  )
+}

@@ -1,0 +1,95 @@
+import { CELL_COUNT, FIELDS, FIELD_ORDER, CATERPILLAR_BITES } from '../rules/fields'
+import { PLANTED_MAX, type Garden } from '../rules/garden'
+import type { Board, Cells, FieldId, Piece } from '../rules/types'
+import { readJson, writeJson } from '../../shared/storage'
+
+export const SAVE_KEY = 'puzzle-games:flower-garden:v1'
+
+export type GuideId = 'basic' | 'caterpillar'
+const GUIDES: GuideId[] = ['basic', 'caterpillar']
+
+export interface Save {
+  version: 1
+  lastField: FieldId
+  lastTarget: number | null
+  clearedFields: FieldId[]
+  seenGuides: GuideId[]
+  boards: Partial<Record<FieldId, Board>>
+  garden: Garden
+}
+
+export function emptySave(): Save {
+  return {
+    version: 1,
+    lastField: 'first',
+    lastTarget: null,
+    clearedFields: [],
+    seenGuides: [],
+    boards: {},
+    garden: { total: 0, recent: [] },
+  }
+}
+
+type StoredPiece = Omit<Piece, 'id'>
+const strip = (p: Piece): StoredPiece => ({ kind: p.kind, value: p.value })
+
+export function writeSave(save: Save): void {
+  const boards = Object.fromEntries(
+    Object.entries(save.boards).map(([field, b]) => [
+      field,
+      { field: b.field, target: b.target, cells: b.cells.map((p) => p && strip(p)), next: strip(b.next), bloomed: b.bloomed },
+    ]),
+  )
+  writeJson(SAVE_KEY, { ...save, boards })
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
+const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0
+const isField = (v: unknown): v is FieldId => FIELD_ORDER.includes(v as FieldId)
+const isTarget = (v: unknown): v is number => Object.values(FIELDS).some((f) => f.targets.includes(v as number))
+
+function readPiece(raw: unknown, target: number, id: number): Piece | null {
+  if (!isRecord(raw) || !isCount(raw.value) || raw.value < 1) return null
+  if (raw.kind === 'fairy' && raw.value < target) return { id, kind: 'fairy', value: raw.value }
+  if (raw.kind === 'caterpillar' && CATERPILLAR_BITES.includes(raw.value)) return { id, kind: 'caterpillar', value: raw.value }
+  return null
+}
+
+function readBoard(field: FieldId, raw: unknown): Board | null {
+  if (!isRecord(raw) || !Array.isArray(raw.cells) || raw.cells.length !== CELL_COUNT) return null
+  const target = raw.target as number
+  if (!FIELDS[field].targets.includes(target) || !isCount(raw.bloomed)) return null
+  const cells: Cells = []
+  for (const [i, cell] of raw.cells.entries()) {
+    const piece = cell === null ? null : readPiece(cell, target, i + 1)
+    if (cell !== null && !piece) return null
+    cells.push(piece)
+  }
+  const next = readPiece(raw.next, target, CELL_COUNT + 1)
+  if (!next || cells.every((p) => !p)) return null
+  return { field, target, cells, next, bloomed: raw.bloomed, nextId: CELL_COUNT + 2 }
+}
+
+/** Reads the save piece by piece: a damaged part goes back to its initial state without
+ * taking the rest (above all, the child's garden) with it. */
+export function loadSave(): Save {
+  const save = emptySave()
+  const raw = readJson(SAVE_KEY)
+  if (!isRecord(raw)) return save
+  if (isField(raw.lastField)) save.lastField = raw.lastField
+  if (isTarget(raw.lastTarget)) save.lastTarget = raw.lastTarget
+  if (Array.isArray(raw.clearedFields)) save.clearedFields = FIELD_ORDER.filter((f) => (raw.clearedFields as unknown[]).includes(f))
+  if (Array.isArray(raw.seenGuides)) save.seenGuides = GUIDES.filter((g) => (raw.seenGuides as unknown[]).includes(g))
+  if (isRecord(raw.boards)) {
+    for (const field of FIELD_ORDER) {
+      const board = readBoard(field, raw.boards[field])
+      if (board) save.boards[field] = board
+    }
+  }
+  if (isRecord(raw.garden)) {
+    const recent = Array.isArray(raw.garden.recent) ? raw.garden.recent.filter(isTarget).slice(-PLANTED_MAX) : []
+    const total = isCount(raw.garden.total) ? raw.garden.total : 0
+    save.garden = { total: Math.max(total, recent.length), recent }
+  }
+  return save
+}

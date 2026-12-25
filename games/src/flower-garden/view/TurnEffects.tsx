@@ -1,0 +1,146 @@
+import { motion } from 'framer-motion'
+import type { Merge, MovePlan } from '../rules/types'
+import { FlowerArt } from './FlowerArt'
+import { ButterflyArt, PieceArt } from './PieceArt'
+import { column, row } from './geometry'
+import { S } from './strings'
+
+interface Props {
+  /** Changes every turn; also picks the words of praise. */
+  turnKey: number
+  plan: MovePlan
+  target: number
+  unit: number
+}
+
+/** What is left to see of a finished turn: the board already shows the result, so none of
+ * this can hold up the next swipe. Everything ends invisible and is replaced next turn. */
+export function TurnEffects({ turnKey, plan, target, unit }: Props) {
+  const place = (cell: number) => ({ x: column(cell) * unit, y: row(cell) * unit })
+  const blooms = plan.merges.filter((m) => m.kind === 'bloom')
+  return (
+    <div className="effects" aria-hidden="true">
+      {plan.merges.map((merge) => (
+        <div key={merge.at}>
+          <Leaving merge={merge} unit={unit} place={place} />
+          {merge.kind === 'merge' && <Burst {...place(merge.at)} unit={unit} count={5} reach={0.75} shape="heart" />}
+          {merge.kind === 'bloom' && <Bloom {...place(merge.at)} unit={unit} target={target} rainbow={blooms.length > 1} />}
+          {merge.kind === 'eat' && <FlyAway {...place(merge.at)} unit={unit} />}
+        </div>
+      ))}
+      {blooms.length > 0 && (
+        <Praise
+          text={blooms.length > 1 ? S.bigPraise : S.praise[turnKey % S.praise.length]}
+          cell={blooms[0].at}
+          unit={unit}
+          big={blooms.length > 1}
+        />
+      )}
+    </div>
+  )
+}
+
+interface Spot {
+  x: number
+  y: number
+  unit: number
+}
+
+/** The two that met: one fades where it stood; before a bloom the other slides in first,
+ * since no piece is left on the board to do it. */
+function Leaving({ merge, unit, place }: { merge: Merge; unit: number; place: (cell: number) => { x: number; y: number } }) {
+  const size = { width: unit, height: unit }
+  return (
+    <>
+      <motion.div className="effect" style={{ ...size, ...place(merge.at) }} initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 0.14, delay: 0.06 }}>
+        <PieceArt piece={merge.stayed} />
+      </motion.div>
+      {merge.kind === 'bloom' && (
+        <motion.div className="effect" style={size} initial={{ ...place(merge.from), opacity: 1 }} animate={{ ...place(merge.at), opacity: 0 }} transition={{ duration: 0.18 }}>
+          <PieceArt piece={merge.moved} />
+        </motion.div>
+      )}
+    </>
+  )
+}
+
+function Bloom({ x, y, unit, target, rainbow }: Spot & { target: number; rainbow: boolean }) {
+  const size = { width: unit, height: unit }
+  return (
+    <>
+      {(rainbow ? [0, 0.12, 0.24] : [0, 0.14]).map((delay) => (
+        <motion.div
+          key={delay}
+          className={`effect ring${rainbow ? ' rainbow' : ''}`}
+          style={{ ...size, x, y }}
+          initial={{ scale: 0.2, opacity: 0.9 }}
+          animate={{ scale: 2.3, opacity: 0 }}
+          transition={{ duration: 0.7, delay: 0.1 + delay, ease: 'easeOut' }}
+        />
+      ))}
+      <motion.div
+        className="effect"
+        style={{ ...size, x }}
+        initial={{ y, scale: 0, rotate: -90, opacity: 1 }}
+        animate={{ y: [y, y, y, y - unit * 0.6], scale: [0, 1.6, 1.4, 0.7], rotate: [-90, 12, 0, 0], opacity: [1, 1, 1, 0] }}
+        transition={{ duration: 1.25, times: [0, 0.28, 0.7, 1], delay: 0.08 }}
+      >
+        <FlowerArt petals={target} />
+      </motion.div>
+      <Burst x={x} y={y} unit={unit} count={12} reach={1.5} shape="petal" />
+    </>
+  )
+}
+
+/** Little shapes flying outwards from the middle of a cell. */
+function Burst({ x, y, unit, count, reach, shape }: Spot & { count: number; reach: number; shape: 'heart' | 'petal' }) {
+  const centre = { x: x + unit / 2 - 8, y: y + unit / 2 - 8 }
+  return (
+    <>
+      {Array.from({ length: count }, (_, i) => {
+        const angle = ((i + 0.25) / count) * Math.PI * 2
+        const far = reach * unit * (i % 2 ? 0.72 : 1)
+        return (
+          <motion.div
+            key={i}
+            className={`effect ${shape} c${i % 4}`}
+            initial={{ ...centre, scale: 0, opacity: 1 }}
+            animate={{ x: centre.x + Math.cos(angle) * far, y: centre.y + Math.sin(angle) * far + unit * 0.2, scale: [0, 1.1, 0.7], rotate: shape === 'petal' ? 220 : 0, opacity: [1, 1, 0] }}
+            transition={{ duration: shape === 'petal' ? 1 : 0.55, delay: shape === 'petal' ? 0.2 : 0.08, ease: 'easeOut' }}
+          />
+        )
+      })}
+    </>
+  )
+}
+
+function FlyAway({ x, y, unit }: Spot) {
+  return (
+    <motion.div
+      className="effect"
+      style={{ width: unit, height: unit }}
+      initial={{ x, y, scale: 0, opacity: 1 }}
+      animate={{ x: x + unit * 0.6, y: y - unit * 1.4, scale: [0, 0.9, 0.8], rotate: [0, -12, 12, 0], opacity: [1, 1, 0] }}
+      transition={{ duration: 1.1, delay: 0.3 }}
+    >
+      <ButterflyArt />
+    </motion.div>
+  )
+}
+
+function Praise({ text, cell, unit, big }: { text: string; cell: number; unit: number; big: boolean }) {
+  // Kept inside the board: centred over the flower's column, but never beyond the edges.
+  const centre = Math.min(Math.max((column(cell) + 0.5) * unit, unit * 1.05), unit * 2.95)
+  const top = Math.max(row(cell) * unit - unit * 0.35, 0)
+  return (
+    <motion.div
+      className={`effect praise${big ? ' big' : ''}`}
+      style={{ width: unit * 2.4, x: centre - unit * 1.2 }}
+      initial={{ y: top + unit * 0.4, scale: 0, opacity: 1 }}
+      animate={{ y: [top + unit * 0.4, top, top, top - unit * 0.3], scale: [0, 1.2, 1, 1], opacity: [1, 1, 1, 0] }}
+      transition={{ duration: 1.3, times: [0, 0.25, 0.75, 1], delay: 0.15 }}
+    >
+      {text}
+    </motion.div>
+  )
+}

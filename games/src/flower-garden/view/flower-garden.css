@@ -1,0 +1,489 @@
+.play {
+  justify-content: space-between;
+  /* The board is as large as the width allows, unless the screen is too short for the
+     header and the next piece to fit around it. */
+  --board-size: min(
+    calc(100vw - 24px),
+    calc(100dvh - 262px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
+    480px
+  );
+}
+
+.play-header {
+  width: 100%;
+  max-width: 480px;
+}
+
+.play-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.play-side {
+  display: flex;
+  gap: 6px;
+}
+
+.target {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.target-flower {
+  /* Gives way first when the buttons need the room (320px screens). */
+  width: min(60px, calc(100vw - 296px));
+}
+
+.target-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.target-text small {
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.target-text strong {
+  font-size: 44px;
+  color: var(--pink-deep);
+}
+
+.buds {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 8px;
+  height: 32px;
+}
+
+.bud {
+  width: 32px;
+  height: 32px;
+}
+
+.bud.empty {
+  margin: 7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 60% 60% 50% 50%;
+  background: #cfe9c9;
+  border: 2px solid #a7d3a0;
+}
+
+.bud.last {
+  background: #ffe08a;
+  border-color: #ffc94d;
+  animation: last-bud 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes last-bud {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg) scale(1.35);
+    box-shadow: 0 0 12px 5px rgba(255, 208, 90, 0.75);
+  }
+}
+
+.board {
+  width: var(--board-size);
+  height: var(--board-size);
+  padding: 6px;
+  border-radius: 28px;
+  background: var(--board);
+  box-shadow: 0 6px 0 var(--shadow);
+}
+
+.board-inner {
+  position: relative;
+  display: grid;
+  grid-template: repeat(4, 1fr) / repeat(4, 1fr);
+  width: 100%;
+  height: 100%;
+}
+
+.cell {
+  margin: 3px;
+  border-radius: 20px;
+  background: var(--cell);
+}
+
+.piece,
+.effects,
+.effect {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.piece {
+  padding: 3px;
+}
+
+.piece-body {
+  border-radius: 24%;
+}
+
+.piece svg,
+.effect svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.piece-body.glowing {
+  box-shadow: 0 0 0 4px #fff, 0 0 18px 6px #ffd166;
+}
+
+.piece-body.picked {
+  box-shadow: 0 0 0 5px var(--pink-deep);
+}
+
+.effects,
+.hint-finger {
+  pointer-events: none;
+}
+
+.petal,
+.heart {
+  width: 16px;
+  height: 16px;
+  color: #ff8fb8;
+}
+
+.petal {
+  background: currentColor;
+  border-radius: 70% 70% 70% 0;
+}
+
+.heart::before {
+  content: '♥';
+  display: block;
+  font-size: 20px;
+  line-height: 16px;
+}
+
+.c1 {
+  color: #7cc8f5;
+}
+
+.c2 {
+  color: #ffc94d;
+}
+
+.c3 {
+  color: #b394f0;
+}
+
+.ring {
+  border-radius: 50%;
+  border: 6px solid #ffe08a;
+}
+
+.ring.rainbow {
+  border: 0;
+  background: conic-gradient(#ff8fb8, #ffc94d, #9be08f, #7cc8f5, #b394f0, #ff8fb8);
+  mask: radial-gradient(closest-side, transparent 78%, #000 80%);
+}
+
+.praise {
+  z-index: 5;
+  font-size: min(8.5vw, 38px);
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--pink-deep);
+  -webkit-text-stroke: 7px #fff;
+  paint-order: stroke fill;
+}
+
+.praise.big {
+  font-size: min(11vw, 48px);
+  color: #8a63d8;
+}
+
+.rain {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.rain .petal {
+  position: absolute;
+  top: 0;
+}
+
+.pickers {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(4, 1fr) / repeat(4, 1fr);
+}
+
+.picker {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+.hint-finger {
+  position: absolute;
+  top: 38%;
+  left: 38%;
+  font-size: 60px;
+}
+
+.next,
+.talk {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: max(84px, 14dvh);
+  gap: 12px;
+  font-weight: 700;
+}
+
+.next-piece {
+  width: clamp(72px, calc(14dvh - 14px), 104px);
+}
+
+.talk {
+  font-size: 22px;
+}
+
+.talk p {
+  margin: 0;
+  text-align: center;
+}
+
+.talk small {
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
+  color: var(--text-soft);
+}
+
+.butterfly {
+  width: 64px;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(255, 236, 246, 0.82);
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 380px);
+  padding: 20px 16px;
+  border-radius: 32px;
+  background: var(--card);
+  box-shadow: 0 8px 0 var(--shadow);
+}
+
+.panel p {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.panel .big {
+  font-size: 28px;
+  color: var(--pink-deep);
+}
+
+.panel .big-button {
+  width: 220px;
+}
+
+.dancer {
+  width: min(34vw, 20dvh, 150px);
+}
+
+.sum {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 28px;
+}
+
+.sum svg {
+  display: block;
+  width: 72px;
+}
+
+.bouquet {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.bouquet span {
+  width: 42px;
+}
+
+.visitor-news span {
+  display: block;
+  width: 92px;
+  margin: 0 auto;
+}
+
+.visitor svg,
+.visitor-news svg {
+  display: block;
+  width: 100%;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 480px;
+}
+
+.title-row h1 {
+  margin: 0;
+  font-size: 23px;
+}
+
+.title-row small {
+  display: block;
+  margin-top: 3px;
+  font-size: 15px;
+  color: var(--text-soft);
+}
+
+.fields {
+  gap: min(14px, 2dvh);
+}
+
+.field-card {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 480px;
+  max-height: 150px;
+  text-align: left;
+}
+
+.field-card.first {
+  background: var(--blue-pale);
+}
+
+.field-card.ten {
+  background: var(--pink-pale);
+}
+
+.field-card.caterpillar {
+  background: #e8f7d8;
+}
+
+.field-card.various {
+  background: #eee6ff;
+}
+
+.field-art {
+  width: min(24vw, 12dvh, 96px);
+}
+
+.field-art svg {
+  display: block;
+}
+
+.field-name {
+  font-size: 20px;
+}
+
+.field-name small {
+  display: block;
+  margin-top: 6px;
+  font-size: 15px;
+}
+
+.field-cleared {
+  position: absolute;
+  top: 6px;
+  right: 12px;
+  font-size: 13px;
+  color: var(--pink-deep);
+}
+
+.garden {
+  gap: 10px;
+}
+
+.meadow {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  max-width: 480px;
+  border-radius: 32px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #d3effd 0 22%, #c9ecbd 22%, #a9dba0);
+}
+
+.planted {
+  position: absolute;
+  width: 12%;
+}
+
+.visitor {
+  position: absolute;
+  z-index: 20;
+  width: 84px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* Short phones: the finished panel has to fit with a visitor's news in it. */
+@media (max-height: 640px) {
+  .panel {
+    gap: 8px;
+    padding: 14px 12px;
+  }
+
+  .panel .big {
+    font-size: 23px;
+  }
+
+  .panel p {
+    font-size: 17px;
+  }
+
+  .dancer {
+    width: 14dvh;
+  }
+
+  .bouquet span {
+    width: 36px;
+  }
+
+  .visitor-news span {
+    width: 64px;
+  }
+}

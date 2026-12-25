@@ -17,6 +17,9 @@
 | [development-guidelines.md](docs/development-guidelines.md) | 開発の手順と規約 |
 | [glossary.md](docs/glossary.md) | 用語 |
 
+## おとぎパズル（games/）
+同じリポジトリの `games/` に、別のアプリ「おとぎパズル」（パズルゲーム集）があります。仕様は [games/docs/](games/docs/product-requirements.md) が正です。`npm run dev:games` で http://localhost:5174/kids-study-app/games/ に起動します。
+
 ## 開発
 ```bash
 npm install

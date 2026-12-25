@@ -1,0 +1,79 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { stubStorage } from '../../../shared/__tests__/memoryStorage'
+import { cellsOf } from '../../rules/__tests__/helpers'
+import { SAVE_KEY } from '../../state/save'
+import FlowerGarden from '../FlowerGarden'
+import { PlayArea } from '../PlayArea'
+
+let stored: Map<string, string>
+beforeEach(() => {
+  stored = stubStorage()
+})
+afterEach(cleanup)
+
+/** Moves one finger through the given points; the last one is where it lets go. */
+function finger(...points: [number, number][]) {
+  const area = screen.getByTestId('play')
+  const at = ([clientX, clientY]: [number, number]) => ({ pointerId: 1, clientX, clientY })
+  fireEvent.pointerDown(area, at(points[0]))
+  for (const p of points.slice(1)) fireEvent.pointerMove(area, at(p))
+  fireEvent.pointerUp(area, at(points.at(-1)!))
+}
+
+function renderArea() {
+  const onSwipe = vi.fn(() => true)
+  const cells = cellsOf(0, 5, ...Array(14).fill(0))
+  render(<PlayArea cells={cells} target={10} turn={null} swipeEnabled onSwipe={onSwipe} above={null} below={null} />)
+  return onSwipe
+}
+
+it('takes the larger axis of a slanted swipe', () => {
+  const onSwipe = renderArea()
+  finger([200, 200], [150, 180], [110, 170])
+  expect(onSwipe.mock.calls).toEqual([['left']])
+})
+
+it('does nothing when the finger comes back before letting go', () => {
+  const onSwipe = renderArea()
+  finger([200, 200], [120, 200], [198, 201])
+  expect(onSwipe).not.toHaveBeenCalled()
+})
+
+it('ignores a second finger', () => {
+  const onSwipe = renderArea()
+  const area = screen.getByTestId('play')
+  fireEvent.pointerDown(area, { pointerId: 1, clientX: 200, clientY: 200 })
+  fireEvent.pointerDown(area, { pointerId: 2, clientX: 50, clientY: 50 })
+  fireEvent.pointerUp(area, { pointerId: 2, clientX: 250, clientY: 50 })
+  expect(onSwipe).not.toHaveBeenCalled()
+})
+
+function storeStuckBoard() {
+  stored.set(
+    SAVE_KEY,
+    JSON.stringify({
+      version: 1,
+      lastField: 'ten',
+      seenGuides: ['basic'],
+      boards: { ten: { target: 10, bloomed: 3, cells: Array(16).fill({ kind: 'fairy', value: 6 }), next: { kind: 'fairy', value: 2 } } },
+    }),
+  )
+}
+
+it('frees a stuck board once two pieces are chosen, and a choice can be taken back', () => {
+  storeStuckBoard()
+  render(<FlowerGarden onHome={() => {}} />)
+  const pickers = () => screen.queryAllByRole('button', { name: '6' })
+  expect(pickers()).toHaveLength(16)
+  fireEvent.click(pickers()[0])
+  fireEvent.click(pickers()[0])
+  fireEvent.click(pickers()[5])
+  expect(pickers()).toHaveLength(16)
+  fireEvent.click(pickers()[6])
+  expect(pickers()).toHaveLength(0)
+  const saved = JSON.parse(stored.get(SAVE_KEY)!)
+  expect(saved.boards.ten.cells.filter(Boolean)).toHaveLength(14)
+  expect(saved.boards.ten.bloomed).toBe(3)
+})

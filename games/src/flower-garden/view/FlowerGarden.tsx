@@ -1,0 +1,77 @@
+import { useEffect, useRef, useState } from 'react'
+import { random } from '../../shared/random'
+import type { GameProps } from '../../shared/gameTypes'
+import type { Direction, FieldId } from '../rules/types'
+import { loadSave, writeSave } from '../state/save'
+import { markGuideSeen, openField, rescuePieces, swipe, type Session } from '../state/session'
+import { FieldsScreen } from './FieldsScreen'
+import { GardenScreen } from './GardenScreen'
+import type { ShownTurn } from './PlayArea'
+import { PlayScreen } from './PlayScreen'
+import { playComplete, playStart, playTurnSounds, playVisitor } from './sounds'
+import './flower-garden.css'
+
+type View = 'play' | 'fields' | 'garden'
+
+export default function FlowerGarden({ start, onHome }: GameProps) {
+  const [view, setView] = useState<View>(start === 'garden' ? 'garden' : 'play')
+  const [session, setSession] = useState<Session>(() => {
+    const save = loadSave()
+    return openField(save, save.lastField, random)
+  })
+  const [turn, setTurn] = useState<ShownTurn | null>(null)
+  // Two swipes can arrive before React has drawn the first, so turns build on this and not
+  // on the state of the last render.
+  const latest = useRef(session)
+  const turnKey = useRef(0)
+
+  useEffect(() => writeSave(session.save), [session.save])
+
+  const update = (next: Session) => {
+    latest.current = next
+    setSession(next)
+  }
+
+  const open = (field: FieldId) => {
+    setTurn(null)
+    update(openField(latest.current.save, field, random))
+    setView('play')
+    playStart()
+  }
+
+  const onSwipe = (dir: Direction): boolean => {
+    const enteredId = latest.current.board.next.id
+    const result = swipe(latest.current, dir, random)
+    if (!result) return false
+    update(result.session)
+    setTurn({ key: ++turnKey.current, plan: result.turn.plan, enteredId })
+    playTurnSounds(result.turn.plan, result.session.board.target, result.session.board.bloomed)
+    if (result.session.finished) playComplete()
+    if (result.session.finished?.visitor != null) playVisitor()
+    return true
+  }
+
+  const continueField = () => open(latest.current.save.lastField)
+
+  if (view === 'fields') return <FieldsScreen save={session.save} onChoose={open} onHome={onHome} />
+  if (view === 'garden') return <GardenScreen garden={session.save.garden} onHome={onHome} onPlay={continueField} />
+  return (
+    <PlayScreen
+      key={session.board.field}
+      session={session}
+      turn={turn}
+      onSwipe={onSwipe}
+      onRescue={(chosen) => {
+        const next = rescuePieces(latest.current, chosen)
+        if (!next) return
+        setTurn(null)
+        update(next)
+      }}
+      onGuideSeen={(guide) => update(markGuideSeen(latest.current, guide))}
+      onNext={continueField}
+      onHome={onHome}
+      onFields={() => setView('fields')}
+      onGarden={() => setView('garden')}
+    />
+  )
+}

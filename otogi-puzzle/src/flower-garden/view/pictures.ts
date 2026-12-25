@@ -8,6 +8,8 @@ const NAMES = [
   'princess__face',
   'mogu',
   'hira',
+  'rainbow',
+  'sleeper',
   'rabbit',
   'bird',
   'kitten',

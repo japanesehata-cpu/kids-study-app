@@ -13,7 +13,7 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 it('is one tap away from choosing ingredients, and keeps the pot on the way out and back', () => {
   render(<App />)
   press('あそぶ')
-  press('いちご')
+  press('にんじん')
   press('おうち')
   press('あそぶ')
   press('ほし')

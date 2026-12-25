@@ -145,6 +145,25 @@
   animation-delay: -0.7s;
 }
 
+/* A window above the soup: whoever is lower than its rounded edge is under the surface. */
+.soup-peek {
+  position: absolute;
+  left: 34%;
+  bottom: 61%;
+  width: 62%;
+  aspect-ratio: 200 / 172;
+  overflow: hidden;
+  border-radius: 0 0 50% 50% / 0 0 14% 14%;
+}
+
+.soup-peek-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 17%;
+  display: block;
+}
+
 .soup-glint {
   position: absolute;
   width: 13%;
@@ -290,14 +309,27 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+  /* On a small screen a second friend reaches the wish: its face matters more. */
+  z-index: 3;
+}
+
+.soup-arrivals {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--pot-width) * 0.4);
+  display: flex;
+  justify-content: center;
 }
 
 .soup-arrival-jump {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--pot-width) * 0.4);
+  flex: none;
   width: min(56vw, 30dvh, 250px);
-  margin-left: calc(min(56vw, 30dvh, 250px) / -2);
+}
+
+/* Two together keep a little apart; the frames have air at their sides. */
+[data-guests='2'] .soup-arrival-jump {
+  width: min(47vw, 24dvh, 220px);
 }
 
 .soup-arrival-friend {

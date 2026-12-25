@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { random } from '../lib/random'
-import type { Ingredient } from '../rules/ingredients'
+import { isFinery, type Ingredient } from '../rules/ingredients'
 import { loadSave, writeSave, type Save } from '../state/save'
 import { addIngredient, placeFriend, serve, startSoup, type Served } from '../state/session'
 import { CastleScreen } from './CastleScreen'
@@ -36,7 +36,9 @@ export function MagicSoup({ start = 'kitchen', onHome }: { start?: Place; onHome
 
   const nextSoup = () => {
     const next = begin(latest.current)
-    setFresh(next.fresh)
+    // New finery stays new until its shelf has been out, which takes a treat.
+    const unseen = served || latest.current.pot.length > 0 ? [] : fresh.filter(isFinery)
+    setFresh(next.fresh.length > 0 ? next.fresh : unseen)
     setServed(null)
     update(next.save)
     setView('kitchen')
@@ -63,7 +65,7 @@ export function MagicSoup({ start = 'kitchen', onHome }: { start?: Place; onHome
         if (!result) return
         update(result.save)
         setServed(result.served)
-        playReveal(result.served.friend.species, result.served.granted)
+        playReveal(result.served.friends.map((f) => f.species), result.served.granted)
       }}
       onNext={nextSoup}
       onHome={onHome}

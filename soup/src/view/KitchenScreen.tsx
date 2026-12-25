@@ -1,8 +1,9 @@
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BigButton } from '../lib/BigButton'
 import { SLIP, usePress } from '../lib/usePress'
-import { POT_SIZE, SHELF_ORDER, shelfOf, type Ingredient } from '../rules/ingredients'
+import { ANIMAL_OF, type Friend as FriendData } from '../rules/friends'
+import { POT_SIZE, SHELF_ORDER, SHELVES, TREAT_ROWS, fits, isFinery, isTreat, shelfOf, type Ingredient } from '../rules/ingredients'
 import { lookOf } from '../rules/look'
 import { animalOf, cluesFor, type Wish } from '../rules/wish'
 import type { Save } from '../state/save'
@@ -17,7 +18,7 @@ import { Pot } from './Pot'
 import { PotArt } from './PotArt'
 import { PrincessArt, type Pose } from './PrincessArt'
 import { SoupHeader } from './SoupHeader'
-import { playGiggle, playHold, playNewIngredients, playPlop } from './sounds'
+import { playGiggle, playHold, playNewIngredients, playPeek, playPlop } from './sounds'
 import { INGREDIENT_NAMES, S, SPECIES_NAMES } from './strings'
 import { useJoy } from './useJoy'
 import { createTouches, useCarry, type Touches } from './useCarry'
@@ -26,6 +27,9 @@ import { createTouches, useCarry, type Touches } from './useCarry'
 const POT_REACH = 36
 /** The friend has fully arrived; before this, the last stirring taps would skip the reveal. */
 const REVEAL_MS = 1500
+/** A finger still tapping the treat must not add the finery that takes its place. */
+const SHELF_CLOSED_MS = 400
+const FINERY_ROWS = SHELF_ORDER.map((shelf) => SHELVES[shelf])
 const HINT_AFTER_MS = 5000
 const FIRST_HINT_AFTER_MS = 900
 
@@ -60,21 +64,27 @@ export function KitchenScreen({ save, served, fresh, onAdd, onServe, onNext, onH
   const flightKey = useRef(0)
   const [flights, setFlights] = useState<Flight[]>([])
   const phase = served ? 'reveal' : save.pot.length === POT_SIZE ? 'stir' : 'choose'
-  const shelf = save.shelf
+  // Behind the friend who has just come, the shelf stays the one that went down.
+  const forTreats = !served && save.pot.length === 0
+  const isHere = forTreats ? isTreat : isFinery
+  const shelf = save.shelf.filter(isHere)
+  const freshHere = fresh.filter(isHere)
   const clues = cluesFor(save.wish, save.pot)
   const { shown: arrived } = useDelay(phase === 'reveal', REVEAL_MS)
   const hint = useIdleHint(phase, save.pot.length, save.guideDone ? HINT_AFTER_MS : FIRST_HINT_AFTER_MS)
 
+  const arriving = phase === 'choose' && save.pot.length < 2 ? freshHere.join() : ''
   useEffect(() => {
-    if (fresh.length > 0) playNewIngredients()
-  }, [fresh])
+    if (arriving) playNewIngredients()
+  }, [arriving])
 
   const add = (id: Ingredient, el: HTMLElement) => {
-    if (phase !== 'choose') return
+    if (served || !fits(save.pot, id)) return
     const box = el.getBoundingClientRect()
     const pot = centreOf(potRef.current)
     setFlights((all) => [...all, { key: ++flightKey.current, id, size: box.width, from: centreOf(el), to: { x: pot.x, y: pot.y - 20 } }])
     playPlop(save.pot.length)
+    if (isTreat(id)) playPeek(ANIMAL_OF[id])
     onAdd(id)
   }
 
@@ -85,8 +95,8 @@ export function KitchenScreen({ save, served, fresh, onAdd, onServe, onNext, onH
     return x > pot.left - POT_REACH && x < pot.right + POT_REACH && y > pot.top - POT_REACH && y < pot.bottom + POT_REACH
   }
 
-  // The first drag shows a strawberry; later hints any ingredient that is asked for.
-  const hinted = clues[0] ?? shelf[(save.pot.length * 2) % shelf.length]
+  // The first drags show the first treat and different finery; later ones what is asked for.
+  const hinted = clues[0] ?? shelf[(Math.max(0, save.pot.length - 1) * 2) % shelf.length]
   const gesture: Gesture | null = !hint
     ? null
     : phase === 'choose'
@@ -116,29 +126,23 @@ export function KitchenScreen({ save, served, fresh, onAdd, onServe, onNext, onH
         <AnimatePresence>
           {(served ? served.wish : save.wish) && <WishBubble key="wish" wish={(served?.wish ?? save.wish)!} served={served} />}
         </AnimatePresence>
-        {/* The number of this soup: a friend counts as soon as it is served. */}
-        <Pot key={save.totalFriends - (served ? 1 : 0)} ref={potRef} pot={served ? served.friend.ingredients : save.pot} phase={phase} onServe={onServe} />
+        {/* As many as had come before this soup: friends count as soon as they are served. */}
+        <Pot key={save.totalFriends - (served?.friends.length ?? 0)} ref={potRef} pot={served ? served.friends[0].ingredients : save.pot} phase={phase} onServe={onServe} />
         {served && <Arrival served={served} />}
       </div>
 
       <div className="soup-counter">
-        <motion.div
-          className="soup-shelves"
-          initial={false}
-          animate={phase === 'choose' ? { y: 0, opacity: 1 } : { y: 60, opacity: 0, transitionEnd: { visibility: 'hidden' } }}
-          style={{ visibility: 'visible', pointerEvents: phase === 'choose' ? 'auto' : 'none' }}
-          aria-hidden={phase !== 'choose'}
-        >
-          {SHELF_ORDER.map((row) => (
-            <div key={row} className="soup-shelf">
+        <Shelves key={forTreats ? 'treats' : 'finery'} open={phase === 'choose'}>
+          {(forTreats ? TREAT_ROWS : FINERY_ROWS).map((row) => (
+            <div key={row[0]} className="soup-shelf">
               {shelf
-                .filter((id) => shelfOf(id) === row)
+                .filter((id) => row.some((other) => other === id))
                 .map((id) => (
-                  <ShelfItem key={id} id={id} touches={touches} fresh={fresh.indexOf(id)} clue={clues.includes(id)} overPot={overPot} onAdd={add} />
+                  <ShelfItem key={id} id={id} touches={touches} fresh={freshHere.indexOf(id)} clue={clues.includes(id)} overPot={overPot} onAdd={add} />
                 ))}
             </div>
           ))}
-        </motion.div>
+        </Shelves>
         {arrived && (
           <motion.div className="soup-next-place" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}>
             <BigButton className="soup-again soup-next" label={S.kitchen} onClick={onNext}>
@@ -163,6 +167,23 @@ export function KitchenScreen({ save, served, fresh, onAdd, onServe, onNext, onH
       ))}
       {gesture && <GuideHand key={JSON.stringify(gesture)} gesture={gesture} />}
     </div>
+  )
+}
+
+/** Rises into view, and sinks away when the pot is full. */
+function Shelves({ open, children }: { open: boolean; children: ReactNode }) {
+  const { shown: ready } = useDelay(open, SHELF_CLOSED_MS)
+  return (
+    <motion.div
+      className="soup-shelves"
+      initial={{ y: 60, opacity: 0 }}
+      animate={open ? { y: 0, opacity: 1 } : { y: 60, opacity: 0, transitionEnd: { visibility: 'hidden' } }}
+      transition={{ duration: 0.3 }}
+      style={{ visibility: 'visible', pointerEvents: ready ? 'auto' : 'none' }}
+      aria-hidden={!open}
+    >
+      {children}
+    </motion.div>
   )
 }
 
@@ -261,11 +282,9 @@ function Princess({ pose }: { pose: Pose }) {
   )
 }
 
-/** Steam, a shadow, and out jumps the friend, with what was in the soup beside it. */
+/** Steam, a shadow, and out jump the friends, with what was in the soup below them. */
 function Arrival({ served }: { served: Served }) {
-  const { friend, granted } = served
-  const { controls, rejoice } = useJoy(friend.species)
-  const press = usePress(rejoice)
+  const { friends, granted } = served
   return (
     <div className="soup-arrival">
       {[-1, 0, 1].map((side) => (
@@ -277,29 +296,13 @@ function Arrival({ served }: { served: Served }) {
           transition={{ duration: 1.1, delay: 0.1 + Math.abs(side) * 0.1 }}
         />
       ))}
-      <motion.div
-        className="soup-arrival-jump"
-        initial={{ y: 120, scale: 0.2 }}
-        animate={{ y: [120, 40, -50, 0], scale: [0.2, 0.6, 1.1, 1] }}
-        transition={{ duration: 1, delay: 0.3, times: [0, 0.4, 0.75, 1] }}
-      >
-        <motion.button
-          type="button"
-          className="soup-arrival-friend"
-          aria-label={labelOf(friend.ingredients)}
-          {...press}
-          animate={granted ? { rotate: [0, -8, 8, 0], y: [0, -20, 0] } : { rotate: [0, -3, 3, 0] }}
-          transition={{ duration: granted ? 0.7 : 1.8, repeat: granted ? 5 : Infinity, delay: 1.3 }}
-        >
-          <Friend friend={friend} controls={controls} />
-          {/* The same friend in a single pale colour: a shape first, and then who it is. */}
-          <motion.span className="soup-friend-art soup-shade" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 0.25, delay: 0.75 }}>
-            <FriendArt species={friend.species} look={lookOf(friend.ingredients)} />
-          </motion.span>
-        </motion.button>
-      </motion.div>
+      <div className="soup-arrivals" data-guests={friends.length}>
+        {friends.map((friend) => (
+          <Guest key={friend.species} friend={friend} granted={granted} />
+        ))}
+      </div>
       <div className="soup-recipe">
-        {friend.ingredients.map((id, i) => (
+        {friends[0].ingredients.map((id, i) => (
           <motion.span key={i} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', delay: 1.1 + i * 0.12 }}>
             <IngredientArt id={id} />
           </motion.span>
@@ -322,12 +325,41 @@ function Arrival({ served }: { served: Served }) {
   )
 }
 
+function Guest({ friend, granted }: { friend: FriendData; granted: boolean }) {
+  const { controls, rejoice } = useJoy(friend.species)
+  const press = usePress(rejoice)
+  return (
+    <motion.div
+      className="soup-arrival-jump"
+      initial={{ y: 120, scale: 0.2 }}
+      animate={{ y: [120, 40, -50, 0], scale: [0.2, 0.6, 1.1, 1] }}
+      transition={{ duration: 1, delay: 0.3, times: [0, 0.4, 0.75, 1] }}
+    >
+      <motion.button
+        type="button"
+        className="soup-arrival-friend"
+        aria-label={`${SPECIES_NAMES[friend.species]}（${labelOf(friend.ingredients)}）`}
+        {...press}
+        animate={granted ? { rotate: [0, -8, 8, 0], y: [0, -20, 0] } : { rotate: [0, -3, 3, 0] }}
+        transition={{ duration: granted ? 0.7 : 1.8, repeat: granted ? 5 : Infinity, delay: 1.3 }}
+      >
+        <Friend friend={friend} controls={controls} />
+        {/* The same friend in a single pale colour: a shape first, and then who it is. */}
+        <motion.span className="soup-friend-art soup-shade" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 0.25, delay: 0.75 }}>
+          <FriendArt species={friend.species} look={lookOf(friend.ingredients)} />
+        </motion.span>
+      </motion.button>
+    </motion.div>
+  )
+}
+
 const labelOf = (ingredients: Ingredient[]) => ingredients.map((i) => INGREDIENT_NAMES[i]).join('・')
 
 function WishBubble({ wish, served }: { wish: Wish; served: Served | null }) {
   const animal = animalOf(wish)
-  const matched = served ? wish.wanted.filter((i) => served.friend.ingredients.includes(i)).map(shelfOf) : []
-  const glow = served?.friend.species === animal ? (['animal', ...matched] as const) : matched
+  const [friend] = served?.friends ?? []
+  const matched = friend ? wish.wanted.filter(isFinery).filter((i) => friend.ingredients.includes(i)).map(shelfOf) : []
+  const glow = friend?.species === animal ? (['animal', ...matched] as const) : matched
   return (
     <motion.div
       className="soup-wish"

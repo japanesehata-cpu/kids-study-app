@@ -1,4 +1,4 @@
-import { shelfOf, type Ingredient } from '../rules/ingredients'
+import { isFinery, shelfOf, type Ingredient } from '../rules/ingredients'
 import { lookOf } from '../rules/look'
 import { IconArt } from './IconArt'
 import { IngredientArt } from './IngredientArt'
@@ -6,16 +6,16 @@ import { PAINTS } from './paints'
 import { usePicture } from './pictures'
 
 const PLAIN = '#fff4dc'
-// Beside the floating ingredients, which would hide them.
+// Beside what floats, which would hide them.
 const GLINTS = [
   { left: '10%', top: '20%' },
   { left: '78%', top: '20%' },
   { left: '44%', top: '4%' },
 ]
+// On the left: the animal looks out on the right.
 const FLOATING = [
-  { left: '19%', top: '5%' },
-  { left: '56%', top: '5%' },
-  { left: '37.5%', top: '14%' },
+  { left: '14%', top: '6%' },
+  { left: '27%', top: '14%' },
 ]
 
 /** Two turns outwards on the surface of the soup, which is seen from slightly above. */
@@ -33,7 +33,8 @@ export function PotArt({ pot, stirred }: { pot: Ingredient[]; stirred: number })
   // The soup already has the colours of the friend it will become, or nobody could guess.
   const { body, limbs, belly, deep } = lookOf(pot)
   const base = body ? PAINTS[body][deep ? 'strong' : 'soft'] : PLAIN
-  const glints = GLINTS.slice(0, pot.filter((i) => shelfOf(i) !== 'color').length)
+  const finery = pot.filter(isFinery)
+  const glints = GLINTS.slice(0, finery.filter((i) => shelfOf(i) !== 'color').length)
   return (
     <span className="soup-pot-art">
       <svg viewBox="0 0 240 200" aria-hidden="true" overflow="visible">
@@ -54,7 +55,8 @@ export function PotArt({ pot, stirred }: { pot: Ingredient[]; stirred: number })
         </g>
         {url ? <image href={url} x={0} y={13.6} width={240} height={186.4} onError={onError} /> : <DrawnPot />}
       </svg>
-      {pot.map((id, i) => (
+      {/* The treat does not float: the animal has eaten it. */}
+      {finery.map((id, i) => (
         <span key={i} className="soup-floating" style={{ ...FLOATING[i], opacity: 1 - stirred * 0.8 }}>
           <span className="soup-dipped">
             <IngredientArt id={id} />

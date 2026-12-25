@@ -1,8 +1,11 @@
-import { motion, useAnimationControls } from 'framer-motion'
+import { AnimatePresence, motion, useAnimationControls } from 'framer-motion'
 import { useRef, useState, type PointerEvent, type RefObject } from 'react'
 import { SLIP } from '../lib/usePress'
-import type { Ingredient } from '../rules/ingredients'
+import { ANIMAL_OF, type Animal } from '../rules/friends'
+import { isTreat, type Ingredient } from '../rules/ingredients'
+import { lookOf } from '../rules/look'
 import { LAPS_TO_STIR, TAPS_TO_STIR } from '../rules/stir'
+import { FriendArt } from './FriendArt'
 import { usePicture } from './pictures'
 import { PotArt } from './PotArt'
 import { playBubble, playStir } from './sounds'
@@ -93,6 +96,7 @@ export function Pot({ ref, pot, phase, onServe }: Props) {
     >
       <motion.span className="soup-pot-body" animate={wobble}>
         <PotArt pot={phase === 'reveal' ? [] : pot} stirred={phase === 'reveal' ? 0 : progress} />
+        <AnimatePresence>{phase === 'choose' && pot.length > 0 && isTreat(pot[0]) && <Peek key="peek" animal={ANIMAL_OF[pot[0]]} />}</AnimatePresence>
         {phase === 'stir' && (
           <span className="soup-ladle" style={{ rotate: `${Math.sin(angle) * 26}deg`, translate: `${Math.cos(angle) * 34}% 0` }}>
             <LadleArt />
@@ -100,6 +104,23 @@ export function Pot({ ref, pot, phase, onServe }: Props) {
         )}
       </motion.span>
     </button>
+  )
+}
+
+/** The animal looks out as soon as it has its treat, still without any colour, and dives when the
+ * soup is ready to stir. */
+function Peek({ animal }: { animal: Animal }) {
+  return (
+    <span className="soup-peek" data-animal={animal}>
+      <motion.span
+        className="soup-peek-body"
+        initial={{ y: '75%' }}
+        animate={{ y: 0, transition: { type: 'spring', stiffness: 260, damping: 15, delay: 0.34 } }}
+        exit={{ y: '75%', transition: { duration: 0.25, ease: 'easeIn' } }}
+      >
+        <FriendArt species={animal} look={lookOf([])} />
+      </motion.span>
+    </span>
   )
 }
 

@@ -20,8 +20,8 @@ export interface FriendArtProps {
 const WHITE = { soft: '#fffdfa', strong: '#eee4ec' }
 const paintOf = (color: ColorId | null) => (color ? PAINTS[color] : WHITE)
 
-/** Larger the more of the ingredient went in. A third one never gets here: it calls a special
- * friend. Only friends from before that rule have it. */
+/** Larger the more of the ingredient went in. Only friends from before there were treats have
+ * three of one. */
 const GROWTH = [0, 1, 1.35, 1.6]
 
 /** On the forehead and the body, clear of the face and of the ribbon. */
@@ -40,7 +40,7 @@ export function FriendArt(props: FriendArtProps) {
     <span className="friend">
       <span className="friend-frame">
         {isSpecial(species) ? lines : <PaintedAnimal {...props} species={species} lines={lines} />}
-        {props.look.sparkle && <Layer><Twinkles /></Layer>}
+        {(props.look.sparkle || isSpecial(species)) && <Layer><Twinkles /></Layer>}
       </span>
     </span>
   )

@@ -29,26 +29,26 @@ const times = (n: number, f: () => void) => Array.from({ length: n }).forEach(f)
 
 it('makes a whole soup with taps alone, each counted once', () => {
   render(<MagicSoup onHome={() => {}} />)
-  tap(button('いちご'))
-  expect(saved().pot).toEqual(['strawberry'])
+  tap(button('にんじん'))
+  expect(saved().pot).toEqual(['carrot'])
   tap(button('ほし'))
   tap(button('かんむり'))
   times(4, () => tap(button('おなべ')))
   expect(saved().friends).toHaveLength(0)
   tap(button('おなべ'))
-  expect(saved().friends).toMatchObject([{ ingredients: ['strawberry', 'star', 'crown'] }])
-  expect(button('いちご・ほし・かんむり')).toBeTruthy()
+  expect(saved().friends).toMatchObject([{ species: 'rabbit', ingredients: ['carrot', 'star', 'crown'] }])
+  expect(button('うさぎ（にんじん・ほし・かんむり）')).toBeTruthy()
 
   // The way on appears only once the friend has arrived.
   expect(screen.queryByRole('button', { name: 'スープを つくる' })).toBeNull()
   act(() => vi.advanceTimersByTime(1600))
   tap(button('スープを つくる'))
-  tap(button('しずく'))
-  expect(saved().pot).toEqual(['drop'])
+  tap(button('たまご'))
+  expect(saved().pot).toEqual(['egg'])
 })
 
 it('stirs by drawing on the pot, and keeps what was stirred when the finger lifts', () => {
-  stored.set(SAVE_KEY, JSON.stringify({ ...emptySave(), pot: ['star', 'star', 'star'] }))
+  stored.set(SAVE_KEY, JSON.stringify({ ...emptySave(), pot: ['egg', 'star', 'drop'] }))
   render(<MagicSoup onHome={() => {}} />)
   const draw = (distance: number) => {
     const pot = button('おなべ')
@@ -64,7 +64,7 @@ it('stirs by drawing on the pot, and keeps what was stirred when the finger lift
 
 it('returns an ingredient that is let go away from the pot', () => {
   render(<MagicSoup onHome={() => {}} />)
-  const item = button('いちご')
+  const item = button('にんじん')
   // jsdom has no layout: put the pot far from the shelf.
   vi.spyOn(button('おなべ'), 'getBoundingClientRect').mockReturnValue(new DOMRect(1000, 1000, 100, 100))
   fireEvent.pointerDown(item, { pointerId: 1, clientX: 0, clientY: 0 })
@@ -82,7 +82,9 @@ it('takes taps that slip, for the ingredients, the pot and the buttons', () => {
     fireEvent.pointerMove(el, { pointerId: 1, clientX: 30, clientY: 0 })
     fireEvent.pointerUp(el, { pointerId: 1, clientX: 30, clientY: 0 })
   }
-  times(3, () => slip(button('ほし')))
+  slip(button('にんじん'))
+  slip(button('ほし'))
+  slip(button('しずく'))
   expect(saved().pot).toHaveLength(3)
   times(4, () => slip(button('おなべ')))
   expect(saved().friends).toHaveLength(0)
@@ -98,15 +100,15 @@ it('lets one hand play while a finger of the other rests on the screen', () => {
   const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
   render(<MagicSoup onHome={() => {}} />)
   const at = { pointerId: 9, clientX: 0, clientY: 0 }
+  tap(button('たまご'))
   const resting = button('いちご')
   fireEvent.pointerDown(resting, at)
   tap(button('しずく'))
-  tap(button('ほし'))
-  expect(saved().pot).toEqual(['drop', 'star'])
+  expect(saved().pot).toEqual(['egg', 'drop'])
   // It was holding the phone: lifting it is no tap.
   clock.mockReturnValue(3000)
   fireEvent.pointerUp(resting, at)
-  expect(saved().pot).toEqual(['drop', 'star'])
+  expect(saved().pot).toEqual(['egg', 'drop'])
   tap(button('ほし'))
 
   fireEvent.pointerDown(button('おなべ'), at)
@@ -117,21 +119,39 @@ it('lets one hand play while a finger of the other rests on the screen', () => {
 
 it('keeps carrying when other fingers touch the screen', () => {
   render(<MagicSoup onHome={() => {}} />)
+  tap(button('たまご'))
   const item = button('いちご')
   fireEvent.pointerDown(item, { pointerId: 1, clientX: 0, clientY: 0 })
   fireEvent.pointerMove(item, { pointerId: 1, clientX: 60, clientY: 0 })
   tap(item, 2)
-  expect(stored.has(SAVE_KEY) ? saved().pot : []).toEqual([])
+  expect(saved().pot).toEqual(['egg'])
   tap(button('しずく'), 2)
   // Without layout everything is at 0,0, so any drop lands in the pot.
   fireEvent.pointerUp(item, { pointerId: 1, clientX: 60, clientY: 0 })
-  expect(saved().pot).toEqual(['drop', 'strawberry'])
+  expect(saved().pot).toEqual(['egg', 'drop', 'strawberry'])
+})
+
+it('lets the animal look out as soon as it has its treat, and changes the shelf', () => {
+  const { container } = render(<MagicSoup onHome={() => {}} />)
+  const shown = () => [...container.querySelectorAll<HTMLElement>('[data-ingredient]')].map((e) => e.dataset.ingredient)
+  const closed = () => container.querySelector<HTMLElement>('.soup-shelves')!.style.pointerEvents === 'none'
+  expect(shown()).toEqual(['carrot', 'egg', 'honey', 'fish', 'bone', 'acorn'])
+  expect(container.querySelector('.soup-peek')).toBeNull()
+  act(() => vi.advanceTimersByTime(450))
+  expect(closed()).toBe(false)
+  tap(button('おさかな'))
+  expect(container.querySelector<HTMLElement>('.soup-peek')!.dataset.animal).toBe('kitten')
+  expect(shown()).toEqual(['strawberry', 'drop', 'star', 'flower', 'crown', 'ribbon'])
+  // A finger that goes on tapping must not dress it at once.
+  expect(closed()).toBe(true)
+  act(() => vi.advanceTimersByTime(450))
+  expect(closed()).toBe(false)
 })
 
 it('shows the hand only when no finger is busy', () => {
   stored.set(SAVE_KEY, JSON.stringify({ ...emptySave(), guideDone: true }))
   const { container } = render(<MagicSoup onHome={() => {}} />)
-  const item = button('いちご')
+  const item = button('にんじん')
   fireEvent.pointerDown(item, { pointerId: 1, clientX: 0, clientY: 0 })
   for (let i = 1; i <= 10; i++) {
     act(() => vi.advanceTimersByTime(1000))
@@ -145,16 +165,22 @@ it('shows the hand only when no finger is busy', () => {
 const resident = { species: 'bear' as const, ingredients: ['star', 'drop', 'crown'] as Ingredient[], x: 0.5, y: 0.5 }
 
 it('brings the new ingredients out with the next soup, also after leaving in between', () => {
-  const start = { ...emptySave(), friends: Array(4).fill(resident), totalFriends: 4, pot: ['star', 'star', 'star'] }
+  const start = { ...emptySave(), friends: Array(4).fill(resident), totalFriends: 4, pot: ['egg', 'star', 'drop'] }
   stored.set(SAVE_KEY, JSON.stringify(start))
   const first = render(<MagicSoup onHome={() => {}} />)
   times(5, () => tap(button('おなべ')))
   expect(first.container.querySelectorAll('[data-ingredient]')).toHaveLength(6)
   first.unmount()
   const { container } = render(<MagicSoup onHome={() => {}} />)
-  const lemon = container.querySelector<HTMLElement>('[data-ingredient=lemon]')!
-  expect(lemon.parentElement!.style.transform).toContain('translateY(-260px)')
-  expect(container.querySelector<HTMLElement>('[data-ingredient=star]')!.parentElement!.style.transform).not.toContain('-260px')
+  const arriving = (id: string) => container.querySelector<HTMLElement>(`[data-ingredient=${id}]`)!.parentElement!.style.transform.includes('translateY(-260px)')
+  expect(arriving('ice')).toBe(true)
+  expect(arriving('egg')).toBe(false)
+  // The finery arrives when its own shelf is out, also after a look into the castle.
+  tap(button('おしろ'))
+  tap(button('スープを つくる'))
+  tap(button('こおり'))
+  expect(arriving('lemon')).toBe(true)
+  expect(arriving('star')).toBe(false)
 })
 
 it('moves friends in the castle, also after changing rooms while holding one', () => {
@@ -178,7 +204,7 @@ it('counts on the fingers of the princess, who cheers when the friend comes', ()
   const { container } = render(<MagicSoup onHome={() => {}} />)
   const pose = () => [...container.querySelectorAll('.soup-princess image')].filter((i) => i.getAttribute('opacity') === '1').map((i) => i.getAttribute('href')!.split('/').pop())
   expect(pose()).toEqual(['princess.webp'])
-  for (const [i, name] of ['いちご', 'ほし', 'かんむり'].entries()) {
+  for (const [i, name] of ['にんじん', 'ほし', 'かんむり'].entries()) {
     tap(button(name))
     expect(pose()).toEqual([`princess-${i + 1}.webp`])
   }
@@ -188,6 +214,10 @@ it('counts on the fingers of the princess, who cheers when the friend comes', ()
 
 it('falls back to the drawings when pictures cannot be loaded', () => {
   const { container } = render(<MagicSoup onHome={() => {}} />)
+  const carrot = container.querySelector('[data-ingredient=carrot]')!
+  fireEvent.error(carrot.querySelector('img')!)
+  expect(carrot.textContent).toBe('🥕')
+  tap(button('にんじん'))
   const star = () => container.querySelector('[data-ingredient=star]')!
   expect(star().querySelector('svg')).toBeNull()
   fireEvent.error(star().querySelector('img')!)
@@ -203,24 +233,24 @@ it('falls back to the drawings when pictures cannot be loaded', () => {
   fireEvent.error(home.querySelector('img')!)
   expect(home.textContent).toBe('🏠')
   tap(button('ほし'))
-  expect(saved().pot).toEqual(['star'])
+  expect(saved().pot).toEqual(['carrot', 'star'])
 })
 
-it('paints the animal of the first ingredient, and shows a special friend for three of a kind', () => {
+it('paints the animal of the treat, and shows a special friend beside it for two of a kind', () => {
   const cook = (names: string[]) => {
     names.forEach((name) => tap(button(name)))
     times(5, () => tap(button('おなべ')))
   }
   const { container } = render(<MagicSoup onHome={() => {}} />)
-  const shown = () => container.querySelector('.soup-arrival .friend img')!.getAttribute('src')
-  cook(['しずく', 'おはな', 'かんむり'])
-  expect(shown()).toMatch(/friend-penguin\.webp$/)
+  const shown = () => [...container.querySelectorAll('.soup-arrival-friend')].map((e) => e.querySelector('.friend img')!.getAttribute('src')!.split('/').pop())
+  cook(['たまご', 'おはな', 'かんむり'])
+  expect(shown()).toEqual(['friend-chick.webp'])
   const pieces = [...container.querySelectorAll('.soup-arrival-friend > .soup-friend-art:first-child image')].map((i) => i.getAttribute('href')!.split('/').pop())
   expect(new Set(pieces)).toEqual(new Set(['flower.webp', 'crown.webp']))
   act(() => vi.advanceTimersByTime(1600))
   tap(button('スープを つくる'))
-  cook(['ほし', 'ほし', 'ほし'])
-  expect(shown()).toMatch(/friend-starWizard\.webp$/)
+  cook(['にんじん', 'ほし', 'ほし'])
+  expect(shown()).toEqual(['friend-rabbit.webp', 'friend-starWizard.webp'])
   // Without its picture, there is still somebody.
   container.querySelectorAll('.soup-arrival .friend img').forEach((img) => fireEvent.error(img))
   expect(container.querySelector('.soup-arrival .friend')).toBeNull()
@@ -229,9 +259,10 @@ it('paints the animal of the first ingredient, and shows a special friend for th
 
 it('works by clicks without touches, as VoiceOver sends them', () => {
   render(<MagicSoup onHome={() => {}} />)
-  times(3, () => fireEvent.click(button('リボン')))
+  fireEvent.click(button('にんじん'))
+  times(2, () => fireEvent.click(button('リボン')))
   times(5, () => fireEvent.click(button('おなべ')))
-  expect(saved().friends).toHaveLength(1)
+  expect(saved().friends).toHaveLength(2)
 })
 
 it('shows no words or digits in the kitchen and the castle', () => {

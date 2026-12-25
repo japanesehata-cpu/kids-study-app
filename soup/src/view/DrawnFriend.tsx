@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import type { ColorId, PatternId, Shelf } from '../rules/ingredients'
 import type { FriendArtProps } from './FriendArt'
-import { CALLS, isSpecial, type Animal } from '../rules/friends'
+import { ANIMALS, SPECIALS, isSpecial, type Animal } from '../rules/friends'
 import { PAINTS, type Paint } from './paints'
 import { RAINBOW } from './rainbow'
 import { Bubble, Crown, Flower, Ribbon, Shoe, Star, Wing } from './shapes'
@@ -151,7 +151,7 @@ function Face({ species }: { species: Animal }) {
 /** Shown when the picture of a friend cannot be loaded (docs/architecture.md 8). For a special
  * friend, the animal of the same ingredient stands in. */
 export function DrawnFriend({ species: who, look, glow = [] }: FriendArtProps) {
-  const species = isSpecial(who) ? Object.values(CALLS).find((c) => c.special === who)!.animal : who
+  const species = isSpecial(who) ? ANIMALS[SPECIALS.indexOf(who)] : who
   const clip = useId()
   const body = paintOf(look.body)
   const limbs = paintOf(look.limbs)
@@ -223,7 +223,7 @@ export function DrawnFriend({ species: who, look, glow = [] }: FriendArtProps) {
         {accessory('ribbon') > 0 && <g transform={`translate(100 136) scale(${accessory('ribbon')})`}><Ribbon /></g>}
         {accessory('crown') > 0 && <g transform={`translate(100 ${34 - 12 * (accessory('crown') - 1)}) scale(${accessory('crown')})`}><Crown /></g>}
       </g>
-      {look.sparkle && <Twinkles />}
+      {(look.sparkle || isSpecial(who)) && <Twinkles />}
     </svg>
   )
 }

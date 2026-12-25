@@ -1,5 +1,5 @@
 import { ANIMALS, FRIENDS_MAX, SPECIALS, type Friend, type Species } from '../rules/friends'
-import { INGREDIENTS, POT_SIZE, availableIngredients, shelfOf, type Ingredient } from '../rules/ingredients'
+import { INGREDIENTS, POT_SIZE, availableIngredients, fits, isFinery, isTreat, shelfOf, type Ingredient } from '../rules/ingredients'
 import { WISH_LEVELS, type Wish, type WishLevel } from '../rules/wish'
 import { readJson, writeJson } from '../lib/storage'
 
@@ -44,10 +44,12 @@ function readFriend(raw: unknown): Friend[] {
 function readWish(raw: unknown, shelf: Ingredient[]): Wish | null {
   if (!isRecord(raw) || !Array.isArray(raw.wanted) || raw.wanted.length === 0) return null
   // A wish for something that is not on the shelf, or for two things of one shelf, could
-  // never have been made here.
+  // never have been made here; one without a treat is from before there were any.
   if (!raw.wanted.every((i) => shelf.includes(i))) return null
-  if (new Set(raw.wanted.map(shelfOf)).size !== raw.wanted.length) return null
-  return { wanted: raw.wanted, misses: isCount(raw.misses) ? raw.misses : 0 }
+  const [treat, ...finery] = raw.wanted as Ingredient[]
+  if (!isTreat(treat) || !finery.every(isFinery)) return null
+  if (new Set(finery.map(shelfOf)).size !== finery.length) return null
+  return { wanted: [treat, ...finery], misses: isCount(raw.misses) ? raw.misses : 0 }
 }
 
 /** Reads the save piece by piece: a damaged part goes back to its initial state without
@@ -60,9 +62,11 @@ export function loadSave(): Save {
   save.totalFriends = Math.max(isCount(raw.totalFriends) ? raw.totalFriends : 0, save.friends.length)
   const available = availableIngredients(save.totalFriends)
   const shelf = Array.isArray(raw.shelf) ? available.filter((i) => (raw.shelf as unknown[]).includes(i)) : []
-  // Saves from before there was a shelf have shown everything already.
-  save.shelf = shelf.length > 0 ? shelf : available
-  if (Array.isArray(raw.pot)) save.pot = raw.pot.filter((i) => save.shelf.includes(i)).slice(0, POT_SIZE)
+  // Saves from before there was a shelf, or from before there were treats, have all of them at once.
+  save.shelf = available.filter((i) => shelf.includes(i) || !shelf.some(isTreat(i) ? isTreat : isFinery))
+  if (Array.isArray(raw.pot)) {
+    save.pot = raw.pot.filter((i) => save.shelf.includes(i)).reduce<Ingredient[]>((pot, i) => (fits(pot, i) ? [...pot, i] : pot), [])
+  }
   save.wish = readWish(raw.wish, save.shelf)
   const level = WISH_LEVELS.find((l) => l === raw.wishLevel)
   if (level) save.wishLevel = level

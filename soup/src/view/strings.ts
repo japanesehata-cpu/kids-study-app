@@ -19,6 +19,18 @@ export const S = {
 }
 
 export const INGREDIENT_NAMES: Record<Ingredient, string> = {
+  carrot: 'にんじん',
+  egg: 'たまご',
+  honey: 'はちみつ',
+  fish: 'おさかな',
+  bone: 'ほね',
+  acorn: 'どんぐり',
+  ice: 'こおり',
+  yarn: 'けいと',
+  meat: 'おにく',
+  moon: 'おつきさま',
+  candy: 'キャンディ',
+  flame: 'ほのお',
   strawberry: 'いちご',
   drop: 'しずく',
   lemon: 'レモン',

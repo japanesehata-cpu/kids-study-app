@@ -16,7 +16,7 @@ export interface Look {
   deep: boolean
   patterns: Amount<PatternId>[]
   accessories: Amount<AccessoryId>[]
-  /** The whole soup was one single ingredient. */
+  /** Three of one ingredient, which was possible before there were treats. */
   sparkle: boolean
 }
 

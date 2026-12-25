@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { INGREDIENTS, availableIngredients, type Ingredient } from '../ingredients'
+import { FINERY, availableIngredients, isTreat, type Ingredient } from '../ingredients'
 import { lookOf } from '../look'
 
-const soups: Ingredient[][] = INGREDIENTS.flatMap((a, i) =>
-  INGREDIENTS.slice(i).flatMap((b, j) => INGREDIENTS.slice(i + j).map((c) => [a, b, c])),
+/** Friends from before there were treats have three pieces of finery. */
+const soups: Ingredient[][] = FINERY.flatMap((a, i) =>
+  FINERY.slice(i).flatMap((b, j) => FINERY.slice(i + j).map((c) => [a, b, c])),
 )
 
 describe('lookOf', () => {
@@ -34,6 +35,9 @@ describe('lookOf', () => {
   })
 })
 
-it('the shelves grow from 6 to 9 to 12', () => {
-  expect([0, 4, 5, 11, 12, 500].map((n) => availableIngredients(n).length)).toEqual([6, 6, 9, 9, 12, 12])
+it('both shelves grow from 6 to 9 to 12', () => {
+  const counts = [6, 6, 9, 9, 12, 12]
+  const shelves = [0, 4, 5, 11, 12, 500].map(availableIngredients)
+  expect(shelves.map((s) => s.filter(isTreat).length)).toEqual(counts)
+  expect(shelves.map((s) => s.length)).toEqual(counts.map((n) => n * 2))
 })

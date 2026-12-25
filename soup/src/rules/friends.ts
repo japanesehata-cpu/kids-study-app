@@ -1,4 +1,4 @@
-import { POT_SIZE, type Ingredient } from './ingredients'
+import type { Finery, Ingredient, Treat } from './ingredients'
 
 export type Animal =
   | 'rabbit' | 'penguin' | 'chick' | 'bear'
@@ -10,37 +10,55 @@ export type Special =
   | 'smallPrincess' | 'ballerina' | 'angel' | 'shoemaker'
 export type Species = Animal | Special
 
-/** docs/functional-design.md 3.3: whom each ingredient calls, and who comes for three of it. */
-export const CALLS: Record<Ingredient, { animal: Animal; special: Special }> = {
-  strawberry: { animal: 'rabbit', special: 'strawberryFairy' },
-  drop: { animal: 'penguin', special: 'mermaid' },
-  lemon: { animal: 'chick', special: 'sunFairy' },
-  grape: { animal: 'bear', special: 'grapeWitch' },
-  star: { animal: 'owl', special: 'starWizard' },
-  flower: { animal: 'squirrel', special: 'flowerFairy' },
-  bubble: { animal: 'sheep', special: 'bubbleFairy' },
-  rainbow: { animal: 'unicorn', special: 'rainbowQueen' },
-  crown: { animal: 'lion', special: 'smallPrincess' },
-  ribbon: { animal: 'kitten', special: 'ballerina' },
-  wings: { animal: 'dragon', special: 'angel' },
-  shoes: { animal: 'puppy', special: 'shoemaker' },
+/** docs/functional-design.md 3.3: whom each treat calls. */
+export const ANIMAL_OF: Record<Treat, Animal> = {
+  carrot: 'rabbit',
+  egg: 'chick',
+  honey: 'bear',
+  fish: 'kitten',
+  bone: 'puppy',
+  acorn: 'squirrel',
+  ice: 'penguin',
+  yarn: 'sheep',
+  meat: 'lion',
+  moon: 'owl',
+  candy: 'unicorn',
+  flame: 'dragon',
 }
 
-export const ANIMALS: Animal[] = Object.values(CALLS).map((c) => c.animal)
-export const SPECIALS: Special[] = Object.values(CALLS).map((c) => c.special)
+/** Who comes along when both pieces of finery are this one. */
+export const SPECIAL_OF: Record<Finery, Special> = {
+  strawberry: 'strawberryFairy',
+  drop: 'mermaid',
+  lemon: 'sunFairy',
+  grape: 'grapeWitch',
+  star: 'starWizard',
+  flower: 'flowerFairy',
+  bubble: 'bubbleFairy',
+  rainbow: 'rainbowQueen',
+  crown: 'smallPrincess',
+  ribbon: 'ballerina',
+  wings: 'angel',
+  shoes: 'shoemaker',
+}
+
+export const ANIMALS: Animal[] = Object.values(ANIMAL_OF)
+export const SPECIALS: Special[] = Object.values(SPECIAL_OF)
 
 export const isSpecial = (species: Species): species is Special => SPECIALS.includes(species as Special)
 
-/** The first ingredient decides who comes, unless all three are the same. */
-export function speciesOf(soup: Ingredient[]): Species {
-  const { animal, special } = CALLS[soup[0]]
-  return soup.length === POT_SIZE && soup.every((i) => i === soup[0]) ? special : animal
+/** A full pot: one treat and two pieces of finery. */
+export type Soup = [Treat, Finery, Finery]
+
+/** The animal first, and perhaps a special friend with it. */
+export function guestsOf([treat, one, other]: Soup): Species[] {
+  return one === other ? [ANIMAL_OF[treat], SPECIAL_OF[one]] : [ANIMAL_OF[treat]]
 }
 
 export interface Friend {
-  /** Kept, although the soup decides it: friends from before that rule stay who they were. */
+  /** Kept, although the soup decides it: friends from before these rules stay who they were. */
   species: Species
-  /** In the order of adding. */
+  /** In the order of adding. Friends from before there were treats have finery only. */
   ingredients: Ingredient[]
   /** Where in the room, 0–1 from the top left. */
   x: number
@@ -67,9 +85,9 @@ export function pick<T>(from: T[], random: Random): T {
 
 /** Once the castle is full, the oldest friends leave a whole room at a time, so that
  * everybody else stays together with the same roommates. */
-export function moveIn(friends: Friend[], ingredients: Ingredient[]): Friend[] {
+export function moveIn(friends: Friend[], species: Species, ingredients: Ingredient[]): Friend[] {
   const kept = friends.length >= FRIENDS_MAX ? friends.slice(ROOM_SIZE) : friends
-  return [...kept, { species: speciesOf(ingredients), ingredients, ...SPOTS[kept.length % ROOM_SIZE] }]
+  return [...kept, { species, ingredients, ...SPOTS[kept.length % ROOM_SIZE] }]
 }
 
 export function roomCount(friends: Friend[]): number {

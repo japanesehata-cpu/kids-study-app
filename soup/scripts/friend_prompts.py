@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The prompts for the pictures of the friends. Writes them into a folder, together with
+"""The prompts for the pictures of the friends and of what the animals like. Writes them into a folder, together with
 jobs.txt: one line per picture, "<picture><TAB><command>". Run the commands one at a time with
 pauses (docs/development-guidelines.md), look at every picture, and give the good ones to
 prepare_friends.py.
@@ -55,12 +55,30 @@ specials = {
  "rainbow": "A little rainbow queen girl with long wavy hair in pastel pink, yellow and blue streaks, a tall golden crown with a small rainbow on it, a big ball gown with pastel rainbow stripes of pink, orange, yellow, blue and purple, a white cape.",
  "shoes": "A tiny shoemaker elf child with short brown hair and pointed ears, a tall pointed red cap, a cream shirt with a brown leather apron, red trousers, big shiny red shoes with golden buckles, holding one small red shoe.",
 }
+TREAT = ("One single object, large and centered with a small margin, chunky simple rounded shape that a small child knows at once. "
+ "Cute Japanese kawaii picture-book sticker illustration: medium-thin outline in a darker shade of its own color, soft pastel colors, gentle soft shading, "
+ "one glossy white highlight at the upper left. No face, no eyes, no hands, no text, no shadow on the ground, nothing else in the picture. ")
+GREEN = "Flat solid pure green #00FF00 background, no green on the object."
+treats = {
+ "carrot": f"A short plump orange carrot with a small tuft of soft green leaves on top, standing slightly tilted. {TREAT.replace('sticker ', '')}No white border. Flat solid pure magenta #FF00FF background, no pink on the object.",
+ "egg": f"A plain smooth cream-white hen's egg standing upright. {TREAT}{GREEN}",
+ "honey": f"A round golden-yellow honey pot with a wide opening, thick golden honey dripping over its rim, and a wooden honey dipper standing in it. {TREAT}{GREEN}",
+ "fish": f"A whole plump light-blue fish seen from the side, with a rounded tail and fins and a simple dot eye. {TREAT.replace('No face, no eyes, no hands', 'No hands')}{GREEN}",
+ "bone": f"A classic thick cream-white dog bone with two round knobs at each end, lying diagonally. {TREAT}{GREEN}",
+ "acorn": f"A plump shiny brown acorn with a darker brown textured cap and a short stem, standing upright. {TREAT}{GREEN}",
+ "ice": f"A chunky translucent pale-blue ice cube with rounded corners seen slightly from above. {TREAT}{GREEN}",
+ "yarn": f"A round ball of soft pink knitting yarn with clearly visible wound threads and one loose curly thread end. {TREAT}{GREEN}",
+ "meat": f"A cartoon chunk of roasted reddish-brown meat on a bone, the thick white bone sticking out at both sides. {TREAT}{GREEN}",
+ "moon": f"A plump golden-yellow crescent moon. {TREAT}{GREEN}",
+ "candy": f"A round swirl lollipop with pastel pink, yellow, sky-blue and lavender rainbow stripes on a short white stick. {TREAT}{GREEN}",
+ "flame": f"A round plump flame, orange-red outside and bright yellow inside, with three soft tips. {TREAT}{GREEN}",
+}
 here = Path(sys.argv[1]).resolve()
 here.mkdir(parents=True, exist_ok=True)
 jobs = []
-for kind, group, tail in (("a", animals, ANIMAL), ("s", specials, PERSON)):
+for kind, group, tail, size in (("a", animals, ANIMAL, (576, 768)), ("s", specials, PERSON, (576, 768)), ("t", treats, "", (512, 512))):
     for name, text in group.items():
-        p = here / f"{kind}-{name}.txt"; p.write_text(f"{text} {tail}")
+        p = here / f"{kind}-{name}.txt"; p.write_text(f"{text} {tail}".strip())
         o = here / f"{kind}-{name}.png"
-        jobs.append(f"{o}\tHF_HUB_OFFLINE=1 mflux-generate-krea2 --model krea/Krea-2-Turbo -q 8 --prompt-file {p} --width 576 --height 768 --steps 8 --seed {OTHER_SEEDS.get(name, SEED)} --output {o} > {here}/{kind}-{name}.log 2>&1")
+        jobs.append(f"{o}\tHF_HUB_OFFLINE=1 mflux-generate-krea2 --model krea/Krea-2-Turbo -q 8 --prompt-file {p} --width {size[0]} --height {size[1]} --steps 8 --seed {OTHER_SEEDS.get(name, SEED)} --output {o} > {here}/{kind}-{name}.log 2>&1")
 (here / "jobs.txt").write_text("\n".join(jobs) + "\n")

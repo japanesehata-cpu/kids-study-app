@@ -1,12 +1,17 @@
 import type { ReactNode } from 'react'
-import type { Ingredient } from '../rules/ingredients'
+import { isTreat, type Finery, type Ingredient, type Treat } from '../rules/ingredients'
 import { usePicture } from './pictures'
 import { RAINBOW } from './rainbow'
 import { Bubble, Crown, Flower, Ribbon, Shoe, Star, Wing } from './shapes'
 
 /* Shown when a picture cannot be loaded (docs/architecture.md 8). */
 
-const ART: Record<Ingredient, ReactNode> = {
+const EMOJI: Record<Treat, string> = {
+  carrot: '🥕', egg: '🥚', honey: '🍯', fish: '🐟', bone: '🦴', acorn: '🌰',
+  ice: '🧊', yarn: '🧶', meat: '🍖', moon: '🌙', candy: '🍭', flame: '🔥',
+}
+
+const ART: Record<Finery, ReactNode> = {
   strawberry: (
     <g strokeLinejoin="round">
       <path d="M0 40Q-36 14-30-10-24-26 0-20 24-26 30-10 36 14 0 40z" fill="#ff6f96" stroke="#d9416d" strokeWidth={3} />
@@ -81,7 +86,7 @@ export function IngredientArt({ id }: { id: Ingredient }) {
   if (url) return <img className="soup-ingredient" src={url} alt="" draggable={false} onError={onError} />
   return (
     <svg className="soup-ingredient" viewBox="-48 -48 96 96" aria-hidden="true">
-      {ART[id]}
+      {isTreat(id) ? <text fontSize={70} textAnchor="middle" dominantBaseline="central">{EMOJI[id]}</text> : ART[id]}
     </svg>
   )
 }

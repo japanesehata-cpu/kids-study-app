@@ -22,7 +22,7 @@ export function CheerHearts({ seat }: { seat: number }) {
   )
 }
 
-const SPARKLES = [[8, 60], [90, 56], [35, 3], [65, 2], [96, 34], [34, 92], [68, 94], [4, 88], [96, 86]]
+const SPARKLES = [[5, 26], [95, 20], [35, 3], [65, 2], [80, 9], [34, 92], [68, 94], [4, 88], [96, 86]]
 
 /** For the table that has just been laid. */
 export function Celebration() {

@@ -2,12 +2,12 @@ import { useRef, useState } from 'react'
 import { TOPPINGS, TOPPINGS_MAX, settle, type Cake, type Place, type ToppingId } from '../rules/cake'
 import { ToppingArt } from './art'
 import { CakeArt } from './CakeArt'
+import { CakeRoom } from './CakeRoom'
 import { Carried } from './Carried'
 import { centreOf, toppingLook } from './geometry'
 import { GuideHand, type Gesture } from './GuideHand'
 import { PartyHeader } from './PartyHeader'
 import { Bell } from './PartyScreen'
-import { roomStyle } from './pictures'
 import { playBell, playBoing, playPlace, playTakeOff } from './sounds'
 import { S, TOPPING_NAMES } from './strings'
 import { createTouches } from './useCarry'
@@ -47,7 +47,7 @@ export function CakeScreen({ cake, onAdd, onMove, onDone, onHome }: Props) {
   }
 
   return (
-    <div className="screen party cake-making" style={roomStyle}>
+    <div className="screen party cake-making">
       <PartyHeader onHome={onHome}>
         {/* Up here, where nothing on the table can cover it. */}
         <Bell
@@ -57,34 +57,37 @@ export function CakeScreen({ cake, onAdd, onMove, onDone, onHome }: Props) {
           }}
         />
       </PartyHeader>
-      <div className="cake-scene">
-        <div className="cake-guests">
-          {cake.guests.map((guest, i) => (
-            <span key={i} className="cake-guest">
-              <Visitor guest={guest} />
-            </span>
-          ))}
+      <div className="cake-place">
+        <CakeRoom />
+        <div className="cake-scene">
+          <div className="cake-guests">
+            {cake.guests.map((guest, i) => (
+              <span key={i} className="cake-guest">
+                <Visitor guest={guest} />
+              </span>
+            ))}
+          </div>
+          <CakeArt cake={cake} ref={cakeRef}>
+            {toppings.map((topping, i) => (
+              <Carried
+                key={i}
+                touches={touches}
+                slack={6}
+                {...toppingLook(topping)}
+                label={S.placed(TOPPING_NAMES[topping.id])}
+                onTap={() => {}}
+                onDrop={(el) => {
+                  const at = placeOf(topping.id, el)
+                  if (!at) playTakeOff()
+                  onMove(i, at)
+                  return true
+                }}
+              >
+                <ToppingArt id={topping.id} />
+              </Carried>
+            ))}
+          </CakeArt>
         </div>
-        <CakeArt cake={cake} ref={cakeRef}>
-          {toppings.map((topping, i) => (
-            <Carried
-              key={i}
-              touches={touches}
-              slack={6}
-              {...toppingLook(topping)}
-              label={S.placed(TOPPING_NAMES[topping.id])}
-              onTap={() => {}}
-              onDrop={(el) => {
-                const at = placeOf(topping.id, el)
-                if (!at) playTakeOff()
-                onMove(i, at)
-                return true
-              }}
-            >
-              <ToppingArt id={topping.id} />
-            </Carried>
-          ))}
-        </CakeArt>
       </div>
       <div className="party-tray-place">
         <div className="party-tray cake-tray">

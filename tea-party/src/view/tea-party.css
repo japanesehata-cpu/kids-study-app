@@ -486,6 +486,68 @@ svg.plate-art {
 }
 
 /* The cake */
+.cake-making,
+.shelf {
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.cake-place {
+  position: relative;
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  width: 100%;
+  max-width: 480px;
+  min-height: 0;
+  /* The square of the cake and the table around it. */
+  --square: min(100%, 50dvh);
+}
+
+/* That square once more, behind everything; its parts reach beyond it to the edges of the screen. */
+.cake-room {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  z-index: -1;
+  width: var(--square);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  pointer-events: none;
+  --across: 100vw;
+}
+
+.cake-room > span {
+  position: absolute;
+  left: 50%;
+  width: var(--across);
+  transform: translateX(-50%);
+  background-repeat: no-repeat;
+}
+
+/* The picture down to the foot of the wall. */
+.cake-room > .room-wall {
+  bottom: 45%;
+  width: max(var(--across), 62dvh);
+  aspect-ratio: 756 / 784;
+  background-size: 100% auto;
+}
+
+/* From there to the front edge of the table: deeper than in the picture, with room for the cups. */
+.cake-room > .room-table {
+  top: 54.8%;
+  height: 48.2%;
+  background-position: 0 67.8%;
+  background-size: 100% 691%;
+}
+
+.cake-room > .room-cloth {
+  top: 102.5%;
+  height: 70dvh;
+  background-position: 0 100%;
+  background-size: 100% 364%;
+}
+
 .cake-scene {
   position: relative;
   display: flex;
@@ -494,43 +556,97 @@ svg.plate-art {
   align-items: center;
   justify-content: flex-end;
   width: 100%;
-  max-width: 480px;
   min-height: 0;
-  --cake-guest: min(29vw, 16dvh, 150px);
+  --cake-guest: min(27vw, 16dvh, 150px);
 }
 
 .cake-guests {
-  display: flex;
-  justify-content: center;
-  gap: 2%;
-  width: 100%;
-  margin-bottom: calc(var(--cake-guest) * -0.36);
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - var(--square) / 2);
+  width: var(--square);
+  aspect-ratio: 1;
 }
 
 .cake-guest {
-  position: relative;
+  position: absolute;
   width: var(--cake-guest);
+  height: var(--cake-guest);
+  margin-left: calc(var(--cake-guest) / -2);
 }
 
-.cake-guest .visitor {
-  width: 100%;
+/* One stands on the table on each side of the cake; the one in the middle looks over it. */
+.cake-guest:nth-child(1) {
+  bottom: 30%;
+  left: 9%;
 }
 
-/* The one in the middle stands behind the cake; the others beside it, a little lower. */
-.cake-guest:nth-child(odd) {
-  top: calc(var(--cake-guest) * 0.3);
+.cake-guest:nth-child(2) {
+  bottom: calc(100% - var(--cake-guest) * 0.36);
+  left: 50%;
+}
+
+.cake-guest:nth-child(3) {
+  bottom: 30%;
+  left: 91%;
 }
 
 /* The cake and the table around it: the places of the toppings are parts of this. */
 .cake-table {
   position: relative;
-  width: 100%;
-  max-width: 50dvh;
+  width: var(--square);
   aspect-ratio: 1;
+  /* The guests behind it can be touched too. */
+  pointer-events: none;
+}
+
+button.cake-topping {
+  pointer-events: auto;
 }
 
 .cake {
   position: absolute;
+  isolation: isolate;
+}
+
+/* The shadow where something stands on the table */
+.cake::before,
+.tableware::before,
+.cake-guest:nth-child(odd)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  background: rgba(176, 112, 118, 0.3);
+}
+
+.cake::before {
+  inset: 89.5% 24% -2.5%;
+}
+
+.cake-guest::before {
+  inset: 91% 24% -5%;
+}
+
+.tableware::before {
+  inset: 76% 6% 5%;
+}
+
+.tableware.teapot::before {
+  inset: 76% 16% 6%;
+}
+
+.tableware.cupcake::before {
+  inset: 84% 4% -4%;
+}
+
+.tableware.vase::before {
+  inset: 86% 22% -4%;
+}
+
+/* While it is carried it does not stand anywhere. */
+.tableware:active::before {
+  opacity: 0;
 }
 
 .cake-topping {
@@ -581,22 +697,13 @@ button.cake-topping::after {
 }
 
 .no-cake .plate-art {
-  inset: 45% 5% 15%;
-  width: 90%;
-  height: 40%;
+  inset: 62% 15% 8%;
+  width: 70%;
+  height: 30%;
 }
 
 .cake-making .party-bell {
   --bell: 64px;
-}
-
-/* Tall phones have room for more of the table in front of the cake. */
-@media (orientation: portrait) and (min-height: 700px) {
-  .cake-making,
-  .shelf {
-    background-size: auto 113%;
-    background-position: 50% 0;
-  }
 }
 
 .cake-tray {
@@ -652,9 +759,14 @@ button.cake-topping::after {
   }
 
   .party-scene,
-  .cake-scene {
+  .cake-place {
     height: 100%;
     max-width: 560px;
+    --square: min(78dvh, 42vw);
+  }
+
+  .cake-room {
+    --across: 130vw;
   }
 
   .party-scene {
@@ -702,22 +814,28 @@ button.cake-topping::after {
     justify-content: center;
   }
 
-  .cake-guests {
+  /* There is no room above the cake, but much beside it. */
+  .cake-guest:nth-child(1) {
+    left: -34%;
+    bottom: 20%;
+  }
+
+  .cake-guest:nth-child(2) {
+    left: -9%;
+    bottom: 27%;
+  }
+
+  .cake-guest:nth-child(3) {
+    left: 109%;
+    bottom: 25%;
+  }
+
+  .cake-guest::before {
+    content: '';
     position: absolute;
-    left: 0;
-    bottom: 0;
-    width: auto;
-    margin: 0;
-    flex-direction: column;
-  }
-
-  .cake-guest:nth-child(odd) {
-    top: 0;
-  }
-
-  .cake-table {
-    width: min(78dvh, 42vw);
-    max-width: none;
+    z-index: -1;
+    border-radius: 50%;
+    background: rgba(176, 112, 118, 0.3);
   }
 
   .shelf-buttons {

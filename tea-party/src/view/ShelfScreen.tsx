@@ -4,11 +4,11 @@ import { BigButton } from '../lib/BigButton'
 import type { Cake } from '../rules/cake'
 import { PlateArt, PrincessArt } from './art'
 import { CakeArt } from './CakeArt'
+import { CakeRoom } from './CakeRoom'
 import { Celebration, CheerHearts } from './Celebration'
 import { CELEBRATED_MS, CHEERS } from './cheers'
 import { IconArt } from './IconArt'
 import { PartyHeader } from './PartyHeader'
-import { roomStyle } from './pictures'
 import { S } from './strings'
 import { useDelay } from './useDelay'
 import { Visitor } from './Visitor'
@@ -25,20 +25,23 @@ export function ShelfScreen({ cakes, fresh, onHome, onPlay }: { cakes: Cake[]; f
     setShown(next)
   }
   return (
-    <div className="screen party shelf" style={roomStyle}>
+    <div className="screen party shelf">
       <PartyHeader onHome={onHome} />
-      <motion.div key={shown} className="cake-scene" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>
-        <div className="cake-guests">
-          {cake?.guests.map((guest, i) => (
-            <span key={i} className="cake-guest">
-              <Visitor guest={guest} cheers={celebrating ? CHEERS[i] : undefined} />
-              {celebrating && <CheerHearts seat={i} />}
-            </span>
-          ))}
-        </div>
-        {cake ? <CakeArt cake={cake} /> : <div className="cake-table no-cake"><PlateArt /></div>}
-        {celebrating && <Celebration />}
-      </motion.div>
+      <div className="cake-place">
+        <CakeRoom />
+        <motion.div key={shown} className="cake-scene" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>
+          <div className="cake-guests">
+            {cake?.guests.map((guest, i) => (
+              <span key={i} className="cake-guest">
+                <Visitor guest={guest} cheers={celebrating ? CHEERS[i] : undefined} />
+                {celebrating && <CheerHearts seat={i} />}
+              </span>
+            ))}
+          </div>
+          {cake ? <CakeArt cake={cake} /> : <div className="cake-table no-cake"><PlateArt /></div>}
+          {celebrating && <Celebration />}
+        </motion.div>
+      </div>
       <div className={`shelf-buttons${celebrating && !celebrated ? ' gone' : ''}`}>
         <BigButton className={`icon shelf-arrow${shown === 0 ? ' gone' : ''}`} label={S.previousCake} onClick={() => show(Math.max(0, shown - 1))}>
           <IconArt icon="arrow" back />

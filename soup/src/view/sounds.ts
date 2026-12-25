@@ -15,6 +15,16 @@ export function playStir(progress: number): void {
   playTones([{ freq: 260 + progress * 160, to: 320 + progress * 220, length: 0.12, volume: 0.05 }, bell(Math.round(2 + progress * 9), 0.02, 0.3, 0.06)])
 }
 
+/** The pot, poked while it waits for ingredients. */
+export function playBubble(): void {
+  playTones([{ freq: 240, to: 420, length: 0.12, volume: 0.13 }, { freq: 330, to: 560, at: 0.13, length: 0.1, volume: 0.1 }])
+}
+
+/** ココ, tickled. */
+export function playGiggle(): void {
+  playTones([0, 0.11, 0.22, 0.33].map((at, i) => ({ freq: 780 - i * 40, to: 960 - i * 40, at, length: 0.08, volume: 0.08, type: 'triangle' as const })))
+}
+
 // Gentle cries, all synthesized; none of them sounds sad.
 const CRIES: Record<Species, Tone[]> = {
   rabbit: [{ freq: 900, to: 1250, length: 0.09, volume: 0.09 }, { freq: 950, to: 1350, at: 0.13, length: 0.1, volume: 0.09 }],

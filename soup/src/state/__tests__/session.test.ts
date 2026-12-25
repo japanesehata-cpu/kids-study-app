@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { stubStorage } from '../../lib/__tests__/memoryStorage'
 import { seeded } from '../../lib/__tests__/seeded'
 import { FRIENDS_MAX, pick } from '../../rules/friends'
-import { availableIngredients, type Ingredient } from '../../rules/ingredients'
+import { type Ingredient } from '../../rules/ingredients'
 import { SAVE_KEY, emptySave, loadSave, writeSave, type Save } from '../save'
 import { addIngredient, placeFriend, serve, startSoup } from '../session'
 
@@ -28,15 +28,18 @@ describe('cooking', () => {
     expect(save.guideDone).toBe(true)
   })
 
-  it('announces new ingredients with the 5th and the 12th friend', () => {
+  it('puts new ingredients on the shelf with the soup after the 5th and the 12th friend', () => {
     let save = emptySave()
-    const unlocks: number[] = []
-    for (let i = 0; i < 14; i++) {
-      const result = cook(save, ['star', 'crown', 'drop'], seeded(i))
-      save = result.save
-      unlocks.push(result.served.unlocked.length)
+    const served: number[] = []
+    const started: number[] = []
+    for (let i = 0; i < 13; i++) {
+      save = cook(save, ['star', 'crown', 'drop'], seeded(i)).save
+      served.push(save.shelf.length)
+      save = startSoup(save, seeded(i))
+      started.push(save.shelf.length)
     }
-    expect(unlocks).toEqual([0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 3, 0, 0])
+    expect(served).toEqual([6, 6, 6, 6, 6, 9, 9, 9, 9, 9, 9, 9, 12])
+    expect(started).toEqual([6, 6, 6, 6, 9, 9, 9, 9, 9, 9, 9, 12, 12])
   })
 
   it('makes room for a newcomer in a full castle without splitting up the rooms', () => {
@@ -50,11 +53,19 @@ describe('cooking', () => {
 })
 
 describe('wishes', () => {
-  it('appear only after five friends and two soups', () => {
-    const at = (totalFriends: number, soupsSinceWish: number) => startSoup({ ...emptySave(), totalFriends, soupsSinceWish }, seeded(1)).wish
-    expect(at(4, 4)).toBeNull()
+  const met = (ingredients: Ingredient[]) => [{ species: 'bear' as const, ingredients, x: 0.5, y: 0.5 }]
+
+  it('appear only after seven friends and two soups', () => {
+    const at = (totalFriends: number, soupsSinceWish: number) =>
+      startSoup({ ...emptySave(), friends: met(['star', 'drop', 'crown']), totalFriends, soupsSinceWish }, seeded(1)).wish
+    expect(at(6, 6)).toBeNull()
     expect(at(9, 1)).toBeNull()
-    expect(at(5, 5)).not.toBeNull()
+    expect(at(7, 7)).not.toBeNull()
+  })
+
+  it('ask only for what the child has used before, and for less if that is all there is', () => {
+    const save = { ...emptySave(), friends: met(['star', 'star', 'lemon']), totalFriends: 9, soupsSinceWish: 9, wishLevel: 3 as const }
+    for (let i = 0; i < 50; i++) expect([...startSoup(save, seeded(i)).wish!.wanted].sort()).toEqual(['lemon', 'star'])
   })
 
   it('stay, with the friend still welcome, when not granted', () => {
@@ -84,9 +95,8 @@ it('never gets stuck or repeats an animal in 2,000 random soups', () => {
   let save = emptySave()
   for (let i = 0; i < 2000; i++) {
     save = startSoup(save, random)
-    const available = availableIngredients(save.totalFriends)
     const last = save.friends.at(-1)?.species
-    const { save: next, served } = cook(save, [0, 1, 2].map(() => pick(available, random)), random)
+    const { save: next, served } = cook(save, [0, 1, 2].map(() => pick(save.shelf, random)), random)
     if (served.wish) expect(served.friend.species).toBe(served.wish.species)
     else expect(served.friend.species).not.toBe(last)
     save = next
@@ -98,10 +108,17 @@ it('never gets stuck or repeats an animal in 2,000 random soups', () => {
 describe('save', () => {
   it('restores the pot, the friends where they were put, and the wish', () => {
     let { save } = cook({ ...emptySave(), totalFriends: 8, wish: WISH }, ['drop', 'star', 'star'])
+    save = startSoup(save, seeded(1))
     save = addIngredient(placeFriend(save, 0, 0.3, 1.4), 'lemon')
     expect(save.friends[0]).toMatchObject({ x: 0.3, y: 1 })
     writeSave(save)
     expect(loadSave()).toEqual(save)
+  })
+
+  it('shows everything already met in saves from before there was a shelf', () => {
+    const { shelf: _, ...old } = { ...emptySave(), totalFriends: 6, pot: ['lemon'] }
+    localStorage.setItem(SAVE_KEY, JSON.stringify(old))
+    expect(loadSave()).toMatchObject({ pot: ['lemon'], shelf: { length: 9 } })
   })
 
   it('starts fresh from unreadable data', () => {

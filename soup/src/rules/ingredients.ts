@@ -14,7 +14,7 @@ export const INGREDIENTS: Ingredient[] = SHELF_ORDER.flatMap((shelf) => SHELVES[
 
 export const POT_SIZE = 3
 
-/** docs/functional-design.md 3.18: a three-year-old is lost in front of twelve things. */
+/** docs/functional-design.md 3.7: a three-year-old is lost in front of twelve things. */
 const UNLOCKS: { friends: number; adds: Ingredient[] }[] = [
   { friends: 0, adds: ['strawberry', 'drop', 'star', 'flower', 'crown', 'ribbon'] },
   { friends: 5, adds: ['lemon', 'bubble', 'wings'] },

@@ -2,22 +2,11 @@ import { useId, type ReactNode } from 'react'
 import type { ColorId, PatternId, Shelf } from '../rules/ingredients'
 import type { Look } from '../rules/look'
 import type { Species } from '../rules/friends'
+import { PAINTS, type Paint } from './paints'
 import { RAINBOW } from './rainbow'
 import { Bubble, Crown, Flower, Ribbon, Shoe, Star, Wing } from './shapes'
 
-interface Paint {
-  soft: string
-  strong: string
-  edge: string
-}
-
 const WHITE: Paint = { soft: '#fffdfa', strong: '#fffdfa', edge: '#cbb3bf' }
-const PAINTS: Record<ColorId, Paint> = {
-  strawberry: { soft: '#ffc6da', strong: '#ff86b0', edge: '#d95f92' },
-  drop: { soft: '#c3e8fc', strong: '#6fc3f3', edge: '#4299cf' },
-  lemon: { soft: '#fff2a8', strong: '#ffd83d', edge: '#cf9f22' },
-  grape: { soft: '#dfcdfb', strong: '#ae85ee', edge: '#8460c7' },
-}
 const paintOf = (color: ColorId | null) => (color ? PAINTS[color] : WHITE)
 
 /** Larger the more of the ingredient went in. */
@@ -129,7 +118,7 @@ interface Props {
   glow?: Shelf[]
 }
 
-/** docs/functional-design.md 3.14: colour, pattern and accessories are separate layers. */
+/** docs/functional-design.md 3.3: colour, pattern and accessories are separate layers. */
 export function FriendArt({ species, look, glow = [] }: Props) {
   const clip = useId()
   const body = paintOf(look.body)

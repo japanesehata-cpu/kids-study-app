@@ -9,15 +9,17 @@ export interface Served {
   /** The wish that was open while cooking. */
   wish: Wish | null
   granted: boolean
-  /** Ingredients that join the shelves from the next soup on. */
-  unlocked: Ingredient[]
 }
 
-/** Call before every soup: it is when a new wish may appear. */
+/** Call whenever the child comes to an unserved pot: it is when new ingredients reach the
+ * shelf and when a new wish may appear. */
 export function startSoup(save: Save, random: Random): Save {
-  if (save.wish || save.totalFriends < WISH_FROM_FRIENDS || save.soupsSinceWish < SOUPS_BETWEEN_WISHES) return save
-  const wish = makeWish(save.wishLevel, availableIngredients(save.totalFriends), save.friends.at(-1)?.species, random)
-  return { ...save, wish }
+  const shelf = availableIngredients(save.totalFriends)
+  const stocked = shelf.length > save.shelf.length ? { ...save, shelf } : save
+  if (save.wish || save.totalFriends < WISH_FROM_FRIENDS || save.soupsSinceWish < SOUPS_BETWEEN_WISHES) return stocked
+  const known = shelf.filter((i) => save.friends.some((f) => f.ingredients.includes(i)))
+  if (known.length === 0) return stocked
+  return { ...stocked, wish: makeWish(save.wishLevel, known, save.friends.at(-1)?.species, random) }
 }
 
 export function addIngredient(save: Save, ingredient: Ingredient): Save {
@@ -31,7 +33,6 @@ export function serve(save: Save, random: Random): { save: Save; served: Served 
   const species = wish?.species ?? pickSpecies(save.friends.at(-1)?.species, random)
   const friends = moveIn(save.friends, species, pot)
   const totalFriends = save.totalFriends + 1
-  const before = availableIngredients(save.totalFriends)
   const next: Save = { ...save, pot: [], friends, totalFriends, guideDone: true }
 
   const granted = wish !== null && isGranted(wish, pot)
@@ -47,10 +48,7 @@ export function serve(save: Save, random: Random): { save: Save; served: Served 
     next.soupsSinceWish = save.soupsSinceWish + 1
   }
 
-  return {
-    save: next,
-    served: { friend: friends.at(-1)!, wish, granted, unlocked: availableIngredients(totalFriends).filter((i) => !before.includes(i)) },
-  }
+  return { save: next, served: { friend: friends.at(-1)!, wish, granted } }
 }
 
 export function placeFriend(save: Save, index: number, x: number, y: number): Save {

@@ -1,8 +1,8 @@
 import { SHELF_ORDER, shelfOf, type Ingredient } from './ingredients'
 import { pick, pickSpecies, type Random, type Species } from './friends'
 
-/** docs/functional-design.md 3.17. */
-export const WISH_FROM_FRIENDS = 5
+/** docs/functional-design.md 3.6. Not together with the new ingredients at five friends. */
+export const WISH_FROM_FRIENDS = 7
 export const SOUPS_BETWEEN_WISHES = 2
 export const GRANTS_PER_LEVEL = 2
 export const WISH_LEVELS = [1, 2, 3] as const
@@ -16,12 +16,13 @@ export interface Wish {
   misses: number
 }
 
-export function makeWish(level: WishLevel, available: Ingredient[], last: Species | undefined, random: Random): Wish {
-  const shelves = [...SHELF_ORDER]
+/** `known`: what the child has used before and still finds on the shelf; at least one. */
+export function makeWish(level: WishLevel, known: Ingredient[], last: Species | undefined, random: Random): Wish {
+  const shelves = SHELF_ORDER.filter((shelf) => known.some((i) => shelfOf(i) === shelf))
   while (shelves.length > level) shelves.splice(shelves.indexOf(pick(shelves, random)), 1)
   return {
     species: pickSpecies(last, random),
-    wanted: shelves.map((shelf) => pick(available.filter((i) => shelfOf(i) === shelf), random)),
+    wanted: shelves.map((shelf) => pick(known.filter((i) => shelfOf(i) === shelf), random)),
     misses: 0,
   }
 }

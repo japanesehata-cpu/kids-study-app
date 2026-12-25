@@ -4,7 +4,7 @@ import { RAINBOW } from './rainbow'
 import { Bubble, Crown, Flower, Ribbon, Shoe, Star, Wing } from './shapes'
 
 /* Simple drawings for trying the game out; finished pictures replace them later, and these
- * stay as the fallback (docs/architecture.md 4). */
+ * stay as the fallback (docs/product-requirements.md 9). */
 
 const ART: Record<Ingredient, ReactNode> = {
   strawberry: (

@@ -11,6 +11,8 @@ export interface Save {
   /** Oldest first. */
   friends: Friend[]
   totalFriends: number
+  /** What the child finds on the shelves; new ingredients join it with the next soup. */
+  shelf: Ingredient[]
   wish: Wish | null
   wishLevel: WishLevel
   /** Wishes granted on this level. */
@@ -20,7 +22,7 @@ export interface Save {
 }
 
 export function emptySave(): Save {
-  return { version: 1, pot: [], friends: [], totalFriends: 0, wish: null, wishLevel: 1, granted: 0, soupsSinceWish: 0, guideDone: false }
+  return { version: 1, pot: [], friends: [], totalFriends: 0, shelf: availableIngredients(0), wish: null, wishLevel: 1, granted: 0, soupsSinceWish: 0, guideDone: false }
 }
 
 export function writeSave(save: Save): void {
@@ -39,11 +41,11 @@ function readFriend(raw: unknown): Friend[] {
   return [{ species: raw.species, ingredients: raw.ingredients, x: isPart(raw.x) ? raw.x : 0.5, y: isPart(raw.y) ? raw.y : 0.5 }]
 }
 
-function readWish(raw: unknown, available: Ingredient[]): Wish | null {
+function readWish(raw: unknown, shelf: Ingredient[]): Wish | null {
   if (!isRecord(raw) || !isSpecies(raw.species) || !Array.isArray(raw.wanted) || raw.wanted.length === 0) return null
   // A wish for something that is not on the shelf, or for two things of one shelf, could
   // never have been made here.
-  if (!raw.wanted.every((i) => available.includes(i))) return null
+  if (!raw.wanted.every((i) => shelf.includes(i))) return null
   if (new Set(raw.wanted.map(shelfOf)).size !== raw.wanted.length) return null
   return { species: raw.species, wanted: raw.wanted, misses: isCount(raw.misses) ? raw.misses : 0 }
 }
@@ -57,8 +59,11 @@ export function loadSave(): Save {
   if (Array.isArray(raw.friends)) save.friends = raw.friends.flatMap(readFriend).slice(-FRIENDS_MAX)
   save.totalFriends = Math.max(isCount(raw.totalFriends) ? raw.totalFriends : 0, save.friends.length)
   const available = availableIngredients(save.totalFriends)
-  if (Array.isArray(raw.pot)) save.pot = raw.pot.filter((i) => available.includes(i)).slice(0, POT_SIZE)
-  save.wish = readWish(raw.wish, available)
+  const shelf = Array.isArray(raw.shelf) ? available.filter((i) => (raw.shelf as unknown[]).includes(i)) : []
+  // Saves from before there was a shelf have shown everything already.
+  save.shelf = shelf.length > 0 ? shelf : available
+  if (Array.isArray(raw.pot)) save.pot = raw.pot.filter((i) => save.shelf.includes(i)).slice(0, POT_SIZE)
+  save.wish = readWish(raw.wish, save.shelf)
   const level = WISH_LEVELS.find((l) => l === raw.wishLevel)
   if (level) save.wishLevel = level
   if (isCount(raw.granted)) save.granted = raw.granted

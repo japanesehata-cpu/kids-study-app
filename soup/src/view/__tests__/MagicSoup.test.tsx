@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { stubStorage } from '../../lib/__tests__/memoryStorage'
+import type { Ingredient } from '../../rules/ingredients'
 import { SAVE_KEY, emptySave, type Save } from '../../state/save'
 import { MagicSoup } from '../MagicSoup'
 
@@ -72,17 +73,105 @@ it('returns an ingredient that is let go away from the pot', () => {
   expect(saved().pot).toEqual([])
 })
 
-it('keeps carrying for the first finger when others touch the screen', () => {
+it('takes taps that slip, for the ingredients, the pot and the buttons', () => {
+  render(<MagicSoup onHome={() => {}} />)
+  vi.spyOn(button('おなべ'), 'getBoundingClientRect').mockReturnValue(new DOMRect(1000, 1000, 200, 100))
+  // Browsers send no click after a finger that moved this far.
+  const slip = (el: HTMLElement) => {
+    fireEvent.pointerDown(el, { pointerId: 1, clientX: 0, clientY: 0 })
+    fireEvent.pointerMove(el, { pointerId: 1, clientX: 30, clientY: 0 })
+    fireEvent.pointerUp(el, { pointerId: 1, clientX: 30, clientY: 0 })
+  }
+  times(3, () => slip(button('ほし')))
+  expect(saved().pot).toHaveLength(3)
+  times(4, () => slip(button('おなべ')))
+  expect(saved().friends).toHaveLength(0)
+  slip(button('おなべ'))
+  expect(saved().friends).toHaveLength(1)
+  act(() => vi.advanceTimersByTime(1600))
+  slip(button('スープを つくる'))
+  act(() => vi.advanceTimersByTime(100))
+  expect(screen.queryByRole('button', { name: 'スープを つくる' })).toBeNull()
+})
+
+it('lets one hand play while a finger of the other rests on the screen', () => {
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
+  render(<MagicSoup onHome={() => {}} />)
+  const at = { pointerId: 9, clientX: 0, clientY: 0 }
+  const resting = button('いちご')
+  fireEvent.pointerDown(resting, at)
+  tap(button('しずく'))
+  tap(button('ほし'))
+  expect(saved().pot).toEqual(['drop', 'star'])
+  // It was holding the phone: lifting it is no tap.
+  clock.mockReturnValue(3000)
+  fireEvent.pointerUp(resting, at)
+  expect(saved().pot).toEqual(['drop', 'star'])
+  tap(button('ほし'))
+
+  fireEvent.pointerDown(button('おなべ'), at)
+  times(5, () => tap(button('おなべ')))
+  expect(saved().friends).toHaveLength(1)
+  clock.mockRestore()
+})
+
+it('keeps carrying when other fingers touch the screen', () => {
   render(<MagicSoup onHome={() => {}} />)
   const item = button('いちご')
   fireEvent.pointerDown(item, { pointerId: 1, clientX: 0, clientY: 0 })
   fireEvent.pointerMove(item, { pointerId: 1, clientX: 60, clientY: 0 })
+  tap(item, 2)
+  expect(stored.has(SAVE_KEY) ? saved().pot : []).toEqual([])
   tap(button('しずく'), 2)
-  fireEvent.pointerUp(item, { pointerId: 2, clientX: 0, clientY: 0 })
-  expect(saved().pot).toEqual([])
   // Without layout everything is at 0,0, so any drop lands in the pot.
   fireEvent.pointerUp(item, { pointerId: 1, clientX: 60, clientY: 0 })
-  expect(saved().pot).toEqual(['strawberry'])
+  expect(saved().pot).toEqual(['drop', 'strawberry'])
+})
+
+it('shows the hand only when no finger is busy', () => {
+  stored.set(SAVE_KEY, JSON.stringify({ ...emptySave(), guideDone: true }))
+  const { container } = render(<MagicSoup onHome={() => {}} />)
+  const item = button('いちご')
+  fireEvent.pointerDown(item, { pointerId: 1, clientX: 0, clientY: 0 })
+  for (let i = 1; i <= 10; i++) {
+    act(() => vi.advanceTimersByTime(1000))
+    fireEvent.pointerMove(item, { pointerId: 1, clientX: i * 5, clientY: 0 })
+  }
+  expect(container.querySelector('.soup-hand')).toBeNull()
+  act(() => vi.advanceTimersByTime(5100))
+  expect(container.querySelector('.soup-hand')).not.toBeNull()
+})
+
+const resident = { species: 'bear' as const, ingredients: ['star', 'drop', 'crown'] as Ingredient[], x: 0.5, y: 0.5 }
+
+it('brings the new ingredients out with the next soup, also after leaving in between', () => {
+  const start = { ...emptySave(), friends: Array(4).fill(resident), totalFriends: 4, pot: ['star', 'star', 'star'] }
+  stored.set(SAVE_KEY, JSON.stringify(start))
+  const first = render(<MagicSoup onHome={() => {}} />)
+  times(5, () => tap(button('おなべ')))
+  expect(first.container.querySelectorAll('[data-ingredient]')).toHaveLength(6)
+  first.unmount()
+  const { container } = render(<MagicSoup onHome={() => {}} />)
+  const lemon = container.querySelector<HTMLElement>('[data-ingredient=lemon]')!
+  expect(lemon.parentElement!.style.transform).toContain('translateY(-260px)')
+  expect(container.querySelector<HTMLElement>('[data-ingredient=star]')!.parentElement!.style.transform).not.toContain('-260px')
+})
+
+it('moves friends in the castle, also after changing rooms while holding one', () => {
+  stored.set(SAVE_KEY, JSON.stringify({ ...emptySave(), friends: Array(7).fill(resident), totalFriends: 7 }))
+  const { container } = render(<MagicSoup start="castle" onHome={() => {}} />)
+  const floor = new DOMRect(0, 0, 400, 400)
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(floor)
+  const friend = () => container.querySelector<HTMLElement>('.soup-resident')!
+  fireEvent.pointerDown(friend(), { pointerId: 1, clientX: 0, clientY: 0 })
+  fireEvent.click(container.querySelector('.soup-arrow')!)
+  const before = stored.get(SAVE_KEY)
+  fireEvent.pointerDown(friend(), { pointerId: 2, clientX: 0, clientY: 0 })
+  fireEvent.pointerMove(friend(), { pointerId: 2, clientX: 80, clientY: 60 })
+  fireEvent.pointerUp(friend(), { pointerId: 2, clientX: 80, clientY: 60 })
+  expect(stored.get(SAVE_KEY)).not.toBe(before)
+  expect(saved().friends[0]).not.toMatchObject({ x: 0.5, y: 0.5 })
+  vi.restoreAllMocks()
 })
 
 it('works by clicks without touches, as VoiceOver sends them', () => {

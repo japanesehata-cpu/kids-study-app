@@ -8,7 +8,7 @@ import { SoupHeader } from './SoupHeader'
 import { playHold } from './sounds'
 import { S, SPECIES_NAMES } from './strings'
 import { useJoy } from './useJoy'
-import { createLock, useCarry, type CarryLock } from './useCarry'
+import { createTouches, useCarry, type Touches } from './useCarry'
 
 interface Props {
   friends: FriendData[]
@@ -17,13 +17,16 @@ interface Props {
   onKitchen: () => void
 }
 
+/** Less than elsewhere: friends are moved by small steps, too. */
+const SLACK = 20
+
 const WALLS = ['#ffe3ee', '#dff2fd', '#f0e6ff', '#fff3d6']
 
 export function CastleScreen({ friends, onPlace, onHome, onKitchen }: Props) {
   const rooms = roomCount(friends)
   const [room, setRoom] = useState(rooms - 1)
   const floor = useRef<HTMLDivElement>(null)
-  const [lock] = useState(createLock)
+  const [touches] = useState(createTouches)
   const first = room * ROOM_SIZE
 
   return (
@@ -33,7 +36,7 @@ export function CastleScreen({ friends, onPlace, onHome, onKitchen }: Props) {
         <RoomArt />
         <div className="soup-floor" ref={floor}>
           {friends.slice(first, first + ROOM_SIZE).map((friend, i) => (
-            <Resident key={first + i} friend={friend} floor={floor} lock={lock} onPlace={(x, y) => onPlace(first + i, x, y)} />
+            <Resident key={first + i} friend={friend} floor={floor} touches={touches} onPlace={(x, y) => onPlace(first + i, x, y)} />
           ))}
         </div>
       </div>
@@ -55,14 +58,15 @@ export function CastleScreen({ friends, onPlace, onHome, onKitchen }: Props) {
 interface ResidentProps {
   friend: FriendData
   floor: RefObject<HTMLDivElement | null>
-  lock: CarryLock
+  touches: Touches
   onPlace: (x: number, y: number) => void
 }
 
-function Resident({ friend, floor, lock, onPlace }: ResidentProps) {
+function Resident({ friend, floor, touches, onPlace }: ResidentProps) {
   const { controls, rejoice } = useJoy(friend.species)
   const { x, y, handlers } = useCarry({
-    lock,
+    touches,
+    slack: SLACK,
     onHold: playHold,
     onTap: rejoice,
     onDrop: (_, moved) => {

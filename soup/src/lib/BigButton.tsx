@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { playTap } from './audio'
+import { usePress } from './usePress'
 
 interface Props {
   onClick: () => void
@@ -10,16 +11,12 @@ interface Props {
 }
 
 export function BigButton({ onClick, children, className = '', label }: Props) {
+  const press = usePress(() => {
+    playTap()
+    onClick()
+  })
   return (
-    <button
-      type="button"
-      className={`big-button ${className}`}
-      aria-label={label}
-      onClick={() => {
-        playTap()
-        onClick()
-      }}
-    >
+    <button type="button" className={`big-button ${className}`} aria-label={label} {...press}>
       {children}
     </button>
   )

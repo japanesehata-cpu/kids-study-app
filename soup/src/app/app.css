@@ -49,3 +49,26 @@
 .error-art {
   width: 180px;
 }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .start {
+    flex-flow: row wrap;
+    justify-content: center;
+    align-content: space-evenly;
+    gap: 0 40px;
+  }
+
+  .start h1 {
+    width: 100%;
+    font-size: 32px;
+  }
+
+  .start-character {
+    padding: 14px 30px;
+    gap: 8px;
+  }
+
+  .start-art {
+    width: 38dvh;
+  }
+}

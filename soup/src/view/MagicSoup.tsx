@@ -5,16 +5,24 @@ import { loadSave, writeSave, type Save } from '../state/save'
 import { addIngredient, placeFriend, serve, startSoup, type Served } from '../state/session'
 import { CastleScreen } from './CastleScreen'
 import { KitchenScreen } from './KitchenScreen'
-import { playNewIngredients, playReveal } from './sounds'
+import { playReveal } from './sounds'
 import './magic-soup.css'
 
 export type Place = 'kitchen' | 'castle'
 
+/** Starts a soup, and tells which ingredients are new on the shelf. */
+function begin(before: Save): { save: Save; fresh: Ingredient[] } {
+  const save = startSoup(before, random)
+  return { save, fresh: save.shelf.filter((i) => !before.shelf.includes(i)) }
+}
+
 export function MagicSoup({ start = 'kitchen', onHome }: { start?: Place; onHome: () => void }) {
   const [view, setView] = useState<Place>(start)
-  const [save, setSave] = useState<Save>(() => startSoup(loadSave(), random))
+  // Opened at the castle, the soup starts later: new ingredients must be seen arriving.
+  const [first] = useState(() => (start === 'kitchen' ? begin(loadSave()) : { save: loadSave(), fresh: [] }))
+  const [save, setSave] = useState<Save>(first.save)
   const [served, setServed] = useState<Served | null>(null)
-  const [fresh, setFresh] = useState<Ingredient[]>([])
+  const [fresh, setFresh] = useState<Ingredient[]>(first.fresh)
   // Two touches can arrive before React has drawn the first, so changes build on this and
   // not on the state of the last render.
   const latest = useRef(save)
@@ -27,11 +35,10 @@ export function MagicSoup({ start = 'kitchen', onHome }: { start?: Place; onHome
   }
 
   const nextSoup = () => {
-    const unlocked = served?.unlocked ?? []
-    setFresh(unlocked)
-    if (unlocked.length > 0) playNewIngredients()
+    const next = begin(latest.current)
+    setFresh(next.fresh)
     setServed(null)
-    update(startSoup(latest.current, random))
+    update(next.save)
     setView('kitchen')
   }
 

@@ -48,6 +48,48 @@
   padding: 0;
   border: 0;
   background: none;
+  transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.6, 1);
+}
+
+/* The shelves have made room: a large pot is easier to stir. */
+[data-phase='stir'] .soup-pot {
+  transform: translateY(22%) scale(1.25);
+}
+
+.soup-pot-body {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 90%;
+}
+
+[data-phase='reveal'] .soup-pot-body {
+  animation: soup-shake 0.6s;
+}
+
+@keyframes soup-shake {
+  20%,
+  60% {
+    transform: rotate(-4deg);
+  }
+  40%,
+  80% {
+    transform: rotate(4deg);
+  }
+}
+
+/* Buttons that look like what they show. */
+.soup-plain {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.soup-princess-body {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 90%;
 }
 
 .soup-pot-art {
@@ -120,7 +162,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  --item: min(20.5vw, 10.6dvh, 92px);
+  --item: max(60px, min(20.5vw, 10.6dvh, 92px));
 }
 
 .soup-shelf {
@@ -381,5 +423,59 @@
   .soup-boil,
   .soup-floating {
     animation: none;
+  }
+}
+
+/* The phone lies on its side: the pot on the left, the shelves on the right. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .soup-kitchen,
+  .soup-castle {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / 1fr 1fr;
+    justify-items: center;
+    align-items: end;
+  }
+
+  .soup-castle {
+    grid-template-columns: 1fr auto;
+  }
+
+  .soup-header {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+
+  .soup-stage {
+    height: 100%;
+    --pot-width: min(24vw, 54dvh);
+  }
+
+  [data-phase='stir'] .soup-pot {
+    transform: scale(1.15);
+    transform-origin: 50% 100%;
+  }
+
+  .soup-shelves {
+    --item: clamp(60px, calc((100dvh - 110px) / 3), 88px);
+  }
+
+  .soup-counter {
+    min-height: 130px;
+  }
+
+  .soup-room {
+    max-width: none;
+    height: 100%;
+  }
+
+  .soup-castle-buttons {
+    flex-direction: column;
+    width: auto;
+    height: 100%;
+    padding: 0;
+  }
+
+  .soup-castle-buttons .soup-again {
+    height: 100px;
   }
 }

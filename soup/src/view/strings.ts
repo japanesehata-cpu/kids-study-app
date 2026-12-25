@@ -10,6 +10,7 @@ export const S = {
   home: 'おうち',
   kitchen: 'スープを つくる',
   pot: 'おなべ',
+  princess: 'ココ',
   soundOn: 'おと あり',
   soundOff: 'おと なし',
   previousRoom: 'まえの へや',

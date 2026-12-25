@@ -96,3 +96,24 @@ it('keeps the finished screen out of reach until it can be seen', () => {
   finger([200, 200], [150, 200], [110, 200])
   expect(screen.getByText(S.complete).closest<HTMLElement>('.overlay')!.style.pointerEvents).toBe('none')
 })
+
+it('introduces each twist once, and leaves sleeping buds out of the butterflies’ walk', () => {
+  const cells = Array(16).fill({ kind: 'fairy', value: 7 })
+  cells[2] = { kind: 'rainbow', value: 2 }
+  cells[9] = { kind: 'sleeper', value: 1 }
+  const board = { target: 12, twists: ['rainbow', 'sleeper'], bloomed: 0, cells, next: { kind: 'fairy', value: 2 } }
+  const save = { version: 1, lastField: 'various', seenGuides: ['basic', 'butterfly'], boards: { various: board } }
+  stored.set(SAVE_KEY, JSON.stringify(save))
+  render(<FlowerGarden onHome={() => {}} />)
+  expect(document.querySelectorAll('.picker')).toHaveLength(15)
+  cleanup()
+
+  stored.set(SAVE_KEY, JSON.stringify({ ...save, boards: { various: { ...board, cells: [null, ...cells.slice(1)] } } }))
+  render(<FlowerGarden onHome={() => {}} />)
+  for (const text of [S.twistGuides.rainbow, S.twistGuides.sleeper]) {
+    expect(screen.getByText(text)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: S.ok }))
+  }
+  expect(screen.queryByRole('button', { name: S.ok })).toBeNull()
+  expect(JSON.parse(stored.get(SAVE_KEY)!).seenGuides).toEqual(['basic', 'butterfly', 'rainbow', 'sleeper'])
+})

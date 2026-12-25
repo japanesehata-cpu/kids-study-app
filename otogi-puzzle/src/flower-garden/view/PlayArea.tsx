@@ -1,6 +1,7 @@
 import { animate, motion, useAnimationControls, useMotionValue } from 'framer-motion'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useSwipe } from '../../shared/useSwipe'
+import { canBeRescued } from '../rules/board'
 import { CELL_COUNT, SIZE } from '../rules/fields'
 import { planMove } from '../rules/move'
 import type { Cells, Direction, MovePlan, Piece } from '../rules/types'
@@ -94,7 +95,7 @@ export function PlayArea({ cells, target, turn, rescued, swipeEnabled, onSwipe, 
   })
 
   const moving = new Set(preview?.movingIds)
-  const meeting = new Set(preview?.merges.flatMap((m) => [m.moved.id, m.stayed.id]))
+  const meeting = new Set(preview && [...preview.merges.flatMap((m) => [m.moved.id, m.stayed.id]), ...preview.wakes.map((w) => w.piece.id)])
 
   return (
     <div className="screen play" data-testid="play" {...swipe}>
@@ -126,7 +127,7 @@ export function PlayArea({ cells, target, turn, rescued, swipeEnabled, onSwipe, 
           {onPick && (
             <div className="pickers">
               {cells.map((piece, cell) =>
-                piece ? (
+                piece && canBeRescued(piece) ? (
                   <button key={cell} type="button" className="picker" aria-label={`${piece.value}`} aria-pressed={picked.includes(cell)} onClick={() => onPick(cell)} />
                 ) : (
                   <span key={cell} />

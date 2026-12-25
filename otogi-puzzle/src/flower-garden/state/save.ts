@@ -1,17 +1,20 @@
-import { CELL_COUNT, FIELDS, FIELD_ORDER, CATERPILLAR_BITES } from '../rules/fields'
+import { CELL_COUNT, FIELDS, FIELD_ORDER, TWIST_SETS, TWIST_VALUES } from '../rules/fields'
 import { PLANTED_MAX, visitorCount, type Garden } from '../rules/garden'
-import type { Board, Cells, FieldId, Piece } from '../rules/types'
+import type { Board, Cells, FieldId, Piece, Twist } from '../rules/types'
 import { readJson, removeKey, writeJson } from '../../shared/storage'
 
 export const SAVE_KEY = 'puzzle-games:flower-garden:v1'
 
-export type GuideId = 'basic' | 'caterpillar' | 'butterfly'
-const GUIDES: GuideId[] = ['basic', 'caterpillar', 'butterfly']
+export type GuideId = 'basic' | 'butterfly' | Twist
+const TWISTS = Object.keys(TWIST_VALUES) as Twist[]
+const GUIDES: GuideId[] = ['basic', 'butterfly', ...TWISTS]
 
 export interface Save {
   version: 1
   lastField: FieldId
   lastTarget: number | null
+  /** What the last field brought the time before; empty until it is first opened. */
+  lastTwists: Twist[]
   clearedFields: FieldId[]
   seenGuides: GuideId[]
   /** How many garden visitors the child has already been told about. */
@@ -25,6 +28,7 @@ export function emptySave(): Save {
     version: 1,
     lastField: 'first',
     lastTarget: null,
+    lastTwists: [],
     clearedFields: [],
     seenGuides: [],
     greetedVisitors: 0,
@@ -45,7 +49,7 @@ export function writeSave(save: Save): void {
   const boards = Object.fromEntries(
     Object.entries(save.boards).map(([field, b]) => [
       field,
-      { field: b.field, target: b.target, cells: b.cells.map((p) => p && strip(p)), next: strip(b.next), bloomed: b.bloomed },
+      { field: b.field, target: b.target, twists: b.twists, cells: b.cells.map((p) => p && strip(p)), next: strip(b.next), bloomed: b.bloomed },
     ]),
   )
   writeJson(SAVE_KEY, { ...save, boards })
@@ -59,8 +63,19 @@ const isTarget = (v: unknown): v is number => Object.values(FIELDS).some((f) => 
 function readPiece(raw: unknown, target: number, id: number): Piece | null {
   if (!isRecord(raw) || !isCount(raw.value) || raw.value < 1) return null
   if (raw.kind === 'fairy' && raw.value < target) return { id, kind: 'fairy', value: raw.value }
-  if (raw.kind === 'caterpillar' && CATERPILLAR_BITES.includes(raw.value)) return { id, kind: 'caterpillar', value: raw.value }
-  return null
+  const twist = TWISTS.find((t) => t === raw.kind)
+  return twist && TWIST_VALUES[twist].includes(raw.value) ? { id, kind: twist, value: raw.value } : null
+}
+
+/** One of the known combinations, or null. */
+function readTwists(raw: unknown): Twist[] | null {
+  return (Array.isArray(raw) && TWIST_SETS.find((set) => set.join() === raw.join())) || null
+}
+
+/** A board from before twists were saved gets what its field starts with. */
+function twistsOf(field: FieldId, raw: unknown): Twist[] {
+  if (field === 'various') return readTwists(raw) ?? TWIST_SETS[0]
+  return field === 'caterpillar' ? ['caterpillar'] : []
 }
 
 function readBoard(field: FieldId, raw: unknown): Board | null {
@@ -75,7 +90,7 @@ function readBoard(field: FieldId, raw: unknown): Board | null {
   }
   const next = readPiece(raw.next, target, CELL_COUNT + 1)
   if (!next || cells.every((p) => !p)) return null
-  return { field, target, cells, next, bloomed: raw.bloomed, nextId: CELL_COUNT + 2 }
+  return { field, target, twists: twistsOf(field, raw.twists), cells, next, bloomed: raw.bloomed, nextId: CELL_COUNT + 2 }
 }
 
 /** Reads the save piece by piece: a damaged part goes back to its initial state without
@@ -94,6 +109,7 @@ export function loadSave(): Save {
       if (board) save.boards[field] = board
     }
   }
+  save.lastTwists = readTwists(raw.lastTwists) ?? save.boards.various?.twists ?? []
   if (isRecord(raw.garden)) {
     const recent = Array.isArray(raw.garden.recent) ? raw.garden.recent.filter(isTarget).slice(-PLANTED_MAX) : []
     const total = isCount(raw.garden.total) ? raw.garden.total : 0

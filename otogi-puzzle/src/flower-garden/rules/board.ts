@@ -1,6 +1,6 @@
-import { CATERPILLAR_BITES, CELL_COUNT, FIELDS, MAX_CATERPILLARS, RESCUE_PICKS, drawPetals, flowerGoal } from './fields'
-import { canMove, planMove } from './move'
-import type { Board, Cells, Direction, FieldId, MovePlan, Piece, Rng } from './types'
+import { CELL_COUNT, FIELDS, MAX_PER_TWIST, RESCUE_PICKS, TWIST_CHANCE, TWIST_VALUES, drawPetals, flowerGoal } from './fields'
+import { canMove, flowersOf, planMove } from './move'
+import type { Board, Cells, Direction, FieldId, MovePlan, Piece, Rng, Twist } from './types'
 
 const pick = <T>(items: T[], rng: Rng): T => items[Math.floor(rng() * items.length)]
 
@@ -8,23 +8,36 @@ function newFairy(field: FieldId, target: number, id: number, rng: Rng): Piece {
   return { id, kind: 'fairy', value: drawPetals(field, target, rng) }
 }
 
-function drawNext(field: FieldId, target: number, cells: Cells, id: number, rng: Rng): Piece {
-  const chance = FIELDS[field].caterpillarChance
-  const caterpillars = cells.filter((p) => p?.kind === 'caterpillar').length
-  if (chance > 0 && caterpillars < MAX_CATERPILLARS && rng() < chance) {
-    return { id, kind: 'caterpillar', value: pick(CATERPILLAR_BITES, rng) }
-  }
+const newTwist = (kind: Twist, id: number, rng: Rng): Piece => ({ id, kind, value: pick(TWIST_VALUES[kind], rng) })
+
+function drawNext({ field, target, twists }: Pick<Board, 'field' | 'target' | 'twists'>, cells: Cells, id: number, rng: Rng): Piece {
+  const free = twists.filter((twist) => cells.filter((p) => p?.kind === twist).length < MAX_PER_TWIST)
+  if (free.length > 0 && rng() < TWIST_CHANCE) return newTwist(pick(free, rng), id, rng)
   return newFairy(field, target, id, rng)
 }
 
-export function createBoard(field: FieldId, target: number, rng: Rng): Board {
-  const cells: Cells = Array(CELL_COUNT).fill(null)
-  let id = 1
-  for (let i = 0; i < FIELDS[field].startFairies; i++) {
-    const empty = cells.flatMap((p, cell) => (p ? [] : [cell]))
+const emptyCells = (cells: Cells): number[] => cells.flatMap((p, cell) => (p ? [] : [cell]))
+
+/** Sleeping buds can be all that is left, or shut a lone piece in a corner. An extra fairy
+ * then joins, so that a board is only ever stuck when it is full and there are enough
+ * pieces for the butterflies to take. Returns the next free id. */
+function unlock(cells: Cells, field: FieldId, target: number, nextId: number, rng: Rng): number {
+  let id = nextId
+  for (let empty = emptyCells(cells); empty.length > 0 && !canMove(cells, target); empty = emptyCells(cells)) {
     cells[pick(empty, rng)] = newFairy(field, target, id++, rng)
   }
-  return { field, target, cells, next: drawNext(field, target, cells, id++, rng), bloomed: 0, nextId: id }
+  return id
+}
+
+export function createBoard(field: FieldId, target: number, twists: Twist[], rng: Rng): Board {
+  const cells: Cells = Array(CELL_COUNT).fill(null)
+  let id = 1
+  for (let i = 0; i < FIELDS[field].startFairies; i++) cells[pick(emptyCells(cells), rng)] = newFairy(field, target, id++, rng)
+  // One of each from the start: what is special about this field shows straight away.
+  for (const twist of twists) cells[pick(emptyCells(cells), rng)] = newTwist(twist, id++, rng)
+  id = unlock(cells, field, target, id, rng)
+  const next = drawNext({ field, target, twists }, cells, id++, rng)
+  return { field, target, twists, cells, next, bloomed: 0, nextId: id }
 }
 
 export interface Turn {
@@ -39,15 +52,16 @@ export function playTurn(board: Board, dir: Direction, rng: Rng): Turn | null {
   if (!plan.moved) return null
   const cells = [...plan.cells]
   cells[pick(plan.entries, rng)] = board.next
-  const blooms = plan.merges.filter((m) => m.kind === 'bloom').length
+  const id = unlock(cells, board.field, board.target, board.nextId, rng)
+  const blooms = flowersOf(plan)
   return {
     plan,
     blooms,
     board: {
       ...board,
       cells,
-      next: drawNext(board.field, board.target, cells, board.nextId, rng),
-      nextId: board.nextId + 1,
+      next: drawNext(board, cells, id, rng),
+      nextId: id + 1,
       bloomed: board.bloomed + blooms,
     },
   }
@@ -60,10 +74,13 @@ export function statusOf(board: Board): Status {
   return canMove(board.cells, board.target) ? 'playing' : 'rescue'
 }
 
+/** Anyone awake can be taken for a walk. */
+export const canBeRescued = (piece: Piece | null): boolean => piece !== null && piece.kind !== 'sleeper'
+
 /** The butterflies take the chosen pieces away. Null unless exactly the right number of
- * different, occupied cells was chosen. */
+ * different cells with someone awake was chosen. */
 export function rescue(board: Board, chosen: number[]): Board | null {
-  const valid = new Set(chosen.filter((cell) => board.cells[cell]))
+  const valid = new Set(chosen.filter((cell) => canBeRescued(board.cells[cell])))
   if (valid.size !== RESCUE_PICKS || chosen.length !== RESCUE_PICKS) return null
   return { ...board, cells: board.cells.map((p, cell) => (valid.has(cell) ? null : p)) }
 }

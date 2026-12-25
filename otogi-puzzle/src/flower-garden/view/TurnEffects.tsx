@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { flowersOf } from '../rules/move'
 import type { Merge, MovePlan, Piece } from '../rules/types'
 import { FlowerArt } from './FlowerArt'
 import { ButterflyArt, PieceArt } from './PieceArt'
@@ -13,27 +14,40 @@ interface Props {
   unit: number
 }
 
+/** The flower next door opens first; a sleeping bud follows it. */
+const WAKE_DELAY = 0.2
+
 /** What is left to see of a finished turn: the board already shows the result, so none of
  * this can hold up the next swipe. Everything ends invisible and is replaced next turn. */
 export function TurnEffects({ turnKey, plan, target, unit }: Props) {
   const place = (cell: number) => ({ x: column(cell) * unit, y: row(cell) * unit })
   const blooms = plan.merges.filter((m) => m.kind === 'bloom')
+  const many = flowersOf(plan) > 1
   return (
     <div className="effects" aria-hidden="true">
       {plan.merges.map((merge) => (
         <div key={merge.at}>
           <Leaving merge={merge} unit={unit} place={place} />
           {merge.kind === 'merge' && <Burst {...place(merge.at)} unit={unit} count={5} reach={0.75} shape="heart" />}
-          {merge.kind === 'bloom' && <Bloom {...place(merge.at)} unit={unit} target={target} rainbow={blooms.length > 1} />}
+          {merge.kind === 'bloom' && <Bloom {...place(merge.at)} unit={unit} target={target} rainbow={many} />}
+          {merge.kind === 'double' && <Burst {...place(merge.at)} unit={unit} count={8} reach={1} shape="petal" />}
           {merge.kind === 'eat' && <FlyAway {...place(merge.at)} unit={unit} />}
+        </div>
+      ))}
+      {plan.wakes.map(({ cell, piece }) => (
+        <div key={cell}>
+          <motion.div className="effect" style={{ width: unit, height: unit, ...place(cell) }} initial={{ opacity: 1 }} animate={{ scale: [1, 1.15, 1.15], opacity: [1, 1, 0] }} transition={{ duration: 0.4 }}>
+            <PieceArt piece={piece} />
+          </motion.div>
+          <Bloom {...place(cell)} unit={unit} target={target} rainbow delay={WAKE_DELAY} />
         </div>
       ))}
       {blooms.length > 0 && (
         <Praise
-          text={blooms.length > 1 ? S.bigPraise : S.praise[turnKey % S.praise.length]}
+          text={many ? S.bigPraise : S.praise[turnKey % S.praise.length]}
           cell={blooms[0].at}
           unit={unit}
-          big={blooms.length > 1}
+          big={many}
         />
       )}
     </div>
@@ -95,7 +109,7 @@ function Leaving({ merge, unit, place }: { merge: Merge; unit: number; place: (c
   )
 }
 
-function Bloom({ x, y, unit, target, rainbow }: Spot & { target: number; rainbow: boolean }) {
+function Bloom({ x, y, unit, target, rainbow, delay: wait = 0 }: Spot & { target: number; rainbow: boolean; delay?: number }) {
   const size = { width: unit, height: unit }
   return (
     <>
@@ -106,7 +120,7 @@ function Bloom({ x, y, unit, target, rainbow }: Spot & { target: number; rainbow
           style={{ ...size, x, y }}
           initial={{ scale: 0.2, opacity: 0.9 }}
           animate={{ scale: 2.3, opacity: 0 }}
-          transition={{ duration: 0.7, delay: 0.1 + delay, ease: 'easeOut' }}
+          transition={{ duration: 0.7, delay: wait + 0.1 + delay, ease: 'easeOut' }}
         />
       ))}
       <motion.div
@@ -114,7 +128,7 @@ function Bloom({ x, y, unit, target, rainbow }: Spot & { target: number; rainbow
         style={{ ...size, x }}
         initial={{ y, scale: 0, rotate: -90, opacity: 1 }}
         animate={{ y: [y, y, y, y - unit * 0.6], scale: [0, 1.6, 1.4, 0.7], rotate: [-90, 12, 0, 0], opacity: [1, 1, 1, 0] }}
-        transition={{ duration: 1.25, times: [0, 0.28, 0.7, 1], delay: 0.08 }}
+        transition={{ duration: 1.25, times: [0, 0.28, 0.7, 1], delay: wait + 0.08 }}
       >
         <FlowerArt petals={target} />
       </motion.div>

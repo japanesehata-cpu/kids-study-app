@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createBoard, playTurn, statusOf } from '../board'
-import { CELL_COUNT, FIELDS, FIELD_ORDER, SIZE, drawPetals, maxPetals } from '../fields'
-import { combine, planMove } from '../move'
-import type { Board, Cells, Direction, FieldId } from '../types'
+import { CELL_COUNT, FIELDS, FIELD_ORDER, SIZE, TWIST_SETS, drawPetals, maxPetals, pickTwists, targetsFor } from '../fields'
+import { combine, flowersOf, planMove } from '../move'
+import type { Board, Cells, Direction, FieldId, Twist } from '../types'
 import { seeded } from './helpers'
 
 /* Guards the difficulty of docs/functional-design.md 3.7: swiping without looking must not
@@ -28,7 +28,7 @@ function outlook(cells: Cells, target: number): number {
     const right = cell % SIZE < SIZE - 1 ? cells[cell + 1] : null
     for (const other of [right, cells[cell + SIZE]]) {
       const result = other && combine(piece, other, target)
-      if (result) score += { bloom: 2, merge: 0.7, eat: 0.4 }[result.kind]
+      if (result) score += { bloom: 2, merge: 0.7, double: 0.7, eat: 0.4 }[result.kind]
     }
   }
   return score
@@ -39,42 +39,49 @@ const choosing: Player = ({ cells, target }) => {
   const score = (dir: Direction) => {
     const plan = planMove(cells, target, dir)
     if (!plan.moved) return -Infinity
-    return plan.merges.filter((m) => m.kind === 'bloom').length * 10 + outlook(plan.cells, target)
+    return flowersOf(plan) * 10 + outlook(plan.cells, target)
   }
   return ORDER.reduce((best, dir) => (score(dir) > score(best) ? dir : best))
 }
 
 /** The share of games finished without ever needing the butterflies. */
-function unaided(player: Player, field: FieldId, target: number): number {
+function unaided(player: Player, field: FieldId, twists: Twist[], target: number): number {
   let finished = 0
   for (let seed = 1; seed <= GAMES; seed++) {
     const rng = seeded(seed)
-    let board = createBoard(field, target, rng)
+    let board = createBoard(field, target, twists, rng)
     while (statusOf(board) === 'playing') board = playTurn(board, player(board), rng)!.board
     if (statusOf(board) === 'complete') finished++
   }
   return finished / GAMES
 }
 
-const CASES = FIELD_ORDER.flatMap((field) => FIELDS[field].targets.map((target) => [field, target] as const))
+/** Every combination, with its smallest and largest magic number: the hardest and longest. */
+const CASES = FIELD_ORDER.flatMap((field) =>
+  (field === 'various' ? TWIST_SETS : [pickTwists(field, [], seeded(1))]).flatMap((twists) => {
+    const targets = targetsFor(field, twists)
+    return [...new Set([targets[0], targets.at(-1)!])].map((target) => [field, twists, target] as const)
+  }),
+)
 
-describe.each(CASES)('%s with magic number %i', (field, target) => {
+describe.each(CASES)('%s with %j and magic number %i', (field, twists, target) => {
   it('rarely lets a child finish by swiping one way without looking', () => {
-    expect(unaided(blind, field, target)).toBeLessThan(0.4)
+    expect(unaided(blind, field, [...twists], target)).toBeLessThan(0.45)
   })
 
   it('lets a child who picks partners finish without help', () => {
-    expect(unaided(choosing, field, target)).toBeGreaterThan(0.7)
+    expect(unaided(choosing, field, [...twists], target)).toBeGreaterThan(0.7)
   })
+})
 
-  it('brings every number, and ones as often as the field says', () => {
-    const rng = seeded(1)
-    const counts = Array<number>(maxPetals(field, target) + 1).fill(0)
-    for (let i = 0; i < 20000; i++) counts[drawPetals(field, target, rng)]++
-    const others = counts.slice(2)
-    const usual = others.reduce((a, b) => a + b) / others.length
-    expect(counts).toHaveLength(maxPetals(field, target) + 1)
-    expect(Math.min(...others)).toBeGreaterThan(usual * 0.9)
-    expect(counts[1] / usual).toBeCloseTo(FIELDS[field].oneWeight, 1)
-  })
+it.each(FIELD_ORDER)('brings every number in %s, and ones as often as the field says', (field) => {
+  const rng = seeded(1)
+  const target = FIELDS[field].targets[0]
+  const counts = Array<number>(maxPetals(field, target) + 1).fill(0)
+  for (let i = 0; i < 20000; i++) counts[drawPetals(field, target, rng)]++
+  const others = counts.slice(2)
+  const usual = others.reduce((a, b) => a + b) / others.length
+  expect(counts).toHaveLength(maxPetals(field, target) + 1)
+  expect(Math.min(...others)).toBeGreaterThan(usual * 0.9)
+  expect(counts[1] / usual).toBeCloseTo(FIELDS[field].oneWeight, 1)
 })

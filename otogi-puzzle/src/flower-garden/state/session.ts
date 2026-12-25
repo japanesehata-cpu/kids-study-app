@@ -1,5 +1,5 @@
 import { createBoard, playTurn, rescue, statusOf, type Turn } from '../rules/board'
-import { fieldAfter, pickTarget } from '../rules/fields'
+import { fieldAfter, pickTarget, pickTwists } from '../rules/fields'
 import { plant, visitorCount } from '../rules/garden'
 import type { Board, Direction, FieldId, Rng } from '../rules/types'
 import type { GuideId, Save } from './save'
@@ -21,14 +21,18 @@ export interface Session {
 /** Continues the field where it was left, or starts it. */
 export function openField(save: Save, field: FieldId, rng: Rng): Session {
   let board = save.boards[field]
-  let lastTarget = save.lastTarget
+  let { lastTarget, lastTwists } = save
   if (!board) {
-    const target = pickTarget(field, lastTarget, rng)
-    if (field === 'various') lastTarget = target
-    board = createBoard(field, target, rng)
+    const twists = pickTwists(field, lastTwists, rng)
+    const target = pickTarget(field, twists, lastTarget, rng)
+    if (field === 'various') {
+      lastTarget = target
+      lastTwists = twists
+    }
+    board = createBoard(field, target, twists, rng)
   }
   return {
-    save: { ...save, lastField: field, lastTarget, boards: { ...save.boards, [field]: board } },
+    save: { ...save, lastField: field, lastTarget, lastTwists, boards: { ...save.boards, [field]: board } },
     board,
     finished: null,
   }

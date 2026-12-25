@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { BigButton } from '../../shared/BigButton'
 import { statusOf } from '../rules/board'
 import { RESCUE_PICKS, flowerGoal } from '../rules/fields'
-import type { Direction } from '../rules/types'
+import type { Direction, Twist } from '../rules/types'
 import type { GuideId } from '../state/save'
 import type { Session } from '../state/session'
 import { FlowerArt } from './FlowerArt'
@@ -45,10 +45,10 @@ export function PlayScreen({ session, turn, rescued, onSwipe, onRescue, onGuideS
     )
   }
 
-  const meetsCaterpillar =
-    status === 'playing' &&
-    !save.seenGuides.includes('caterpillar') &&
-    [...board.cells, board.next].some((p) => p?.kind === 'caterpillar')
+  const meets =
+    status === 'playing' && !finished
+      ? board.twists.find((twist) => !save.seenGuides.includes(twist) && [...board.cells, board.next].some((p) => p?.kind === twist))
+      : undefined
 
   const meetsButterfly = status === 'rescue' && !save.seenGuides.includes('butterfly')
 
@@ -70,7 +70,7 @@ export function PlayScreen({ session, turn, rescued, onSwipe, onRescue, onGuideS
       target={board.target}
       turn={turn}
       rescued={rescued}
-      swipeEnabled={status === 'playing' && !finished && !meetsCaterpillar}
+      swipeEnabled={status === 'playing' && !finished && !meets}
       onSwipe={onSwipe}
       onPick={status === 'rescue' ? pick : undefined}
       picked={picked}
@@ -95,16 +95,9 @@ export function PlayScreen({ session, turn, rescued, onSwipe, onRescue, onGuideS
         )
       }
     >
-      {meetsCaterpillar && (
-        <Meeting text={S.caterpillarGuide} onOk={() => onGuideSeen('caterpillar')}>
-          <div className="sum">
-            <PieceArt piece={{ kind: 'fairy', value: 8 }} />
-            <PieceArt piece={{ kind: 'caterpillar', value: 3 }} />
-            <b>→</b>
-            <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.7, type: 'spring' }}>
-              <PieceArt piece={{ kind: 'fairy', value: 5 }} />
-            </motion.span>
-          </div>
+      {meets && (
+        <Meeting key={meets} text={S.twistGuides[meets]} onOk={() => onGuideSeen(meets)}>
+          <TwistExample twist={meets} target={board.target} />
         </Meeting>
       )}
       {meetsButterfly && (
@@ -155,6 +148,27 @@ export function PlayScreen({ session, turn, rescued, onSwipe, onRescue, onGuideS
         </motion.div>
       )}
     </PlayArea>
+  )
+}
+
+const TWIST_SUMS: Record<Exclude<Twist, 'sleeper'>, { with: number; from: number; to: number }> = {
+  caterpillar: { with: 3, from: 8, to: 5 },
+  rainbow: { with: 2, from: 4, to: 8 },
+}
+
+/** What happens when a fairy meets the newcomer, or a flower opens next to it. */
+function TwistExample({ twist, target }: { twist: Twist; target: number }) {
+  const sum = twist === 'sleeper' ? null : TWIST_SUMS[twist]
+  const fairyOrFlower = (petals: number | undefined) => (petals ? <PieceArt piece={{ kind: 'fairy', value: petals }} /> : <FlowerArt petals={target} />)
+  return (
+    <div className="sum">
+      {fairyOrFlower(sum?.from)}
+      <PieceArt piece={{ kind: twist, value: sum?.with ?? 1 }} />
+      <b>→</b>
+      <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.7, type: 'spring' }}>
+        {fairyOrFlower(sum?.to)}
+      </motion.span>
+    </div>
   )
 }
 

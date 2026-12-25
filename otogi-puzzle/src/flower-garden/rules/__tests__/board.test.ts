@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { createBoard, playTurn, rescue, statusOf } from '../board'
-import { FIELDS, FIELD_ORDER, MAX_CATERPILLARS, flowerGoal, pickTarget } from '../fields'
+import { FIELDS, FIELD_ORDER, MAX_PER_TWIST, TWIST_SETS, flowerGoal, pickTarget, pickTwists } from '../fields'
 import { DIRECTIONS, canMove } from '../move'
-import type { Board } from '../types'
+import type { Board, FieldId, Twist } from '../types'
 import { cellsOf, seeded, valuesOf } from './helpers'
 
-const boardOf = (values: number[], over: Partial<Board> = {}): Board => ({
+const boardOf = (values: Parameters<typeof cellsOf>, over: Partial<Board> = {}): Board => ({
   field: 'ten',
   target: 10,
+  twists: [],
   cells: cellsOf(...values),
   next: { id: 17, kind: 'fairy', value: 2 },
   bloomed: 0,
@@ -54,6 +55,20 @@ describe('rescue', () => {
       }
     }
   })
+  it('leaves a move wherever two buds sleep', () => {
+    for (let s = 0; s < 16; s++) {
+      for (let t = s + 1; t < 16; t++) {
+        const board = boardOf(stuck.cells.map((_, cell) => (cell === s || cell === t ? 'S' : 6)))
+        for (let a = 0; a < 16; a++) {
+          for (let b = a + 1; b < 16; b++) {
+            const freed = rescue(board, [a, b])
+            expect(freed === null).toBe([a, b].some((cell) => cell === s || cell === t))
+            if (freed) expect(canMove(freed.cells, 10)).toBe(true)
+          }
+        }
+      }
+    }
+  })
   it('refuses anything but two different pieces', () => {
     expect(rescue(stuck, [1])).toBeNull()
     expect(rescue(stuck, [1, 1])).toBeNull()
@@ -61,43 +76,72 @@ describe('rescue', () => {
   })
 })
 
+it('sends an extra fairy when nobody left on the board could ever move', () => {
+  const sleeper = { id: 17, kind: 'sleeper', value: 1 } as const
+  const alone = playTurn(boardOf([3, 7, 'S', ...Array<number>(13).fill(0)], { next: { ...sleeper } }), 'left', seeded(1))!
+  expect(statusOf(alone.board)).toBe('playing')
+  // A 6 shut in the corner by two buds.
+  const shut = playTurn(boardOf([6, 'S', 3, 7, 'S', ...Array<number>(11).fill(0)], { next: { ...sleeper, kind: 'fairy', value: 2 } }), 'right', seeded(1))!
+  expect(statusOf(shut.board)).toBe('playing')
+})
+
+it('brings each twist alone first, then ever-changing pairs', () => {
+  const rng = seeded(5)
+  let last: Twist[] = []
+  const seen = Array.from({ length: 40 }, () => (last = pickTwists('various', last, rng)))
+  expect(seen.slice(0, 3)).toEqual([['caterpillar'], ['rainbow'], ['sleeper']])
+  expect(seen.slice(3).every((set, i) => set.length === 2 && set !== seen[i + 2])).toBe(true)
+  expect(new Set(seen.slice(3).map((set) => set.join())).size).toBe(3)
+})
+
 it('never repeats the magic number of the last field', () => {
   const rng = seeded(3)
   let last: number | null = null
   for (let i = 0; i < 300; i++) {
-    const target = pickTarget('various', last, rng)
+    const twists = TWIST_SETS[i % TWIST_SETS.length]
+    const target = pickTarget('various', twists, last, rng)
     expect(target).not.toBe(last)
+    if (twists.includes('rainbow')) expect(target % 2).toBe(0)
     expect(target).toBeGreaterThanOrEqual(11)
     expect(target).toBeLessThanOrEqual(18)
     last = target
   }
 })
 
-describe.each(FIELD_ORDER)('random play in %s', (field) => {
+const PLAYED: [FieldId, Twist[]][] = FIELD_ORDER.flatMap((field) =>
+  field === 'various' ? TWIST_SETS.map((twists): [FieldId, Twist[]] => [field, twists]) : [[field, pickTwists(field, [], seeded(1))]],
+)
+
+describe.each(PLAYED)('random play in %s with %j', (field, twists) => {
   it('always finishes and never leaves the sums the child knows', () => {
     for (let seed = 1; seed <= 300; seed++) {
       const rng = seeded(seed)
-      let board = createBoard(field, pickTarget(field, null, rng), rng)
-      expect(board.cells.filter(Boolean)).toHaveLength(FIELDS[field].startFairies)
+      let board = createBoard(field, pickTarget(field, twists, null, rng), twists, rng)
+      expect(board.cells.filter((p) => p?.kind === 'fairy').length).toBeGreaterThanOrEqual(FIELDS[field].startFairies)
+      for (const twist of twists) expect(board.cells.filter((p) => p?.kind === twist)).toHaveLength(1)
       let turns = 0
       while (statusOf(board) !== 'complete') {
         expect(++turns).toBeLessThan(1000)
         if (statusOf(board) === 'rescue') {
-          board = rescue(board, [0, 1 + Math.floor(rng() * 15)])!
+          expect(board.cells.every(Boolean)).toBe(true)
+          board = rescue(board, [Math.floor(rng() * 16), Math.floor(rng() * 16)]) ?? board
           continue
         }
         const turn = playTurn(board, DIRECTIONS[Math.floor(rng() * 4)], rng)
         if (!turn) continue
         for (const { stayed, moved, kind } of turn.plan.merges) {
-          if (kind === 'eat') expect(Math.max(stayed.value, moved.value)).toBeLessThanOrEqual(9)
+          const doubled = [stayed, moved].some((p) => p.kind === 'rainbow')
+          if (doubled) expect(2 * Math.max(...[stayed, moved].filter((p) => p.kind === 'fairy').map((p) => p.value))).toBeLessThanOrEqual(19)
+          else if (kind === 'eat') expect(Math.max(stayed.value, moved.value)).toBeLessThanOrEqual(9)
           else expect(stayed.value + moved.value).toBeLessThanOrEqual(19)
         }
         board = turn.board
         const pieces = board.cells.filter((p) => p !== null)
         expect(new Set(pieces.map((p) => p.id)).size).toBe(pieces.length)
-        expect(pieces.every((p) => p.kind === 'caterpillar' || (p.value >= 1 && p.value < board.target))).toBe(true)
-        const caterpillars = pieces.filter((p) => p.kind === 'caterpillar').length
-        expect(caterpillars).toBeLessThanOrEqual(field === 'caterpillar' ? MAX_CATERPILLARS : 0)
+        expect(pieces.every((p) => p.kind !== 'fairy' || (p.value >= 1 && p.value < board.target))).toBe(true)
+        for (const kind of ['caterpillar', 'rainbow', 'sleeper'] as const) {
+          expect(pieces.filter((p) => p.kind === kind).length).toBeLessThanOrEqual(twists.includes(kind) ? MAX_PER_TWIST : 0)
+        }
       }
       expect(board.bloomed).toBeGreaterThanOrEqual(flowerGoal(field))
     }

@@ -8,7 +8,7 @@ import { openField, rescuePieces, swipe, type Session } from '../session'
 
 beforeEach(() => void stubStorage())
 
-function withBoard(session: Session, values: number[], bloomed = 0): Session {
+function withBoard(session: Session, values: Parameters<typeof cellsOf>, bloomed = 0): Session {
   const board = { ...session.board, cells: cellsOf(...values), bloomed, nextId: 50 }
   return { ...session, board, save: { ...session.save, boards: { [board.field]: board } } }
 }
@@ -29,6 +29,18 @@ describe('save', () => {
   it('starts fresh from unreadable data', () => {
     localStorage.setItem(SAVE_KEY, '{oops')
     expect(loadSave()).toEqual(emptySave())
+  })
+
+  it('restores the twists, and gives older boards the ones their field starts with', () => {
+    const { save } = openField({ ...emptySave(), lastTwists: ['caterpillar'] }, 'various', seeded(4))
+    writeSave(save)
+    expect(loadSave()).toMatchObject({ lastTwists: ['rainbow'], boards: { various: { twists: ['rainbow'] } } })
+    expect(valuesOf(loadSave().boards.various!.cells)).toEqual(valuesOf(save.boards.various!.cells))
+
+    const { lastTwists: _, ...old } = JSON.parse(localStorage.getItem(SAVE_KEY)!)
+    delete old.boards.various.twists
+    localStorage.setItem(SAVE_KEY, JSON.stringify(old))
+    expect(loadSave()).toMatchObject({ lastTwists: ['caterpillar'], boards: { various: { twists: ['caterpillar'] } } })
   })
 
   it('drops only a damaged board and keeps the garden', () => {
@@ -64,6 +76,17 @@ describe('session', () => {
     expect(session.save).toMatchObject({ lastField: 'caterpillar', clearedFields: ['ten'] })
     expect(session.save.boards.ten).toBeUndefined()
     expect(swipe(session, 'left', seeded(1))).toBeNull()
+  })
+
+  it('plants the flower of a woken bud too, and brings new twists the next time', () => {
+    const open = openField({ ...emptySave(), lastTwists: ['rainbow'] }, 'various', seeded(1))
+    const { target } = open.board
+    const start = withBoard(open, [target - 9, 9, 0, 0, 'S', ...Array<number>(11).fill(0)], 6)
+    const { session, turn } = swipe(start, 'left', seeded(1))!
+    expect(turn.blooms).toBe(2)
+    expect(session.save.garden).toEqual({ total: 2, recent: [target, target] })
+    expect(session.finished?.field).toBe('various')
+    expect(openField(session.save, 'various', seeded(2)).board.twists).toHaveLength(2)
   })
 
   it('announces a visitor who came during the field', () => {

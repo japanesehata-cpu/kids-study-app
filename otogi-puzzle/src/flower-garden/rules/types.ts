@@ -2,11 +2,15 @@ export type FieldId = 'first' | 'ten' | 'caterpillar' | 'various'
 export type Direction = 'up' | 'down' | 'left' | 'right'
 export type Rng = () => number
 
+/** Something other than a fairy that makes a field different. */
+export type Twist = 'caterpillar' | 'rainbow' | 'sleeper'
+
 export interface Piece {
   /** Identifies the same piece across turns so the view can slide it. Not saved. */
   id: number
-  kind: 'fairy' | 'caterpillar'
-  /** Petals a fairy carries, or petals a caterpillar eats. */
+  kind: 'fairy' | Twist
+  /** Petals a fairy carries, petals a caterpillar eats, how many times over a rainbow
+   * butterfly makes them, or flowers a sleeping bud opens into. */
   value: number
 }
 
@@ -15,13 +19,14 @@ export type Cells = (Piece | null)[]
 export interface Board {
   field: FieldId
   target: number
+  twists: Twist[]
   cells: Cells
   next: Piece
   bloomed: number
   nextId: number
 }
 
-export type MergeKind = 'merge' | 'bloom' | 'eat'
+export type MergeKind = 'merge' | 'bloom' | 'eat' | 'double'
 
 export interface Merge {
   kind: MergeKind
@@ -39,8 +44,10 @@ export interface MovePlan {
   /** Ids of the pieces that travel one cell. */
   movingIds: number[]
   merges: Merge[]
+  /** Sleeping buds that open because a flower bloomed right next to them. */
+  wakes: { cell: number; piece: Piece }[]
   /** The board afterwards, before the next piece comes in. */
   cells: Cells
-  /** The empty edge cells the next piece may enter from — one per line that moved. */
+  /** The empty cells the next piece may enter at — one per line that moved, at the back. */
   entries: number[]
 }

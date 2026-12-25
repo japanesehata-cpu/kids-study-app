@@ -1,5 +1,6 @@
 import { bell, playTones } from '../../shared/audio'
 import { hushBgm } from '../../shared/bgm'
+import { flowersOf } from '../rules/move'
 import type { MovePlan } from '../rules/types'
 
 /** The longest field; past this the notes would get shrill. */
@@ -16,9 +17,13 @@ export function playTurnSounds(plan: MovePlan, target: number, bloomed: number):
     } else if (kind === 'eat') {
       playTones([0, 0.1, 0.2].map((at) => ({ freq: 300, to: 210, at: 0.08 + at, length: 0.08, volume: 0.11, type: 'triangle' as const })))
       playTones([10, 12, 14].map((n, i) => bell(n, 0.45 + i * 0.07, 0.3, 0.04)))
+    } else if (kind === 'double') {
+      // The same little phrase twice, the second time higher: "one more of the same".
+      playTones([4, 6, 9, 11].map((n, i) => bell(n, 0.07 + i * 0.09, 0.4, 0.07)))
     }
   }
-  const blooms = plan.merges.filter((m) => m.kind === 'bloom').length
+  if (plan.wakes.length > 0) playTones([16, 14, 19].map((n, i) => bell(n, 0.55 + i * 0.1, 0.5, 0.05)))
+  const blooms = flowersOf(plan)
   if (blooms === 0) return
   // One step higher with every flower: the field audibly builds up to its finish.
   const lift = Math.min(bloomed, MOST_FLOWERS) - 1

@@ -1,6 +1,7 @@
 import type { Piece } from '../rules/types'
 import { Petals } from './FlowerArt'
 import { Picture } from './Picture'
+import { S } from './strings'
 
 /* The petals, numbers and marks are always drawn here, never part of a picture: they are
  * what the child counts. The small drawn faces and animals are the fallback for a picture
@@ -109,10 +110,78 @@ function Caterpillar({ bites }: { bites: number }) {
   )
 }
 
+/** Drawn with other wings than ひら, who helps: this one is all the colours of the rainbow. */
+function RainbowButterfly() {
+  return (
+    <>
+      <rect x={3} y={3} width={94} height={94} rx={24} fill="#fffdf0" stroke="#ffc94d" strokeWidth={3} strokeDasharray="7 5" />
+      <g stroke="#fff" strokeWidth={1.5}>
+        {[1, -1].map((side) => (
+          <g key={side} transform={`translate(50 0) scale(${side} 1)`}>
+            <path d="M3 38 C10 6 44 2 42 26 C41 40 20 44 3 42z" fill="#ff8fb8" />
+            <path d="M3 38 C11 13 36 10 35 26 C34 36 18 41 3 42z" fill="#ffd166" />
+            <path d="M3 39 C11 21 28 18 27 28 C26 35 15 39 3 41z" fill="#9be08f" />
+            <path d="M3 43 C20 42 38 48 32 60 C25 71 7 62 3 48z" fill="#b394f0" />
+            <path d="M3 44 C16 44 28 49 24 57 C19 64 7 58 3 48z" fill="#7cc8f5" />
+          </g>
+        ))}
+      </g>
+      <rect x={46.5} y={30} width={7} height={33} rx={3.5} fill="#8a5f7f" />
+      <path d="M48 24 Q44 14 38 13 M52 24 Q56 14 62 13" stroke="#8a5f7f" strokeWidth={2} fill="none" strokeLinecap="round" />
+      <circle cx={50} cy={27} r={8} fill="#ffeadb" stroke="#8a5f7f" strokeWidth={1.5} />
+      <g fill="#5b3b52">
+        <circle cx={47} cy={27} r={1.3} />
+        <circle cx={53} cy={27} r={1.3} />
+      </g>
+      <text x={50} y={94} textAnchor="middle" fontSize={26} fontWeight={800} fill="#6b3f63" stroke="#fff" strokeWidth={6} paintOrder="stroke" strokeLinejoin="round">
+        {S.double}
+      </text>
+    </>
+  )
+}
+
+/** Planted in the ground, eyes shut: it looks like something that stays where it is. */
+function Sleeper() {
+  return (
+    <>
+      <rect x={3} y={3} width={94} height={94} rx={24} fill="#dff0d4" stroke="#8fbf7f" strokeWidth={3} />
+      <path d="M5 74 Q50 60 95 74 V77 Q95 95 73 95 H27 Q5 95 5 77z" fill="#c9a27e" />
+      <path d="M50 78 V64" stroke="#5fae6d" strokeWidth={6} strokeLinecap="round" />
+      <path d="M48 78 Q24 80 18 62 Q40 58 48 78z M52 78 Q76 80 82 62 Q60 58 52 78z" fill="#8fd19a" stroke="#5fae6d" strokeWidth={2} />
+      <path d="M50 12 C64 22 74 36 72 50 C70 64 60 68 50 68 C40 68 30 64 28 50 C26 36 36 22 50 12z" fill="#e9d9ff" stroke="#a98be0" strokeWidth={2.5} />
+      <path d="M50 12 C42 24 38 34 39 44 M50 12 C58 24 62 34 61 44" fill="none" stroke="#c7aef2" strokeWidth={2.5} strokeLinecap="round" />
+      <g stroke="#5b3b52" strokeWidth={2.4} fill="none" strokeLinecap="round">
+        <path d="M37 50 q4 4 8 0 M55 50 q4 4 8 0 M47.500 58 q2.500 2 5 0" />
+      </g>
+      <g fill="#ff9cc2" opacity={0.7}>
+        <circle cx={36} cy={57} r={3} />
+        <circle cx={64} cy={57} r={3} />
+      </g>
+      <g fill="none" stroke="#8a63d8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M73 27 h8 l-8 9 h8" strokeWidth={3} />
+        <path d="M83 13 h6 l-6 7 h6" strokeWidth={2.500} />
+      </g>
+    </>
+  )
+}
+
+function Drawing({ kind, value }: Pick<Piece, 'kind' | 'value'>) {
+  switch (kind) {
+    case 'fairy':
+      return <Fairy petals={value} />
+    case 'caterpillar':
+      return <Caterpillar bites={value} />
+    case 'rainbow':
+      return <RainbowButterfly />
+    case 'sleeper':
+      return <Sleeper />
+  }
+}
+
 export function PieceArt({ piece }: { piece: Pick<Piece, 'kind' | 'value'> }) {
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true">
-      {piece.kind === 'fairy' ? <Fairy petals={piece.value} /> : <Caterpillar bites={piece.value} />}
+      <Drawing kind={piece.kind} value={piece.value} />
     </svg>
   )
 }

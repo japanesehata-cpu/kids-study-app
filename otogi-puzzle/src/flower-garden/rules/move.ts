@@ -1,4 +1,4 @@
-import { SIZE } from './fields'
+import { MOST_PETALS_EATEN_FROM, SIZE } from './fields'
 import type { Cells, Direction, Merge, MergeKind, MovePlan, Piece } from './types'
 
 export const DIRECTIONS: Direction[] = ['up', 'down', 'left', 'right']
@@ -23,10 +23,29 @@ export function combine(a: Piece, b: Piece, target: number): { kind: MergeKind; 
     if (value > target) return null
     return { kind: value === target ? 'bloom' : 'merge', value }
   }
-  if (a.kind === 'caterpillar' && b.kind === 'caterpillar') return null
-  const [fairy, caterpillar] = a.kind === 'fairy' ? [a, b] : [b, a]
-  const value = fairy.value - caterpillar.value
-  return value >= 1 ? { kind: 'eat', value } : null
+  if (a.kind !== 'fairy' && b.kind !== 'fairy') return null
+  const [fairy, twist] = a.kind === 'fairy' ? [a, b] : [b, a]
+  if (twist.kind === 'rainbow') {
+    const value = fairy.value * twist.value
+    if (value > target) return null
+    return { kind: value === target ? 'bloom' : 'double', value }
+  }
+  if (twist.kind === 'caterpillar' && fairy.value <= MOST_PETALS_EATEN_FROM) {
+    const value = fairy.value - twist.value
+    return value >= 1 ? { kind: 'eat', value } : null
+  }
+  return null
+}
+
+/** The cells above, below, left and right of this one. */
+function neighbours(cell: number): number[] {
+  const column = cell % SIZE
+  return [
+    ...(column > 0 ? [cell - 1] : []),
+    ...(column < SIZE - 1 ? [cell + 1] : []),
+    ...(cell >= SIZE ? [cell - SIZE] : []),
+    ...(cell < SIZE * (SIZE - 1) ? [cell + SIZE] : []),
+  ]
 }
 
 /** The one place that decides what a swipe does. The preview while the finger is down and
@@ -42,11 +61,20 @@ export function planMove(cells: Cells, target: number, dir: Direction): MovePlan
     // Once something in the line gives way, everything behind it steps forward together, so
     // no second merge can happen in the same line.
     let shifted = false
+    let entry: number | null = null
     for (let step = 1; step < SIZE; step++) {
       const ahead = path[step - 1]
       const here = path[step]
       const piece = next[here]
-      if (!piece) continue
+      if (piece?.kind === 'sleeper') {
+        // Never moves, and so parts the line in two that go on separately.
+        shifted = false
+        continue
+      }
+      if (!piece) {
+        if (shifted) entry = here
+        continue
+      }
       const blocker = next[ahead]
       if (!blocker) {
         next[ahead] = piece
@@ -60,10 +88,22 @@ export function planMove(cells: Cells, target: number, dir: Direction): MovePlan
       next[here] = null
       movingIds.push(piece.id)
       shifted = true
+      entry = here
     }
-    if (shifted) entries.push(path[SIZE - 1])
+    if (entry !== null) entries.push(entry)
   }
-  return { dir, moved: entries.length > 0, movingIds, merges, cells: next, entries }
+
+  const wakes = [...new Set(merges.filter((m) => m.kind === 'bloom').flatMap((m) => neighbours(m.at)))].flatMap((cell) => {
+    const piece = next[cell]
+    return piece?.kind === 'sleeper' ? [{ cell, piece }] : []
+  })
+  for (const { cell } of wakes) next[cell] = null
+  return { dir, moved: entries.length > 0, movingIds, merges, wakes, cells: next, entries }
+}
+
+/** Flowers a turn brings: every bloom, and every sleeping bud it wakes. */
+export function flowersOf({ merges, wakes }: MovePlan): number {
+  return merges.filter((m) => m.kind === 'bloom').length + wakes.length
 }
 
 export function canMove(cells: Cells, target: number): boolean {

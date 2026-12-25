@@ -1,0 +1,652 @@
+/* The room: a wall above, and below it the table, which is the lower part of the picture. */
+.party {
+  justify-content: space-between;
+  gap: 6px;
+  background-position: 50% 100%;
+  background-size: cover;
+}
+
+.party-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  max-width: 480px;
+  z-index: 3;
+}
+
+.party-seats {
+  display: flex;
+  gap: 6px;
+}
+
+.party-seat {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 3px;
+  border: 3px dashed var(--pink);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.party-seat:not(:empty) {
+  border-style: solid;
+}
+
+.party-seat .guest-art {
+  width: 34px;
+}
+
+/* A guest: 200 x 220 units, in a frame that reaches 30 units higher for tall ears. */
+.guest-art {
+  position: relative;
+  display: block;
+  aspect-ratio: 200 / 220;
+}
+
+.guest-frame {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  aspect-ratio: 200 / 250;
+}
+
+.guest-frame > * {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.guest-emoji {
+  display: grid;
+  place-items: center;
+  font-size: 64px;
+}
+
+.visitor,
+.visitor-body {
+  display: block;
+  width: 100%;
+}
+
+/* The scene */
+.party-scene {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  min-height: 0;
+  --guest: min(54vw, 29dvh, 270px);
+  --on-plate: clamp(40px, 12.4vw, 56px);
+  --bell: 76px;
+}
+
+.party-scene[data-both='true'] {
+  --guest: min(39vw, 25dvh, 200px);
+  --on-plate: clamp(36px, 10.6vw, 50px);
+}
+
+.party-princess {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--on-plate) * 2 + 34px);
+  width: calc(var(--guest) * 0.46);
+}
+
+.party-princess-body {
+  display: block;
+}
+
+.party-guests {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 0;
+  padding-left: 20%;
+}
+
+[data-both='true'] .party-guests {
+  justify-content: space-around;
+  padding: 0 var(--bell) 0 0;
+}
+
+.party-guest {
+  position: relative;
+  display: block;
+  width: var(--guest);
+  z-index: 1;
+}
+
+.transformation,
+.effect-body {
+  position: relative;
+  display: block;
+  width: 100%;
+  transform-origin: 50% 100%;
+}
+
+.effect-rainbow {
+  position: absolute;
+  left: -25%;
+  bottom: 22%;
+  width: 150%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+}
+
+.effect-bubble {
+  position: absolute;
+  left: -14%;
+  top: -16%;
+  width: 128%;
+  aspect-ratio: 1;
+  border: 3px solid #6cbfae;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.95) 0 7%, rgba(255, 255, 255, 0) 8%), radial-gradient(circle, rgba(190, 245, 232, 0.05) 50%, rgba(150, 230, 212, 0.55));
+  pointer-events: none;
+}
+
+.effect-bubble .small {
+  position: absolute;
+  right: -12%;
+  bottom: -4%;
+  width: 34%;
+  height: 34%;
+}
+
+.effect-orbit {
+  position: absolute;
+  inset: -8% -14%;
+  pointer-events: none;
+}
+
+.effect-orbit > span {
+  position: absolute;
+  inset: 0;
+}
+
+.effect-orbit .picture {
+  position: absolute;
+  left: 41%;
+  top: -7%;
+  width: 18%;
+  height: 18%;
+}
+
+.effect-heart {
+  position: absolute;
+  top: 30%;
+  font-size: 22px;
+  pointer-events: none;
+}
+
+/* The wish */
+.party-wish {
+  position: absolute;
+  /* Just above the head of the guest, as far as there is room. */
+  top: max(0px, calc(100% - var(--on-plate) * 2 - 90px - var(--guest) * 1.14 - var(--hand) * var(--rows)));
+  --rows: 1;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 16px;
+  border-radius: 40px;
+  background: var(--card);
+  box-shadow: 0 4px 0 var(--shadow);
+  transform-origin: 30% 100%;
+  --hand: min(23vw, 13dvh, 104px);
+}
+
+.party-wish[data-kind='greedy'] {
+  --hand: min(17vw, 9.5dvh, 76px);
+  --rows: 2;
+}
+
+.party-wish::before,
+.party-wish::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: var(--card);
+}
+
+.party-wish::before {
+  left: 18px;
+  bottom: -10px;
+  width: 20px;
+  height: 20px;
+}
+
+.party-wish::after {
+  left: 10px;
+  bottom: -22px;
+  width: 11px;
+  height: 11px;
+}
+
+.party-wish-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.party-wish-treat {
+  width: calc(var(--hand) * 0.72);
+  height: calc(var(--hand) * 0.72);
+}
+
+.party-wish-hand {
+  width: var(--hand);
+  height: var(--hand);
+}
+
+/* The table */
+.party-table {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 2;
+}
+
+.party-plate {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: calc(var(--on-plate) * 2 + 30px);
+}
+
+.plate-art {
+  position: absolute;
+  inset: 0;
+  object-fit: fill;
+}
+
+/* Without its picture: a simple plate. */
+svg.plate-art {
+  border: 3px solid #d79aa9;
+  border-radius: 50%;
+  background: radial-gradient(#fff 55%, #ffe3ec 56%);
+}
+
+.party-plate-treats {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  max-width: calc(var(--on-plate) * 4 + 8px);
+  margin: 0 auto;
+}
+
+[data-both='true'] .party-plate {
+  height: calc(var(--on-plate) * 2 + 26px);
+}
+
+[data-both='true'] .party-plate-treats {
+  max-width: calc(var(--on-plate) * 3 + 4px);
+}
+
+.on-plate {
+  position: relative;
+  display: block;
+  width: var(--on-plate);
+  height: var(--on-plate);
+  padding: 2px;
+}
+
+.on-plate:has(:active) {
+  z-index: 5;
+}
+
+.on-plate-treat {
+  width: 100%;
+  height: 100%;
+}
+
+.sway {
+  animation: party-sway 0.3s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 6px #ffc93c);
+}
+
+@keyframes party-sway {
+  from {
+    transform: rotate(-12deg) scale(1.08);
+  }
+  to {
+    transform: rotate(12deg) scale(1.18);
+  }
+}
+
+.party-bell {
+  flex: none;
+  width: var(--bell);
+  height: calc(var(--bell) * 1.15);
+}
+
+.party-bell-body {
+  display: block;
+  height: 100%;
+  transform-origin: 50% 10%;
+}
+
+.party-bell .icon-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  font-size: 52px;
+}
+
+/* The tray */
+.party-tray-place {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 480px;
+  min-height: calc(var(--item) + 12px);
+  z-index: 2;
+  --item: max(60px, min(17.4vw, 10.6dvh, 84px));
+}
+
+.party-tray {
+  display: flex;
+  justify-content: space-evenly;
+  width: 100%;
+  padding: 6px 2px;
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: 0 5px 0 var(--shadow);
+}
+
+.party-treat {
+  position: relative;
+  width: var(--item);
+  height: var(--item);
+  padding: 4px;
+}
+
+/* A carried treat is held by `translate`; swaying must not fight with that. */
+.party-treat.sway,
+.on-plate-treat.sway {
+  animation: none;
+  filter: none;
+}
+
+.party-treat.sway .picture,
+.on-plate-treat.sway .picture,
+.on-plate.sway .picture {
+  animation: party-sway 0.3s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 6px #ffc93c);
+}
+
+.on-plate.sway {
+  animation: none;
+  filter: none;
+}
+
+.party-pile {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: calc(var(--item) * 4 + 60px);
+  height: calc(var(--item) + 12px);
+}
+
+.party-next-place {
+  display: grid;
+  place-items: center;
+}
+
+.party-next {
+  width: 118px;
+  height: 76px;
+  font-size: 40px;
+}
+
+/* The meal */
+.meal {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.meal-treat,
+.meal-bird {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 50px;
+  height: 50px;
+  margin: -25px 0 0 -25px;
+}
+
+.meal-bird {
+  width: 92px;
+  height: 92px;
+  margin: -46px 0 0 -46px;
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti > span {
+  position: absolute;
+  top: 0;
+  width: 11px;
+  height: 14px;
+}
+
+/* Its fingertip is on the spot. */
+.guide-hand {
+  position: fixed;
+  left: -27px;
+  top: -2px;
+  z-index: 20;
+  width: 80px;
+  height: 80px;
+  font-size: 53px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 5px var(--shadow));
+}
+
+/* The cake */
+.cake-scene {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 480px;
+  min-height: 0;
+  --cake: min(84vw, 46dvh, 420px);
+}
+
+.cake-guests {
+  display: flex;
+  justify-content: center;
+  gap: 2%;
+  width: 100%;
+  margin-bottom: calc(var(--cake) * -0.13);
+}
+
+.cake-guests .visitor {
+  width: calc(var(--cake) * 0.36);
+}
+
+.cake {
+  position: relative;
+  width: var(--cake);
+  height: var(--cake);
+}
+
+.cake-topping {
+  position: absolute;
+  width: 15%;
+  height: 15%;
+  margin: -7.5% 0 0 -7.5%;
+}
+
+/* In the guide's words: easier to grab than it looks. */
+button.cake-topping::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.no-cake .plate-art {
+  inset: 45% 5% 15%;
+  width: 90%;
+  height: 40%;
+}
+
+.cake-scene .party-bell {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  --bell: 76px;
+}
+
+.cake-tray {
+  flex-wrap: wrap;
+  --item: max(60px, min(17.4vw, 9dvh, 80px));
+}
+
+.cake-tray .party-treat {
+  flex: 0 0 24%;
+}
+
+.shelf-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 420px;
+}
+
+.shelf-arrow {
+  width: 78px;
+  height: 78px;
+  font-size: 34px;
+}
+
+.shelf-play {
+  width: 118px;
+  height: 118px;
+  padding: 6px;
+  border-radius: 36px;
+}
+
+.shelf-play .princess-art {
+  height: 100%;
+  margin: 0 auto;
+}
+
+/* The phone lies on its side: the scene on the left, the tray on the right. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .party {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+    justify-items: center;
+    /* The edge of the table, with a piece of the wall above it. */
+    background-position: 50% 66%;
+  }
+
+  .party-header {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+
+  .party-scene,
+  .cake-scene {
+    height: 100%;
+    max-width: 560px;
+  }
+
+  .party-scene {
+    --guest: min(22vw, 40dvh);
+    --on-plate: 40px;
+  }
+
+  .party-scene[data-both='true'] {
+    --guest: min(18vw, 36dvh);
+    --on-plate: 38px;
+  }
+
+  .party-wish {
+    --hand: 20dvh;
+  }
+
+  .party-wish[data-kind='greedy'] {
+    --hand: 14dvh;
+  }
+
+  .party-tray-place {
+    width: auto;
+    min-width: 140px;
+    align-self: center;
+    --item: 66px;
+  }
+
+  .party-tray {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+
+  .party-pile {
+    flex-wrap: wrap;
+    min-width: 0;
+    width: 160px;
+    height: 160px;
+    align-content: center;
+  }
+
+  .cake-scene {
+    --cake: min(74dvh, 40vw);
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .cake-guests {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: auto;
+    margin: 0;
+    flex-direction: column;
+  }
+
+  .cake-guests .visitor {
+    width: 20dvh;
+  }
+
+  .shelf-buttons {
+    flex-direction: column;
+    width: auto;
+    height: 100%;
+  }
+
+  .shelf-play {
+    height: 96px;
+  }
+}

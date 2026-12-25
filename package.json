@@ -10,6 +10,7 @@
     "dev": "vite manabi-friends",
     "dev:otogi-puzzle": "vite otogi-puzzle",
     "dev:soup": "vite soup",
+    "dev:tea-party": "vite tea-party",
     "build": "node scripts/build.mjs",
     "lint": "oxlint",
     "preview": "vite preview manabi-friends",

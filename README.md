@@ -8,6 +8,7 @@
 | まなびフレンズ | `manabi-friends/` | キャラクターと遊びながら学ぶ学習アプリ | https://japanesehata-cpu.github.io/kids-study-app/ | [docs](manabi-friends/docs/product-requirements.md) |
 | おとぎパズル | `otogi-puzzle/` | 妖精・プリンセス・動物のパズルゲーム | https://japanesehata-cpu.github.io/kids-study-app/otogi-puzzle/ | [docs](otogi-puzzle/docs/product-requirements.md) |
 | まほうの スープやさん | `soup/` | 小さな子ども向けの、材料をまぜて遊ぶゲーム | https://japanesehata-cpu.github.io/kids-study-app/soup/ | [docs](soup/docs/product-requirements.md) |
+| プリンセスの おちゃかい | `tea-party/` | 小さな子ども向けの、ほしい数だけおやつを運ぶゲーム | https://japanesehata-cpu.github.io/kids-study-app/tea-party/ | [docs](tea-party/docs/product-requirements.md) |
 
 各アプリの仕様・設計は、そのフォルダーの `docs/` の6ファイルが正です。実装より先にこちらを読んでください。
 
@@ -17,6 +18,7 @@ kids-study-app/
 ├── manabi-friends/        # アプリ（コード・画像・仕様書・素材を作る道具を、すべてこの中に置く）
 ├── otogi-puzzle/          # アプリ
 ├── soup/                  # アプリ
+├── tea-party/             # アプリ
 ├── scripts/build.mjs      # 全アプリのビルド
 ├── package.json           # 依存パッケージと npm スクリプト（全アプリ共用）
 ├── vitest.config.ts       # テスト（全アプリ共用）
@@ -32,6 +34,7 @@ npm install
 npm run dev               # まなびフレンズ         http://localhost:5173/kids-study-app/
 npm run dev:otogi-puzzle  # おとぎパズル           http://localhost:5174/kids-study-app/otogi-puzzle/
 npm run dev:soup          # まほうの スープやさん  http://localhost:5176/kids-study-app/soup/
+npm run dev:tea-party     # プリンセスの おちゃかい http://localhost:5177/kids-study-app/tea-party/
 
 # 全アプリをまとめて確かめる
 npm run lint
@@ -47,10 +50,18 @@ npm run build
 - **まなびフレンズの Service Worker は、自分のページだけを受け持つ。** `manabi-friends/vite.config.ts` の `navigateFallbackAllowlist` で、`/kids-study-app/` そのものだけを対象にする。広げると、ほかのアプリを開いてもまなびフレンズが表示される。
 - **`cleanupOutdatedCaches` は `false` のままにする。** `true` にすると、まなびフレンズを更新するたびに、ほかのアプリのオフライン用ファイルが消える。副作用として、Workbox がキャッシュの名前の付け方を変えたときに古いキャッシュが残るため、Workbox の版を大きく上げるときに確認する。
 - **まなびフレンズを最初にビルドする。** 後にすると `dist/` の中のほかのアプリが消え、先にほかのアプリがあると、まなびフレンズがそのファイルまで保存してしまう。`scripts/build.mjs` がこの順番を守る。
-- **保存領域は全アプリで共有される。** localStorage のキーとキャッシュの名前は、アプリごとに決めた文字で始め、ほかのアプリのものを読み書き・削除しない。使用中の文字：`manabi-friends:`、`puzzle-games:`（おとぎパズル）、`magic-soup:`（スープやさん）。記録が消えるため、アプリやフォルダーの名前を変えてもキーは変えない。
+- **保存領域は全アプリで共有される。** localStorage のキーとキャッシュの名前は、アプリごとに決めた文字で始め、ほかのアプリのものを読み書き・削除しない。使用中の文字：`manabi-friends:`、`puzzle-games:`（おとぎパズル）、`magic-soup:`（スープやさん）、`tea-party:`（おちゃかい）。記録が消えるため、アプリやフォルダーの名前を変えてもキーは変えない。
 - **容量は合計1GBまで**（GitHub Pages の上限）。まなびフレンズが約860MBを使っている。画像や音声を大きく足す前に、`dist/` の合計を確認する。
 
 まなびフレンズを使ったことのあるスマートフォンで新しいアプリを初めて開くときは、先にまなびフレンズを一度開いて更新しておきます。
+
+## 画風の決まり
+絵の画風は、全アプリで「まほうの スープやさん」のプリンセス「ココ」（`soup/public/images/princess.webp`）にそろえます。先に作られていたまなびフレンズだけは例外です。
+
+- 線は、太さのそろった暖かいこげ茶。塗りは、やわらかいパステル色に影を1段だけつける。
+- 顔は、白目の見える大きな茶色の瞳に、左上の白い光。頬はピンク。頭が大きく、体は小さい。
+- 新しい絵は、ココと並べて拡大し、線・目・塗りがそろっているかを確かめてから使う。
+- 絵を作る道具は、アプリごとに1つに決め、途中で混ぜない。作る絵が少ないアプリ（目安はおとぎパズルの十数枚）は Web 版の Gemini、多いアプリ（スープやさんなど）は開発用の Mac で動く画像生成モデルを使う。
 
 ## アプリの足し方
 1. ルートに、アプリ名のフォルダーを作る（英語のケバブケース。`games` のような総称は使わない）。フォルダー名がそのまま URL になる。

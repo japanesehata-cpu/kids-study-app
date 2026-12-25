@@ -3,6 +3,7 @@ import { useRef, useState, type RefObject } from 'react'
 import { BigButton } from '../lib/BigButton'
 import { ROOM_SIZE, roomCount, type Friend as FriendData } from '../rules/friends'
 import { Friend } from './Friend'
+import { IconArt } from './IconArt'
 import { usePicture } from './pictures'
 import { PotArt } from './PotArt'
 import { SoupHeader } from './SoupHeader'
@@ -21,7 +22,8 @@ interface Props {
 /** Less than elsewhere: friends are moved by small steps, too. */
 const SLACK = 20
 
-const WALLS = ['#fff3f8', '#f1faff', '#f7f1ff', '#fff9e9']
+/** Turns the colours of the picture, in degrees, so that every room looks like another one. */
+const HUES = [0, -60, 160, -130]
 
 export function CastleScreen({ friends, onPlace, onHome, onKitchen }: Props) {
   const rooms = roomCount(friends)
@@ -33,8 +35,10 @@ export function CastleScreen({ friends, onPlace, onHome, onKitchen }: Props) {
   return (
     <div className="screen soup-castle">
       <SoupHeader onHome={onHome} />
-      <div className="soup-room" style={{ background: WALLS[room % WALLS.length] }}>
-        <RoomArt />
+      <div className="soup-room">
+        <span className="soup-room-art" style={{ filter: `hue-rotate(${HUES[room % HUES.length]}deg)` }}>
+          <RoomArt />
+        </span>
         <div className="soup-floor" ref={floor}>
           {friends.slice(first, first + ROOM_SIZE).map((friend, i) => (
             <Resident key={first + i} friend={friend} floor={floor} touches={touches} onPlace={(x, y) => onPlace(first + i, x, y)} />
@@ -43,13 +47,13 @@ export function CastleScreen({ friends, onPlace, onHome, onKitchen }: Props) {
       </div>
       <div className="soup-castle-buttons">
         <BigButton className={`icon soup-arrow${room === 0 ? ' gone' : ''}`} label={S.previousRoom} onClick={() => setRoom(Math.max(0, room - 1))}>
-          ◀
+          <IconArt icon="arrow" back />
         </BigButton>
         <BigButton className="soup-again" label={S.kitchen} onClick={onKitchen}>
           <PotArt pot={[]} stirred={0} />
         </BigButton>
         <BigButton className={`icon soup-arrow${room === rooms - 1 ? ' gone' : ''}`} label={S.nextRoom} onClick={() => setRoom(Math.min(rooms - 1, room + 1))}>
-          ▶
+          <IconArt icon="arrow" />
         </BigButton>
       </div>
     </div>
@@ -94,9 +98,9 @@ function Resident({ friend, floor, touches, onPlace }: ResidentProps) {
 
 function RoomArt() {
   const { url, onError } = usePicture('castle')
-  if (url) return <img className="soup-room-art" src={url} alt="" draggable={false} onError={onError} />
+  if (url) return <img src={url} alt="" draggable={false} onError={onError} />
   return (
-    <svg className="soup-room-art" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <path d="M0 250h300v150H0z" fill="#fff" opacity={0.55} />
       {[70, 230].map((x) => (
         <g key={x} transform={`translate(${x} 70)`}>

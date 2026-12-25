@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react'
 import { BigButton } from '../lib/BigButton'
+import { IconArt } from '../view/IconArt'
 import { PrincessArt } from '../view/PrincessArt'
 import { S } from '../view/strings'
 
@@ -25,7 +26,7 @@ export class ErrorBoundary extends Component<Props, { failed: boolean }> {
     return (
       <div className="screen error">
         <span className="error-art">
-          <PrincessArt whole />
+          <PrincessArt />
         </span>
         <BigButton
           className="icon"
@@ -35,7 +36,7 @@ export class ErrorBoundary extends Component<Props, { failed: boolean }> {
             this.setState({ failed: false })
           }}
         >
-          🏠
+          <IconArt icon="home" />
         </BigButton>
       </div>
     )

@@ -10,11 +10,12 @@ import type { Served } from '../state/session'
 import { Friend } from './Friend'
 import { FriendArt } from './FriendArt'
 import { GuideHand, type Gesture } from './GuideHand'
+import { IconArt } from './IconArt'
 import { IngredientArt } from './IngredientArt'
 import { pictureUrl } from './pictures'
 import { Pot } from './Pot'
 import { PotArt } from './PotArt'
-import { PrincessArt } from './PrincessArt'
+import { PrincessArt, type Pose } from './PrincessArt'
 import { SoupHeader } from './SoupHeader'
 import { playGiggle, playHold, playNewIngredients, playPlop } from './sounds'
 import { INGREDIENT_NAMES, S } from './strings'
@@ -100,7 +101,7 @@ export function KitchenScreen({ save, served, fresh, onAdd, onServe, onNext, onH
     <div className="screen soup-kitchen" style={{ backgroundImage: `url(${pictureUrl('kitchen')})` }} data-phase={phase}>
       <SoupHeader onHome={onHome}>
         <BigButton className="icon" label={S.castle} onClick={onCastle}>
-          🏰
+          <IconArt icon="castle" />
         </BigButton>
       </SoupHeader>
 
@@ -110,7 +111,7 @@ export function KitchenScreen({ save, served, fresh, onAdd, onServe, onNext, onH
           animate={served?.granted ? { y: [0, -16, 0], rotate: [0, -5, 5, 0] } : { y: 0, rotate: 0 }}
           transition={served?.granted ? { duration: 0.7, repeat: 5, delay: 1.2 } : { duration: 0.2 }}
         >
-          <Princess fingers={phase === 'reveal' ? undefined : save.pot.length} />
+          <Princess pose={phase === 'reveal' ? 'joy' : (save.pot.length as Pose)} />
         </motion.div>
         <AnimatePresence>
           {(served ? served.wish : save.wish) && <WishBubble key="wish" wish={(served?.wish ?? save.wish)!} served={served} />}
@@ -247,7 +248,7 @@ function ShelfItem({ id, touches, fresh, clue, overPot, onAdd }: ItemProps) {
 }
 
 /** Tickle her and she laughs. */
-function Princess({ fingers }: { fingers?: number }) {
+function Princess({ pose }: { pose: Pose }) {
   const controls = useAnimationControls()
   const press = usePress(() => {
     playGiggle()
@@ -255,7 +256,7 @@ function Princess({ fingers }: { fingers?: number }) {
   })
   return (
     <motion.button type="button" className="soup-plain soup-princess-body" aria-label={S.princess} animate={controls} {...press}>
-      <PrincessArt fingers={fingers} />
+      <PrincessArt pose={pose} />
     </motion.button>
   )
 }
@@ -278,8 +279,8 @@ function Arrival({ served }: { served: Served }) {
       ))}
       <motion.div
         className="soup-arrival-jump"
-        initial={{ y: 120, scale: 0.2, filter: 'brightness(0.35)' }}
-        animate={{ y: [120, 40, -50, 0], scale: [0.2, 0.6, 1.1, 1], filter: ['brightness(0.35)', 'brightness(0.35)', 'brightness(1)', 'brightness(1)'] }}
+        initial={{ y: 120, scale: 0.2 }}
+        animate={{ y: [120, 40, -50, 0], scale: [0.2, 0.6, 1.1, 1] }}
         transition={{ duration: 1, delay: 0.3, times: [0, 0.4, 0.75, 1] }}
       >
         <motion.button
@@ -291,6 +292,10 @@ function Arrival({ served }: { served: Served }) {
           transition={{ duration: granted ? 0.7 : 1.8, repeat: granted ? 5 : Infinity, delay: 1.3 }}
         >
           <Friend friend={friend} controls={controls} />
+          {/* The same friend in a single pale colour: a shape first, and then who it is. */}
+          <motion.span className="soup-friend-art soup-shade" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 0.25, delay: 0.75 }}>
+            <FriendArt species={friend.species} look={lookOf(friend.ingredients)} />
+          </motion.span>
         </motion.button>
       </motion.div>
       <div className="soup-recipe">
@@ -310,7 +315,7 @@ function Arrival({ served }: { served: Served }) {
             animate={{ y: -150, opacity: [0, 1, 1, 0], scale: 1 }}
             transition={{ duration: 1.8, delay: 1.1 + (i % 4) * 0.22, repeat: 1 }}
           >
-            {i % 2 ? '💗' : '✨'}
+            <IconArt icon={i % 2 ? 'heart' : 'sparkle'} />
           </motion.span>
         ))}
     </div>
@@ -332,7 +337,9 @@ function WishBubble({ wish, served }: { wish: Wish; served: Served | null }) {
       transition={{ type: 'spring', stiffness: 220, damping: 15 }}
     >
       <FriendArt species={wish.species} look={lookOf(wish.wanted)} glow={matched} />
-      <span className="soup-wish-heart">💗</span>
+      <span className="soup-wish-heart">
+        <IconArt icon="heart" />
+      </span>
     </motion.div>
   )
 }

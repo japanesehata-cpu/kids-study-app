@@ -174,6 +174,18 @@ it('moves friends in the castle, also after changing rooms while holding one', (
   vi.restoreAllMocks()
 })
 
+it('counts on the fingers of the princess, who cheers when the friend comes', () => {
+  const { container } = render(<MagicSoup onHome={() => {}} />)
+  const pose = () => [...container.querySelectorAll('.soup-princess image')].filter((i) => i.getAttribute('opacity') === '1').map((i) => i.getAttribute('href')!.split('/').pop())
+  expect(pose()).toEqual(['princess.webp'])
+  for (const [i, name] of ['いちご', 'ほし', 'かんむり'].entries()) {
+    tap(button(name))
+    expect(pose()).toEqual([`princess-${i + 1}.webp`])
+  }
+  times(5, () => tap(button('おなべ')))
+  expect(pose()).toEqual(['princess-joy.webp'])
+})
+
 it('falls back to the drawings when pictures cannot be loaded', () => {
   const { container } = render(<MagicSoup onHome={() => {}} />)
   const star = () => container.querySelector('[data-ingredient=star]')!
@@ -184,6 +196,12 @@ it('falls back to the drawings when pictures cannot be loaded', () => {
   fireEvent.error(container.querySelector('.soup-princess image')!)
   expect(container.querySelector('.soup-princess image')).toBeNull()
   expect(container.querySelector('.soup-princess svg')).not.toBeNull()
+  fireEvent.error(container.querySelector('.soup-pot image')!)
+  expect(container.querySelector('.soup-pot image')).toBeNull()
+  expect(container.querySelector('.soup-pot .soup-liquid')).not.toBeNull()
+  const home = button('おうち')
+  fireEvent.error(home.querySelector('img')!)
+  expect(home.textContent).toBe('🏠')
   tap(button('ほし'))
   expect(saved().pot).toEqual(['star'])
 })

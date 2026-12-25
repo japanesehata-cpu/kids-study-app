@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { useState } from 'react'
+import { usePicture } from './pictures'
 
 /** Targets are CSS selectors, looked up when the hand appears. */
 export type Gesture = { kind: 'carry'; from: string; to: string } | { kind: 'stir'; at: string } | { kind: 'tap'; at: string }
@@ -40,15 +41,23 @@ export function GuideHand({ gesture }: { gesture: Gesture }) {
       animate={path}
       transition={{ duration: gesture.kind === 'tap' ? 1 : 1.9, repeat: Infinity, repeatDelay: gesture.kind === 'carry' ? 0.4 : 0, ease: gesture.kind === 'stir' ? 'linear' : 'easeInOut' }}
     >
-      <svg viewBox="0 0 60 70" aria-hidden="true">
-        <path
-          d="M22 40V12a6 6 0 0 1 12 0v18q14-2 18 4 4 8-1 20-4 12-18 12-12 0-17-9L6 43q0-8 8-6z"
-          fill="#ffe3d3"
-          stroke="#c98a72"
-          strokeWidth={3}
-          strokeLinejoin="round"
-        />
-      </svg>
+      <HandArt />
     </motion.span>
+  )
+}
+
+function HandArt() {
+  const { url, onError } = usePicture('icon-hand')
+  if (url) return <img src={url} alt="" draggable={false} onError={onError} />
+  return (
+    <svg viewBox="0 0 60 70" aria-hidden="true">
+      <path
+        d="M22 40V12a6 6 0 0 1 12 0v18q14-2 18 4 4 8-1 20-4 12-18 12-12 0-17-9L6 43q0-8 8-6z"
+        fill="#ffe3d3"
+        stroke="#c98a72"
+        strokeWidth={3}
+        strokeLinejoin="round"
+      />
+    </svg>
   )
 }

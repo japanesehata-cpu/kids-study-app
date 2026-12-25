@@ -3,6 +3,7 @@ import { useRef, useState, type PointerEvent, type RefObject } from 'react'
 import { SLIP } from '../lib/usePress'
 import type { Ingredient } from '../rules/ingredients'
 import { LAPS_TO_STIR, TAPS_TO_STIR } from '../rules/stir'
+import { usePicture } from './pictures'
 import { PotArt } from './PotArt'
 import { playBubble, playStir } from './sounds'
 import { S } from './strings'
@@ -103,6 +104,8 @@ export function Pot({ ref, pot, phase, onServe }: Props) {
 }
 
 function LadleArt() {
+  const { url, onError } = usePicture('ladle')
+  if (url) return <img src={url} alt="" draggable={false} onError={onError} />
   return (
     <svg viewBox="0 0 60 160" aria-hidden="true">
       <path d="M30 14V120" stroke="#e0a13a" strokeWidth={14} strokeLinecap="round" />

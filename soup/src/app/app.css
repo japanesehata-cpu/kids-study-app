@@ -30,8 +30,9 @@
   width: 130px;
   height: 62px;
   border-radius: 31px;
-  background: var(--pink-deep);
-  color: #fff;
+  border: 3px solid var(--pink);
+  background: var(--pink-pale);
+  color: var(--pink-deep);
   font-size: 30px;
 }
 

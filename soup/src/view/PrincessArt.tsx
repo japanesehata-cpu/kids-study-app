@@ -1,24 +1,23 @@
-import { usePicture } from './pictures'
+import { pictureUrl, POSES, usePicture } from './pictures'
 import { Crown } from './shapes'
 
 const SKIN = { fill: '#ffe2cf', edge: '#6e4436' }
 
-/** ココ, who runs the kitchen. `fingers` counts what is in the pot, the way the child counts.
- * `whole` shows her down to the shoes; in the kitchen she stands behind the pot. */
-export function PrincessArt({ fingers, whole = false }: { fingers?: number; whole?: boolean }) {
+export type Pose = 0 | 1 | 2 | 3 | 'joy'
+
+/** ココ, who runs the kitchen. As a number, `pose` counts what is in the pot on her fingers, the
+ * way the child counts. Without one she only stands there, shown down to the shoes; in the
+ * kitchen she stands behind the pot. */
+export function PrincessArt({ pose }: { pose?: Pose }) {
   const { url, onError } = usePicture('princess')
-  if (!url) return <DrawnPrincess fingers={fingers} />
+  if (!url) return <DrawnPrincess fingers={typeof pose === 'number' ? pose : undefined} />
+  const shown = pose === 'joy' ? 4 : (pose ?? 0)
   return (
-    <svg viewBox={whole ? '20 -8 144 284' : '0 0 200 220'} aria-hidden="true" overflow="visible">
-      <image href={url} x={21} y={-7} width={142} height={281} onError={onError} />
-      {fingers !== undefined && (
-        <g>
-          {/* Covers the arm that the picture shows behind her back. */}
-          <path d="M126 173Q128 190 146 184 166 176 172 128" stroke={SKIN.edge} strokeWidth={17} fill="none" />
-          <path d="M126 172Q128 190 146 184 166 176 172 126" stroke={SKIN.fill} strokeWidth={14} fill="none" />
-          <Hand fingers={fingers} />
-        </g>
-      )}
+    <svg viewBox={pose === undefined ? '20 -8 144 284' : '0 0 200 220'} aria-hidden="true" overflow="visible">
+      {/* All poses are there from the start: a picture swapped in later could flicker. */}
+      {(pose === undefined ? POSES.slice(0, 1) : POSES).map((name, i) => (
+        <image key={name} href={pictureUrl(name)} x={6.9} y={-7} width={185.8} height={280.6} opacity={i === shown ? 1 : 0} onError={onError} />
+      ))}
     </svg>
   )
 }

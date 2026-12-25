@@ -111,14 +111,49 @@
   height: 100%;
 }
 
+/* What lies under the surface of the soup does not show; the ring is where it goes in. */
 .soup-floating {
   position: absolute;
   width: 25%;
+  transition: opacity 0.2s;
+}
+
+.soup-floating::before {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 60%;
+  height: 24%;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  background: rgba(122, 74, 92, 0.12);
+}
+
+.soup-dipped {
+  position: relative;
+  display: block;
+  -webkit-mask-image: radial-gradient(ellipse 60% 78% at 50% 0, #000 96%, transparent 100%);
+  mask-image: radial-gradient(ellipse 60% 78% at 50% 0, #000 96%, transparent 100%);
+}
+
+.soup-dipped > * {
   animation: soup-bob 1.6s ease-in-out infinite alternate;
 }
 
-.soup-floating:nth-of-type(2) {
+.soup-floating:nth-of-type(2) .soup-dipped > * {
   animation-delay: -0.7s;
+}
+
+.soup-glint {
+  position: absolute;
+  width: 13%;
+  animation: soup-twinkle 0.9s ease-in-out infinite alternate;
+}
+
+.soup-glint .icon-art {
+  width: 100%;
+  height: auto;
 }
 
 @keyframes soup-bob {
@@ -157,11 +192,24 @@
 
 .soup-ladle {
   position: absolute;
-  left: 40%;
-  bottom: 62%;
-  width: 20%;
+  left: 52%;
+  bottom: 56%;
+  width: 19%;
   transform-origin: 50% 90%;
-  filter: drop-shadow(0 0 8px #ffe36b) drop-shadow(0 0 4px #fff);
+  filter: drop-shadow(0 0 5px rgba(255, 214, 74, 0.8));
+}
+
+.soup-ladle > * {
+  display: block;
+  width: 100%;
+  -webkit-mask-image: radial-gradient(ellipse 80% 90% at 50% 0, #000 98%, transparent 100%);
+  mask-image: radial-gradient(ellipse 80% 90% at 50% 0, #000 98%, transparent 100%);
+}
+
+.soup-hand > * {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .soup-counter {
@@ -276,11 +324,12 @@
   background: radial-gradient(#fff 35%, rgba(255, 255, 255, 0) 70%);
 }
 
+/* Low enough to leave the heart of the pot free. */
 .soup-recipe {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: -20px;
   display: flex;
   justify-content: center;
   gap: 8px;
@@ -295,10 +344,21 @@
   box-shadow: 0 3px 0 var(--shadow);
 }
 
+.soup-arrival-friend {
+  position: relative;
+}
+
+/* A pale lilac, whatever the colours of the friend. */
+.soup-shade {
+  position: absolute;
+  inset: 0;
+  filter: brightness(0) invert(0.72) sepia(1) hue-rotate(225deg) saturate(1.2);
+}
+
 .soup-heart {
   position: absolute;
   top: 45%;
-  font-size: 32px;
+  font-size: 30px;
 }
 
 .soup-wish {
@@ -337,9 +397,14 @@
 
 .soup-wish-heart {
   position: absolute;
-  top: -4px;
-  right: 2px;
-  font-size: 24px;
+  top: -5%;
+  right: 0;
+  width: 27%;
+}
+
+.soup-wish-heart .icon-art {
+  width: 100%;
+  height: auto;
 }
 
 .soup-glow {
@@ -368,13 +433,14 @@
   }
 }
 
+/* Its fingertip is on the spot. */
 .soup-hand {
   position: fixed;
-  left: -8px;
-  top: -4px;
+  left: -27px;
+  top: -2px;
   z-index: 20;
-  width: 64px;
-  height: 74px;
+  width: 80px;
+  height: 80px;
   pointer-events: none;
   filter: drop-shadow(0 4px 5px var(--shadow));
 }
@@ -388,17 +454,20 @@
   min-height: 0;
   overflow: hidden;
   border-radius: 36px;
+  background: #fff3f8;
   box-shadow: 0 6px 0 var(--shadow);
 }
 
-/* Multiplied with the colour of the room, which tells the rooms apart. */
 .soup-room-art {
   position: absolute;
   inset: 0;
+}
+
+.soup-room-art > * {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  mix-blend-mode: multiply;
 }
 
 /* Inset by about half a friend, so that nobody can be lost over the edge. */
@@ -438,7 +507,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .soup-boil,
-  .soup-floating {
+  .soup-dipped > * {
     animation: none;
   }
 }
@@ -479,6 +548,10 @@
 
   .soup-shelves {
     --item: clamp(60px, calc((100dvh - 110px) / 3), 88px);
+  }
+
+  .soup-recipe {
+    bottom: 0;
   }
 
   .soup-counter {

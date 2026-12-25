@@ -12,8 +12,8 @@ kids-study-app/
     ├── vite.config.ts           # soup/ 専用のビルドと PWA の設定
     ├── tsconfig.json            # soup/ 専用の TypeScript の設定
     ├── public/icon.png          # ホーム画面のアイコン
-    ├── public/images/           # ココ、材料、背景の画像
-    ├── scripts/                 # 画像を加工する道具
+    ├── public/images/           # ココ、お鍋、材料、背景、ボタンの画像
+    ├── scripts/                 # 画像とアイコンを加工する道具
     └── src/
         ├── main.tsx             # 起動処理
         ├── app/                 # 入れ物：はじめの画面、画面の切替、エラー時の画面、更新

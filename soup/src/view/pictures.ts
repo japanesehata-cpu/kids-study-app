@@ -1,12 +1,18 @@
 import { useState } from 'react'
 import { INGREDIENTS } from '../rules/ingredients'
 
+/** The princess with nothing in the pot, with one to three things in it, and delighted. */
+export const POSES = ['princess', 'princess-1', 'princess-2', 'princess-3', 'princess-joy']
+
+export const ICONS = ['home', 'castle', 'bell', 'bell-off', 'arrow', 'heart', 'sparkle', 'hand'] as const
+export type Icon = (typeof ICONS)[number]
+
 export const pictureUrl = (name: string) => `${import.meta.env.BASE_URL}images/${name}.webp`
 
 // Remembered for the whole visit, so that a missing picture is not asked for at every turn.
 const missing = new Set<string>()
 
-/** Everything in these pictures also exists as a drawing in code, for when one cannot load. */
+/** Everything in these pictures also exists as a drawing in code or as an emoji, for when one cannot load. */
 export function usePicture(name: string) {
   const [, redraw] = useState(0)
   return {
@@ -23,7 +29,7 @@ let kept: HTMLImageElement[] = []
 /** Called on the start screen, so that the kitchen does not appear piece by piece. */
 export function loadPictures(): void {
   if (kept.length > 0) return
-  kept = ['princess', 'kitchen', 'castle', ...INGREDIENTS].map((name) => {
+  kept = [...POSES, 'pot', 'ladle', ...ICONS.map((icon) => `icon-${icon}`), 'kitchen', 'castle', ...INGREDIENTS].map((name) => {
     const image = new Image()
     image.src = pictureUrl(name)
     return image

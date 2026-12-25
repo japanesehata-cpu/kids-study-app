@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { BigButton } from '../lib/BigButton'
 import { setSoundOn, useSoundOn } from '../lib/settings'
+import { IconArt } from './IconArt'
 import { S } from './strings'
 
 export function SoupHeader({ onHome, children }: { onHome: () => void; children?: ReactNode }) {
@@ -8,11 +9,11 @@ export function SoupHeader({ onHome, children }: { onHome: () => void; children?
   return (
     <header className="soup-header">
       <BigButton className="icon" label={S.home} onClick={onHome}>
-        🏠
+        <IconArt icon="home" />
       </BigButton>
       {children}
       <BigButton className="icon" label={sound ? S.soundOn : S.soundOff} onClick={() => setSoundOn(!sound)}>
-        {sound ? '🔔' : '🔕'}
+        <IconArt icon={sound ? 'bell' : 'bell-off'} />
       </BigButton>
     </header>
   )

@@ -14,4 +14,6 @@ export interface GameEntry {
   Game: ComponentType<GameProps>
   /** A second button on Home that opens one of the game's own screens. */
   extra?: { start: string; label: string; icon: string }
+  /** Starting all over: what the child is about to lose, and how to forget it. */
+  restart: { warning: string; erase: () => void }
 }

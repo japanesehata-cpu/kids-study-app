@@ -106,3 +106,59 @@ body {
   padding: 0;
   font-size: 28px;
 }
+
+/* A panel brought forward over a screen. */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--veil);
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 380px);
+  padding: 20px 16px;
+  border-radius: 32px;
+  background: var(--card);
+  box-shadow: 0 8px 0 var(--shadow);
+}
+
+.panel p {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.panel .big {
+  font-size: 28px;
+  color: var(--pink-deep);
+}
+
+.panel .big-button {
+  width: 220px;
+}
+
+@media (max-height: 640px) {
+  .panel {
+    gap: 8px;
+    padding: 14px 12px;
+  }
+
+  .panel .big {
+    font-size: 23px;
+  }
+
+  .panel p {
+    font-size: 17px;
+  }
+}

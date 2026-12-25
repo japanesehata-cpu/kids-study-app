@@ -1,7 +1,7 @@
 import { CELL_COUNT, FIELDS, FIELD_ORDER, CATERPILLAR_BITES } from '../rules/fields'
 import { PLANTED_MAX, visitorCount, type Garden } from '../rules/garden'
 import type { Board, Cells, FieldId, Piece } from '../rules/types'
-import { readJson, writeJson } from '../../shared/storage'
+import { readJson, removeKey, writeJson } from '../../shared/storage'
 
 export const SAVE_KEY = 'puzzle-games:flower-garden:v1'
 
@@ -31,6 +31,11 @@ export function emptySave(): Save {
     boards: {},
     garden: { total: 0, recent: [] },
   }
+}
+
+/** Forgets everything, the garden included: the next visit is like the very first. */
+export function eraseSave(): void {
+  removeKey(SAVE_KEY)
 }
 
 type StoredPiece = Omit<Piece, 'id'>

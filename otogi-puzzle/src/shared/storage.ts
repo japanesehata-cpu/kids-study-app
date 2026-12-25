@@ -10,6 +10,14 @@ export function readJson(key: string): unknown {
   }
 }
 
+export function removeKey(key: string): void {
+  try {
+    window.localStorage.removeItem(key)
+  } catch {
+    // Storage unavailable: nothing was remembered in the first place.
+  }
+}
+
 export function writeJson(key: string, value: unknown): void {
   try {
     window.localStorage.setItem(key, JSON.stringify(value))

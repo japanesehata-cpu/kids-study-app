@@ -29,6 +29,7 @@ export const S = {
   seeGarden: 'にわを みる',
   garden: 'わたしの にわ',
   flowerCount: (n: number) => `ぜんぶで ${n}りん`,
+  restartWarning: 'おはなも にわの おともだちも みんな いなくなるよ。 もとには\u00a0もどせないよ。',
   gardenEmpty: 'おはなを さかせに いこう！',
   play: 'あそぶ',
   visitors: ['うさぎ', 'ことり', 'こねこ', 'りす', 'こじか', 'ユニコーン'],

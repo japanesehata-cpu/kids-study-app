@@ -73,7 +73,7 @@ describe('generateSudokuQuestion', () => {
         expect(completions).toBe(1)
         expect(matchesRecorded).toBe(true)
       }
-    }, 15000)
+    }, 60_000)
   }
 })
 

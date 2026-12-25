@@ -1,11 +1,11 @@
-import { CATERPILLAR_BITES, CELL_COUNT, FIELDS, MAX_CATERPILLARS, RESCUE_PICKS, flowerGoal, maxPetals } from './fields'
+import { CATERPILLAR_BITES, CELL_COUNT, FIELDS, MAX_CATERPILLARS, RESCUE_PICKS, drawPetals, flowerGoal } from './fields'
 import { canMove, planMove } from './move'
 import type { Board, Cells, Direction, FieldId, MovePlan, Piece, Rng } from './types'
 
 const pick = <T>(items: T[], rng: Rng): T => items[Math.floor(rng() * items.length)]
 
 function newFairy(field: FieldId, target: number, id: number, rng: Rng): Piece {
-  return { id, kind: 'fairy', value: 1 + Math.floor(rng() * maxPetals(field, target)) }
+  return { id, kind: 'fairy', value: drawPetals(field, target, rng) }
 }
 
 function drawNext(field: FieldId, target: number, cells: Cells, id: number, rng: Rng): Piece {

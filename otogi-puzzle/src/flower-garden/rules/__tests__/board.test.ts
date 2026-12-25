@@ -40,7 +40,7 @@ describe('statusOf', () => {
     expect(statusOf(boardOf([4, ...stuck.slice(1)]))).toBe('playing')
   })
   it('is complete rather than stuck when both happen at once', () => {
-    expect(statusOf(boardOf(stuck, { bloomed: 8 }))).toBe('complete')
+    expect(statusOf(boardOf(stuck, { bloomed: 10 }))).toBe('complete')
   })
 })
 

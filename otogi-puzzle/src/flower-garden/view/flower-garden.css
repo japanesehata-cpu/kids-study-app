@@ -58,18 +58,21 @@
 .buds {
   display: flex;
   justify-content: center;
-  gap: 5px;
+  gap: 3px;
   margin-top: 8px;
   height: 32px;
 }
 
+/* Ten flowers have to fit side by side on a 320px screen. */
 .bud {
-  width: 32px;
-  height: 32px;
+  --bud: min(32px, calc((100vw - 52px) / 10));
+  align-self: center;
+  width: var(--bud);
+  height: var(--bud);
 }
 
 .bud.empty {
-  margin: 7px;
+  margin: calc((var(--bud) - 18px) / 2);
   width: 18px;
   height: 18px;
   border-radius: 60% 60% 50% 50%;

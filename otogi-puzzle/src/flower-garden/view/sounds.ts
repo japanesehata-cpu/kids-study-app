@@ -2,6 +2,9 @@ import { bell, playTones } from '../../shared/audio'
 import { hushBgm } from '../../shared/bgm'
 import type { MovePlan } from '../rules/types'
 
+/** The longest field; past this the notes would get shrill. */
+const MOST_FLOWERS = 10
+
 /** `bloomed` is the field's flower count after the turn. */
 export function playTurnSounds(plan: MovePlan, target: number, bloomed: number): void {
   playTones([{ freq: 480, to: 720, length: 0.1, volume: 0.03 }])
@@ -18,7 +21,7 @@ export function playTurnSounds(plan: MovePlan, target: number, bloomed: number):
   const blooms = plan.merges.filter((m) => m.kind === 'bloom').length
   if (blooms === 0) return
   // One step higher with every flower: the field audibly builds up to its finish.
-  const lift = Math.min(bloomed, 8) - 1
+  const lift = Math.min(bloomed, MOST_FLOWERS) - 1
   playTones([0, 2, 4, 5].map((n, i) => bell(5 + lift + n, 0.08 + i * 0.075, 0.8, 0.11)))
   playTones([bell(lift, 0.08, 1, 0.09), ...[14, 16, 18].map((n, i) => bell(n, 0.42 + i * 0.06, 0.35, 0.028))])
   if (blooms > 1) playTones([10, 12, 13, 15, 17, 20].map((n, i) => bell(n, 0.5 + i * 0.06, 0.6, 0.06)))

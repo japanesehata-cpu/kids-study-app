@@ -90,7 +90,7 @@ it('introduces the butterflies once, the first time they come', () => {
 
 it('keeps the finished screen out of reach until it can be seen', () => {
   const cells = [4, 6, ...Array(14).fill(0)].map((value) => (value ? { kind: 'fairy', value } : null))
-  const board = { target: 10, bloomed: 7, cells, next: { kind: 'fairy', value: 2 } }
+  const board = { target: 10, bloomed: 9, cells, next: { kind: 'fairy', value: 2 } }
   stored.set(SAVE_KEY, JSON.stringify({ version: 1, lastField: 'ten', seenGuides: ['basic'], boards: { ten: board } }))
   render(<FlowerGarden onHome={() => {}} />)
   finger([200, 200], [150, 200], [110, 200])

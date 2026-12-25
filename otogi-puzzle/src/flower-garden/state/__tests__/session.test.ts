@@ -57,7 +57,7 @@ describe('session', () => {
   })
 
   it('plants the flower and moves on to the next field when complete', () => {
-    const start = withBoard(openField(emptySave(), 'ten', seeded(1)), [3, 7, ...Array(14).fill(0)], 7)
+    const start = withBoard(openField(emptySave(), 'ten', seeded(1)), [3, 7, ...Array(14).fill(0)], 9)
     const { session } = swipe(start, 'left', seeded(1))!
     expect(session.finished).toEqual({ field: 'ten', visitor: null })
     expect(session.save.garden).toEqual({ total: 1, recent: [10] })
@@ -68,19 +68,19 @@ describe('session', () => {
 
   it('announces a visitor who came during the field', () => {
     const save = { ...emptySave(), garden: { total: 4, recent: [7, 7, 7, 7] } }
-    const start = withBoard(openField(save, 'ten', seeded(1)), [3, 7, ...Array(14).fill(0)], 7)
+    const start = withBoard(openField(save, 'ten', seeded(1)), [3, 7, ...Array(14).fill(0)], 9)
     expect(swipe(start, 'left', seeded(1))!.session.finished?.visitor).toBe(0)
   })
 
   it('still announces a visitor when the app was closed after they came', () => {
     const save = { ...emptySave(), garden: { total: 4, recent: [7, 7, 7, 7] } }
-    const start = withBoard(openField(save, 'ten', seeded(1)), [3, 7, ...Array(14).fill(0)], 6)
+    const start = withBoard(openField(save, 'ten', seeded(1)), [3, 7, ...Array(14).fill(0)], 8)
     writeSave(swipe(start, 'left', seeded(1))!.session.save)
-    const reopened = withBoard(openField(loadSave(), 'ten', seeded(2)), [3, 7, ...Array(14).fill(0)], 7)
+    const reopened = withBoard(openField(loadSave(), 'ten', seeded(2)), [3, 7, ...Array(14).fill(0)], 9)
     const { session } = swipe(reopened, 'left', seeded(1))!
     expect(session.finished?.visitor).toBe(0)
 
-    const next = withBoard(openField(session.save, 'ten', seeded(3)), [3, 7, ...Array(14).fill(0)], 7)
+    const next = withBoard(openField(session.save, 'ten', seeded(3)), [3, 7, ...Array(14).fill(0)], 9)
     expect(swipe(next, 'left', seeded(1))!.session.finished?.visitor).toBeNull()
   })
 

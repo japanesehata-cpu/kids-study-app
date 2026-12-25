@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest'
+import { createBoard, playTurn, statusOf } from '../board'
+import { CELL_COUNT, FIELDS, FIELD_ORDER, SIZE, drawPetals, maxPetals } from '../fields'
+import { combine, planMove } from '../move'
+import type { Board, Cells, Direction, FieldId } from '../types'
+import { seeded } from './helpers'
+
+/* Guards the difficulty of docs/functional-design.md 3.7: swiping without looking must not
+ * be a way to finish, choosing partners must be. */
+
+const GAMES = 300
+const ORDER: Direction[] = ['left', 'down', 'right', 'up']
+
+type Player = (board: Board) => Direction
+
+/** Keeps swiping one way and only tries another when nothing moves. */
+const blind: Player = ({ cells, target }) => ORDER.find((dir) => planMove(cells, target, dir).moved)!
+
+/** Room on the board, plus neighbours that could still meet. */
+function outlook(cells: Cells, target: number): number {
+  let score = 0
+  for (let cell = 0; cell < CELL_COUNT; cell++) {
+    const piece = cells[cell]
+    if (!piece) {
+      score += 1.5
+      continue
+    }
+    const right = cell % SIZE < SIZE - 1 ? cells[cell + 1] : null
+    for (const other of [right, cells[cell + SIZE]]) {
+      const result = other && combine(piece, other, target)
+      if (result) score += { bloom: 2, merge: 0.7, eat: 0.4 }[result.kind]
+    }
+  }
+  return score
+}
+
+/** Looks at what each swipe would do now — as the preview shows — but not a turn further. */
+const choosing: Player = ({ cells, target }) => {
+  const score = (dir: Direction) => {
+    const plan = planMove(cells, target, dir)
+    if (!plan.moved) return -Infinity
+    return plan.merges.filter((m) => m.kind === 'bloom').length * 10 + outlook(plan.cells, target)
+  }
+  return ORDER.reduce((best, dir) => (score(dir) > score(best) ? dir : best))
+}
+
+/** The share of games finished without ever needing the butterflies. */
+function unaided(player: Player, field: FieldId, target: number): number {
+  let finished = 0
+  for (let seed = 1; seed <= GAMES; seed++) {
+    const rng = seeded(seed)
+    let board = createBoard(field, target, rng)
+    while (statusOf(board) === 'playing') board = playTurn(board, player(board), rng)!.board
+    if (statusOf(board) === 'complete') finished++
+  }
+  return finished / GAMES
+}
+
+const CASES = FIELD_ORDER.flatMap((field) => FIELDS[field].targets.map((target) => [field, target] as const))
+
+describe.each(CASES)('%s with magic number %i', (field, target) => {
+  it('rarely lets a child finish by swiping one way without looking', () => {
+    expect(unaided(blind, field, target)).toBeLessThan(0.4)
+  })
+
+  it('lets a child who picks partners finish without help', () => {
+    expect(unaided(choosing, field, target)).toBeGreaterThan(0.7)
+  })
+
+  it('brings every number, and ones as often as the field says', () => {
+    const rng = seeded(1)
+    const counts = Array<number>(maxPetals(field, target) + 1).fill(0)
+    for (let i = 0; i < 20000; i++) counts[drawPetals(field, target, rng)]++
+    const others = counts.slice(2)
+    const usual = others.reduce((a, b) => a + b) / others.length
+    expect(counts).toHaveLength(maxPetals(field, target) + 1)
+    expect(Math.min(...others)).toBeGreaterThan(usual * 0.9)
+    expect(counts[1] / usual).toBeCloseTo(FIELDS[field].oneWeight, 1)
+  })
+})

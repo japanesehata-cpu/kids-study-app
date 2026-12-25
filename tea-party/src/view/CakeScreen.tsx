@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import { TOPPINGS, TOPPINGS_MAX, settle, type Cake, type Place, type ToppingId } from '../rules/cake'
+import { Room } from './Room'
 import { ToppingArt } from './art'
 import { CakeArt } from './CakeArt'
-import { CakeRoom } from './CakeRoom'
 import { Carried } from './Carried'
 import { centreOf, toppingLook } from './geometry'
 import { GuideHand, type Gesture } from './GuideHand'
@@ -58,7 +58,7 @@ export function CakeScreen({ cake, onAdd, onMove, onDone, onHome }: Props) {
         />
       </PartyHeader>
       <div className="cake-place">
-        <CakeRoom />
+        <Room className="cake-room" />
         <div className="cake-scene">
           <div className="cake-guests">
             {cake.guests.map((guest, i) => (

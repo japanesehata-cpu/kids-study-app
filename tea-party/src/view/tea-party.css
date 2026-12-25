@@ -1,9 +1,65 @@
-/* The room: a wall above, and below it the table, which is the lower part of the picture. */
 .party {
   justify-content: space-between;
   gap: 6px;
-  background-position: 50% 100%;
-  background-size: cover;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/* The room: a wall above, and below it the table, which is the lower part of the picture. */
+.room {
+  position: absolute;
+  left: 50%;
+  z-index: -1;
+  transform: translateX(-50%);
+  pointer-events: none;
+  --across: 100vw;
+}
+
+.room > span {
+  position: absolute;
+  left: 50%;
+  width: var(--across);
+  transform: translateX(-50%);
+  background-repeat: no-repeat;
+}
+
+/* The picture down to the foot of the wall. */
+.room > .room-wall {
+  bottom: calc(100% - var(--back) - 1px);
+  width: max(var(--across), 70dvh);
+  aspect-ratio: 756 / 784;
+  background-size: 100% auto;
+}
+
+/* From there to the front edge of the table: deeper than in the picture, with room for all that
+ * stands on it. */
+.room > .room-table {
+  top: var(--back);
+  bottom: 0;
+  background-position: 0 67.8%;
+  background-size: 100% 691%;
+}
+
+.room > .room-cloth {
+  top: calc(100% - 4px);
+  height: 70dvh;
+  background-position: 0 100%;
+  background-size: 100% 364%;
+}
+
+/* From behind the guests to just before the plates. */
+.party-room {
+  bottom: -3px;
+  width: 100%;
+  height: calc(var(--plate) + 6px + var(--guest) * 0.4);
+  --back: 0%;
+}
+
+/* The big plate of the twins stands on it too. */
+[data-order='twins'] .party-room {
+  bottom: calc(var(--pile) * -1);
+  height: calc(var(--plate) + 6px + var(--guest) * 0.4 + var(--pile));
+  --pile: calc(max(60px, min(17.4vw, 10.6dvh, 84px)) + 20px);
 }
 
 .party-header {
@@ -85,18 +141,22 @@
   min-height: 0;
   --guest: min(54vw, 29dvh, 270px);
   --on-plate: clamp(40px, 12.4vw, 56px);
+  --plate: calc(var(--on-plate) * 2 + 30px);
   --bell: 76px;
 }
 
 .party-scene[data-both='true'] {
   --guest: min(39vw, 25dvh, 200px);
   --on-plate: clamp(36px, 10.6vw, 50px);
+  /* Three rows, for when all seven treats are on it. */
+  --plate: calc(var(--on-plate) * 2.6 + 14px);
+  --bell: min(19vw, 76px);
 }
 
 .party-princess {
   position: absolute;
   left: 0;
-  bottom: calc(var(--on-plate) * 2 + 34px);
+  bottom: calc(var(--plate) + 4px);
   width: calc(var(--guest) * 0.46);
 }
 
@@ -192,7 +252,7 @@
 .party-wish {
   position: absolute;
   /* Just above the head of the guest, as far as there is room. */
-  top: max(0px, calc(100% - var(--on-plate) * 2 - 90px - var(--guest) * 1.14 - var(--hand) * var(--rows)));
+  top: max(0px, calc(100% - var(--plate) - 60px - var(--guest) * 1.14 - var(--hand) * var(--rows)));
   --rows: 1;
   right: 0;
   z-index: 2;
@@ -262,7 +322,7 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  height: calc(var(--on-plate) * 2 + 30px);
+  height: var(--plate);
 }
 
 .plate-art {
@@ -289,10 +349,6 @@ svg.plate-art {
   margin: 0 auto;
 }
 
-[data-both='true'] .party-plate {
-  height: calc(var(--on-plate) * 2 + 26px);
-}
-
 [data-both='true'] .party-plate-treats {
   max-width: calc(var(--on-plate) * 3 + 4px);
 }
@@ -303,6 +359,11 @@ svg.plate-art {
   width: var(--on-plate);
   height: var(--on-plate);
   padding: 2px;
+}
+
+/* No smaller than a finger can hit, on a small plate. */
+[data-both='true'] .on-plate {
+  padding: 0;
 }
 
 .on-plate:has(:active) {
@@ -329,6 +390,7 @@ svg.plate-art {
 }
 
 .party-bell {
+  position: relative;
   flex: none;
   width: var(--bell);
   height: calc(var(--bell) * 1.15);
@@ -486,12 +548,6 @@ svg.plate-art {
 }
 
 /* The cake */
-.cake-making,
-.shelf {
-  isolation: isolate;
-  overflow: hidden;
-}
-
 .cake-place {
   position: relative;
   display: flex;
@@ -504,48 +560,20 @@ svg.plate-art {
   --square: min(100%, 50dvh);
 }
 
-/* That square once more, behind everything; its parts reach beyond it to the edges of the screen. */
+/* That square once more, behind everything; the table is its lower part. */
 .cake-room {
-  position: absolute;
   bottom: 0;
-  left: 50%;
-  z-index: -1;
   width: var(--square);
   aspect-ratio: 1;
-  transform: translateX(-50%);
-  pointer-events: none;
-  --across: 100vw;
+  --back: 54.8%;
 }
 
-.cake-room > span {
-  position: absolute;
-  left: 50%;
-  width: var(--across);
-  transform: translateX(-50%);
-  background-repeat: no-repeat;
-}
-
-/* The picture down to the foot of the wall. */
-.cake-room > .room-wall {
-  bottom: 45%;
-  width: max(var(--across), 62dvh);
-  aspect-ratio: 756 / 784;
-  background-size: 100% auto;
-}
-
-/* From there to the front edge of the table: deeper than in the picture, with room for the cups. */
 .cake-room > .room-table {
-  top: 54.8%;
-  height: 48.2%;
-  background-position: 0 67.8%;
-  background-size: 100% 691%;
+  bottom: -3%;
 }
 
 .cake-room > .room-cloth {
   top: 102.5%;
-  height: 70dvh;
-  background-position: 0 100%;
-  background-size: 100% 364%;
 }
 
 .cake-scene {
@@ -610,6 +638,11 @@ button.cake-topping {
 }
 
 /* The shadow where something stands on the table */
+.party-guest::before,
+.party-princess::before,
+.party-plate::before,
+.party-scene .party-bell::before,
+.party-pile::before,
 .cake::before,
 .tableware::before,
 .cake-guest:nth-child(odd)::before {
@@ -618,6 +651,20 @@ button.cake-topping {
   z-index: -1;
   border-radius: 50%;
   background: rgba(176, 112, 118, 0.3);
+}
+
+.party-guest::before,
+.party-princess::before {
+  inset: 93% 20% -4%;
+}
+
+.party-plate::before,
+.party-pile::before {
+  inset: 22% 1% -5%;
+}
+
+.party-scene .party-bell::before {
+  inset: 82% 14% 0;
 }
 
 .cake::before {
@@ -703,7 +750,12 @@ button.cake-topping::after {
 }
 
 .cake-making .party-bell {
-  --bell: 64px;
+  width: 64px;
+  height: 64px;
+  padding: 6px;
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: 0 4px 0 var(--shadow);
 }
 
 .cake-tray {
@@ -749,8 +801,6 @@ button.cake-topping::after {
     display: grid;
     grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto;
     justify-items: center;
-    /* The edge of the table, with a piece of the wall above it. */
-    background-position: 50% 66%;
   }
 
   .party-header {
@@ -765,7 +815,7 @@ button.cake-topping::after {
     --square: min(78dvh, 42vw);
   }
 
-  .cake-room {
+  .room {
     --across: 130vw;
   }
 
@@ -777,6 +827,11 @@ button.cake-topping::after {
   .party-scene[data-both='true'] {
     --guest: min(18vw, 36dvh);
     --on-plate: 38px;
+    --plate: calc(var(--on-plate) * 2 + 26px);
+  }
+
+  [data-both='true'] .party-plate-treats {
+    max-width: calc(var(--on-plate) * 4 + 4px);
   }
 
   .party-wish {
@@ -792,6 +847,15 @@ button.cake-topping::after {
     min-width: 140px;
     align-self: center;
     --item: 66px;
+  }
+
+  /* On the table, and not on the wall behind it. */
+  [data-order='twins'] .party-tray-place {
+    align-self: end;
+  }
+
+  [data-order='twins'] .party-room {
+    --pile: 3px;
   }
 
   .party-tray {

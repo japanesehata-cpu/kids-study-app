@@ -2,9 +2,9 @@ import { motion } from 'framer-motion'
 import { useState } from 'react'
 import { BigButton } from '../lib/BigButton'
 import type { Cake } from '../rules/cake'
+import { Room } from './Room'
 import { PlateArt, PrincessArt } from './art'
 import { CakeArt } from './CakeArt'
-import { CakeRoom } from './CakeRoom'
 import { Celebration, CheerHearts } from './Celebration'
 import { CELEBRATED_MS, CHEERS } from './cheers'
 import { IconArt } from './IconArt'
@@ -28,7 +28,7 @@ export function ShelfScreen({ cakes, fresh, onHome, onPlay }: { cakes: Cake[]; f
     <div className="screen party shelf">
       <PartyHeader onHome={onHome} />
       <div className="cake-place">
-        <CakeRoom />
+        <Room className="cake-room" />
         <motion.div key={shown} className="cake-scene" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>
           <div className="cake-guests">
             {cake?.guests.map((guest, i) => (

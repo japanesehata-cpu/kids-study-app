@@ -15,7 +15,7 @@ import { GuestArt } from './GuestArt'
 import { GuideHand, type Gesture } from './GuideHand'
 import { IconArt } from './IconArt'
 import { PartyHeader } from './PartyHeader'
-import { roomStyle } from './pictures'
+import { Room } from './Room'
 import { playBell, playBoing, playEat, playGiggle, playNewcomer, playNotYet, playPlace, playTakeOff, playTransformation, playWonder } from './sounds'
 import { S, TREAT_NAMES } from './strings'
 import { Transformation } from './Transformation'
@@ -202,7 +202,7 @@ export function PartyScreen({ save, served, onAdd, onRemove, onGive, onTake, onR
   const both = guests.length === 2
 
   return (
-    <div className="screen party" style={roomStyle} data-order={kind} data-served={served !== null}>
+    <div className="screen party" data-order={kind} data-served={served !== null}>
       <PartyHeader onHome={onHome}>
         <span className="party-seats">
           {Array.from({ length: PARTY_SIZE }, (_, i) => (
@@ -214,6 +214,7 @@ export function PartyScreen({ save, served, onAdd, onRemove, onGive, onTake, onR
       </PartyHeader>
 
       <div className="party-scene" data-both={both}>
+        <Room className="party-room" />
         {!both && <Princess joy={served !== null} />}
         <AnimatePresence mode="popLayout">
           <motion.div

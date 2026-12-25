@@ -86,6 +86,13 @@ flowchart TB
   - カテゴリを足すときは、domain に問題の生成を、`categoryMeta` に表示情報を足す。画面の部品は使い回す。
   - 保存データの新しい項目は任意の項目として足し、古い保存データでも読めるようにする。
 
+### 同じサイトに置く「おとぎパズル」（`games/`）との同居
+`games/` は独立した別のアプリで、`dist/games/` にビルドし、`/kids-study-app/games/` で公開する。仕様は [games/docs/](../games/docs/architecture.md) が正。この URL は本アプリの Service Worker が受け持つ範囲の内側にあるため、`vite.config.ts` の workbox 設定で次の2つを守る。
+- `navigateFallbackDenylist` に `/kids-study-app/games/` を入れる。入れないと、`games/` を開いても本アプリが表示される。
+- `cleanupOutdatedCaches` を `false` にする。`true` のままだと、本アプリを更新するたびに `games/` のオフライン用ファイルが消える。副作用として、Workbox がキャッシュの名前の付け方を変えたときに古いキャッシュが残るため、Workbox の版を大きく上げるときに確認する。
+
+`src/` と `games/` は互いに参照しない。公開は連動し、どちらかのリント・テスト・ビルドが失敗すると両方とも公開されない。GitHub Pages の容量の上限（合計1GB）も分け合う。
+
 ## 6. 外部サービス・依存関係
 | 名前 | 使う場面 | 実行時に必要か | 備考 |
 |---|---|---|---|

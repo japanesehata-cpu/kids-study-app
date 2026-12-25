@@ -32,6 +32,11 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['pwa-icon.png', 'fonts/*.woff2'],
       workbox: {
+        // おとぎパズル (games/) is a separate app inside this one's URL scope. Without these
+        // two lines this worker would answer its page with まなびフレンズ and delete its offline
+        // files on every update (docs/architecture.md 5).
+        navigateFallbackDenylist: [new RegExp(`^${BASE}games/`)],
+        cleanupOutdatedCaches: false,
         // Pictures and recorded speech (~850MB in all) are far too big to download up front,
         // so each file is kept on the phone the first time it is used — enough for "once
         // played, works offline" (docs/functional-design.md F-15). The app's own JS/CSS/HTML

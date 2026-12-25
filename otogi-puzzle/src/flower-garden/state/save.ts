@@ -1,12 +1,12 @@
 import { CELL_COUNT, FIELDS, FIELD_ORDER, CATERPILLAR_BITES } from '../rules/fields'
-import { PLANTED_MAX, type Garden } from '../rules/garden'
+import { PLANTED_MAX, visitorCount, type Garden } from '../rules/garden'
 import type { Board, Cells, FieldId, Piece } from '../rules/types'
 import { readJson, writeJson } from '../../shared/storage'
 
 export const SAVE_KEY = 'puzzle-games:flower-garden:v1'
 
-export type GuideId = 'basic' | 'caterpillar'
-const GUIDES: GuideId[] = ['basic', 'caterpillar']
+export type GuideId = 'basic' | 'caterpillar' | 'butterfly'
+const GUIDES: GuideId[] = ['basic', 'caterpillar', 'butterfly']
 
 export interface Save {
   version: 1
@@ -14,6 +14,8 @@ export interface Save {
   lastTarget: number | null
   clearedFields: FieldId[]
   seenGuides: GuideId[]
+  /** How many garden visitors the child has already been told about. */
+  greetedVisitors: number
   boards: Partial<Record<FieldId, Board>>
   garden: Garden
 }
@@ -25,6 +27,7 @@ export function emptySave(): Save {
     lastTarget: null,
     clearedFields: [],
     seenGuides: [],
+    greetedVisitors: 0,
     boards: {},
     garden: { total: 0, recent: [] },
   }
@@ -91,5 +94,8 @@ export function loadSave(): Save {
     const total = isCount(raw.garden.total) ? raw.garden.total : 0
     save.garden = { total: Math.max(total, recent.length), recent }
   }
+  // Saves from before this was recorded: everyone already there counts as told.
+  const here = visitorCount(save.garden.total)
+  save.greetedVisitors = isCount(raw.greetedVisitors) ? Math.min(raw.greetedVisitors, here) : here
   return save
 }

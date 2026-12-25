@@ -14,13 +14,15 @@ interface Props {
   drag: MotionValue<number>
   glowing: boolean
   picked: boolean
+  /** Its turn among the pieces that hop in when the board opens; -1 if it came later. */
+  opensAs: number
   /** The direction of the turn that brought this piece in. */
   enterFrom: Direction | null
 }
 
 /** One piece on the board. Its place on screen is driven by hand so that when the finger
  * lets go, the slide carries on from wherever the finger had brought it. */
-export function PieceView({ piece, cell, unit, dragging, drag, glowing, picked, enterFrom }: Props) {
+export function PieceView({ piece, cell, unit, dragging, drag, glowing, picked, opensAs, enterFrom }: Props) {
   const homeX = column(cell) * unit
   const homeY = row(cell) * unit
   const enter = enterFrom ? STEP[enterFrom] : { x: 0, y: 0 }
@@ -48,7 +50,14 @@ export function PieceView({ piece, cell, unit, dragging, drag, glowing, picked, 
   })
 
   return (
-    <motion.div className="piece" data-cell={cell} style={{ x, y, width: unit, height: unit }}>
+    <motion.div
+      className="piece"
+      data-cell={cell}
+      style={{ x, y, width: unit, height: unit }}
+      initial={opensAs < 0 ? false : { scale: 0 }}
+      animate={{ scale: 1 }}
+      transition={{ delay: opensAs * 0.045, type: 'spring', duration: 0.3, bounce: 0.5 }}
+    >
       <motion.div
         // Remounting on a new value is what plays the "became something new" bounce.
         key={`${piece.kind}${piece.value}`}

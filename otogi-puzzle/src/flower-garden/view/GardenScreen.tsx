@@ -1,4 +1,5 @@
 import { motion, useAnimationControls } from 'framer-motion'
+import type { CSSProperties } from 'react'
 import { BigButton } from '../../shared/BigButton'
 import { visitorCount, type Garden } from '../rules/garden'
 import { FlowerArt } from './FlowerArt'
@@ -16,18 +17,19 @@ function spot(i: number) {
   const wobble = Math.sin(i * 12.9) * 2.2
   return {
     left: `${3 + inRow * 11.3 + (rowIndex % 2) * 4 + wobble}%`,
-    top: `${27 + rowIndex * 12.5 + Math.cos(i * 7.3) * 1.5}%`,
+    top: `${25 + rowIndex * 11.5 + Math.cos(i * 7.3) * 1.5}%`,
     zIndex: rowIndex * 2,
   }
 }
 
+/** Measured from the edge each one is near, so that nobody is cut off on a short phone. */
 const VISITOR_SPOTS = [
-  { left: '10%', top: '84%' },
-  { left: '66%', top: '12%' },
-  { left: '40%', top: '86%' },
-  { left: '24%', top: '14%' },
-  { left: '70%', top: '83%' },
-  { left: '43%', top: '9%' },
+  { left: '10%', bottom: '4%' },
+  { left: '66%', top: '6%' },
+  { left: '40%', bottom: '2%' },
+  { left: '22%', top: '7%' },
+  { left: '70%', bottom: '5%' },
+  { left: '44%', top: '3%' },
 ]
 
 export function GardenScreen({ garden, onHome, onPlay }: { garden: Garden; onHome: () => void; onPlay: () => void }) {
@@ -59,7 +61,7 @@ export function GardenScreen({ garden, onHome, onPlay }: { garden: Garden; onHom
   )
 }
 
-function Visitor({ index, name, style }: { index: number; name: string; style: { left: string; top: string } }) {
+function Visitor({ index, name, style }: { index: number; name: string; style: CSSProperties }) {
   const hop = useAnimationControls()
   return (
     <motion.button

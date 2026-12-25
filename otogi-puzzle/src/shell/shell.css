@@ -6,7 +6,7 @@
   margin: 0;
   font-size: min(11vw, 48px);
   color: var(--pink-deep);
-  text-shadow: 0 3px 0 #fff, 0 6px 12px var(--shadow);
+  text-shadow: 0 3px 0 var(--white), 0 6px 12px var(--shadow);
 }
 
 .home-games {
@@ -76,7 +76,7 @@
   padding: 10px 34px;
   border-radius: 30px;
   background: var(--pink-deep);
-  color: #fff;
+  color: var(--white);
   font-size: 26px;
 }
 

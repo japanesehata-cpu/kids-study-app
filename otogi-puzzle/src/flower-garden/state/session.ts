@@ -6,7 +6,7 @@ import type { GuideId, Save } from './save'
 
 export interface Finished {
   field: FieldId
-  /** Index of a visitor who came for the first time during this field, if any. */
+  /** Index of a visitor the child has not been told about yet, if any. */
   visitor: number | null
 }
 
@@ -15,7 +15,6 @@ export interface Session {
   /** The board on screen. After the last flower it stays visible while `finished` is set,
    * although the save has already moved on to the next field. */
   board: Board
-  visitorsAtStart: number
   finished: Finished | null
 }
 
@@ -31,7 +30,6 @@ export function openField(save: Save, field: FieldId, rng: Rng): Session {
   return {
     save: { ...save, lastField: field, lastTarget, boards: { ...save.boards, [field]: board } },
     board,
-    visitorsAtStart: visitorCount(save.garden.total),
     finished: null,
   }
 }
@@ -53,7 +51,8 @@ export function swipe(session: Session, dir: Direction, rng: Rng): { session: Se
   save.lastField = fieldAfter(field)
   if (!save.clearedFields.includes(field)) save.clearedFields = [...save.clearedFields, field]
   const visitors = visitorCount(save.garden.total)
-  const visitor = visitors > session.visitorsAtStart ? visitors - 1 : null
+  const visitor = visitors > save.greetedVisitors ? visitors - 1 : null
+  save.greetedVisitors = visitors
   return { turn, session: { ...session, save, board, finished: { field, visitor } } }
 }
 

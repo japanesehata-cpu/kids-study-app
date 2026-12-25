@@ -17,6 +17,7 @@ export const S = {
   guideDone: 'さいた！ じょうず！',
   start: 'はじめる',
   caterpillarGuide: 'あおむしは はなびらを たべるよ',
+  butterflyGuide: 'ちょうちょと おさんぽに いくよ',
   ok: 'わかった',
   rescue: 'だれと おさんぽ する？',
   rescueCount: (left: number) => `あと ${left}つ えらんでね`,

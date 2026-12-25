@@ -12,6 +12,15 @@
   --board: #cdeaf8;
   --cell: #eaf7fd;
   --shadow: rgba(150, 100, 140, 0.22);
+  --white: #ffffff;
+  --yellow: #ffc94d;
+  --yellow-pale: #ffe08a;
+  --purple: #b394f0;
+  --purple-deep: #8a63d8;
+  --purple-pale: #eee6ff;
+  --green-pale: #e8f7d8;
+  /* Laid over a screen to bring a panel forward. */
+  --veil: rgba(255, 236, 246, 0.82);
   --font: ui-rounded, 'Hiragino Maru Gothic ProN', 'Hiragino Sans', sans-serif;
 }
 
@@ -87,7 +96,7 @@ body {
 
 .big-button.main {
   background: var(--pink-deep);
-  color: #fff;
+  color: var(--white);
   font-size: 24px;
   padding: 0 30px;
   min-height: 68px;

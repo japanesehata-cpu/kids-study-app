@@ -6,6 +6,7 @@ import { cellsOf } from '../../rules/__tests__/helpers'
 import { SAVE_KEY } from '../../state/save'
 import FlowerGarden from '../FlowerGarden'
 import { PlayArea } from '../PlayArea'
+import { S } from '../strings'
 
 let stored: Map<string, string>
 beforeEach(() => {
@@ -50,13 +51,13 @@ it('ignores a second finger', () => {
   expect(onSwipe).not.toHaveBeenCalled()
 })
 
-function storeStuckBoard() {
+function storeStuckBoard(seenGuides = ['basic', 'butterfly']) {
   stored.set(
     SAVE_KEY,
     JSON.stringify({
       version: 1,
       lastField: 'ten',
-      seenGuides: ['basic'],
+      seenGuides,
       boards: { ten: { target: 10, bloomed: 3, cells: Array(16).fill({ kind: 'fairy', value: 6 }), next: { kind: 'fairy', value: 2 } } },
     }),
   )
@@ -73,7 +74,25 @@ it('frees a stuck board once two pieces are chosen, and a choice can be taken ba
   expect(pickers()).toHaveLength(16)
   fireEvent.click(pickers()[6])
   expect(pickers()).toHaveLength(0)
+  expect(document.querySelectorAll('.effects .carrier')).toHaveLength(2)
   const saved = JSON.parse(stored.get(SAVE_KEY)!)
   expect(saved.boards.ten.cells.filter(Boolean)).toHaveLength(14)
   expect(saved.boards.ten.bloomed).toBe(3)
+})
+
+it('introduces the butterflies once, the first time they come', () => {
+  storeStuckBoard(['basic'])
+  render(<FlowerGarden onHome={() => {}} />)
+  fireEvent.click(screen.getByRole('button', { name: S.ok }))
+  expect(screen.queryByText(S.butterflyGuide)).toBeNull()
+  expect(JSON.parse(stored.get(SAVE_KEY)!).seenGuides).toContain('butterfly')
+})
+
+it('keeps the finished screen out of reach until it can be seen', () => {
+  const cells = [4, 6, ...Array(14).fill(0)].map((value) => (value ? { kind: 'fairy', value } : null))
+  const board = { target: 10, bloomed: 7, cells, next: { kind: 'fairy', value: 2 } }
+  stored.set(SAVE_KEY, JSON.stringify({ version: 1, lastField: 'ten', seenGuides: ['basic'], boards: { ten: board } }))
+  render(<FlowerGarden onHome={() => {}} />)
+  finger([200, 200], [150, 200], [110, 200])
+  expect(screen.getByText(S.complete).closest<HTMLElement>('.overlay')!.style.pointerEvents).toBe('none')
 })

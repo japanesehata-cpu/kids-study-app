@@ -43,6 +43,12 @@ describe('save', () => {
   })
 })
 
+it('takes every visitor of an older save as already announced', () => {
+  const { greetedVisitors: _, ...old } = { ...emptySave(), garden: { total: 31, recent: [7] } }
+  localStorage.setItem(SAVE_KEY, JSON.stringify(old))
+  expect(loadSave()).toMatchObject({ greetedVisitors: 3, garden: { total: 31 } })
+})
+
 describe('session', () => {
   it('keeps each field where it was left', () => {
     const a = openField(emptySave(), 'ten', seeded(1))
@@ -64,6 +70,18 @@ describe('session', () => {
     const save = { ...emptySave(), garden: { total: 4, recent: [7, 7, 7, 7] } }
     const start = withBoard(openField(save, 'ten', seeded(1)), [3, 7, ...Array(14).fill(0)], 7)
     expect(swipe(start, 'left', seeded(1))!.session.finished?.visitor).toBe(0)
+  })
+
+  it('still announces a visitor when the app was closed after they came', () => {
+    const save = { ...emptySave(), garden: { total: 4, recent: [7, 7, 7, 7] } }
+    const start = withBoard(openField(save, 'ten', seeded(1)), [3, 7, ...Array(14).fill(0)], 6)
+    writeSave(swipe(start, 'left', seeded(1))!.session.save)
+    const reopened = withBoard(openField(loadSave(), 'ten', seeded(2)), [3, 7, ...Array(14).fill(0)], 7)
+    const { session } = swipe(reopened, 'left', seeded(1))!
+    expect(session.finished?.visitor).toBe(0)
+
+    const next = withBoard(openField(session.save, 'ten', seeded(3)), [3, 7, ...Array(14).fill(0)], 7)
+    expect(swipe(next, 'left', seeded(1))!.session.finished?.visitor).toBeNull()
   })
 
   it('only rescues when stuck', () => {

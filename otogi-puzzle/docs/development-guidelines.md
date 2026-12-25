@@ -14,7 +14,7 @@ npm run dev:otogi-puzzle    # http://localhost:5174/kids-study-app/otogi-puzzle/
 - 型：TypeScript の strict と、未使用の変数・引数の禁止を守る。`any` は使わない。型だけの import は `import type` にする。
 - 命名規則：変数・関数はキャメルケース、型・部品はパスカルケース、変えない設定値は大文字のスネークケース。用語は [glossary.md](./glossary.md) の名前を使う。ファイル名は [repository-structure.md](./repository-structure.md#4-命名規則) に従う。
 - コメント：コードを読めば分かることは書かず、「なぜそうしたか」を書く。
-- 表示文字列：日本語だけにし、ゲームごとに1つのファイルへまとめる。
+- 表示文字列：日本語だけにし、ゲームの文字列は1つのファイルへまとめる。
 - エラーハンドリング：保存・音・画像の失敗で遊びを止めない。ブラウザの機能は `shared/` で包み、使えない場合に備える。
 
 ### ルールの規則
@@ -59,7 +59,7 @@ npm run dev:otogi-puzzle    # http://localhost:5174/kids-study-app/otogi-puzzle/
 - 完成と「動かせる手がない」が同時に起きたとき、完成になること
 
 - 配置場所と命名：対象と同じ階層の `__tests__/` に `<対象>.test.ts(x)`。
-- 実行コマンド：`npm test`（まなびフレンズのテストも一緒に動く）。
+- 実行コマンド：`npm test`（ほかのアプリのテストも一緒に動く）。
 - カバレッジ：数値の目標は置かない。ルールを足したり変えたりしたら、必ずテストを足す。
 
 ### 画面での確認

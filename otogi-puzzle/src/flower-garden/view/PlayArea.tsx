@@ -3,10 +3,10 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useSwipe } from '../../shared/useSwipe'
 import { CELL_COUNT, SIZE } from '../rules/fields'
 import { planMove } from '../rules/move'
-import type { Cells, Direction, MovePlan } from '../rules/types'
+import type { Cells, Direction, MovePlan, Piece } from '../rules/types'
 import { STEP } from './geometry'
 import { PieceView } from './PieceView'
-import { TurnEffects } from './TurnEffects'
+import { RescueEffects, TurnEffects } from './TurnEffects'
 
 export interface ShownTurn {
   key: number
@@ -15,10 +15,16 @@ export interface ShownTurn {
   enteredId: number | null
 }
 
+/** The pieces the butterflies have just taken off the board. */
+export interface ShownRescue {
+  leaving: { cell: number; piece: Piece }[]
+}
+
 interface Props {
   cells: Cells
   target: number
   turn: ShownTurn | null
+  rescued?: ShownRescue | null
   swipeEnabled: boolean
   /** Returns false when the swipe did nothing, and the board shakes its head. */
   onSwipe: (dir: Direction) => boolean
@@ -33,12 +39,14 @@ interface Props {
 }
 
 /** The whole play screen: the board in the middle, and the full screen as the swipe area. */
-export function PlayArea({ cells, target, turn, swipeEnabled, onSwipe, onPick, picked = [], hint, above, below, children }: Props) {
+export function PlayArea({ cells, target, turn, rescued, swipeEnabled, onSwipe, onPick, picked = [], hint, above, below, children }: Props) {
   const boardRef = useRef<HTMLDivElement>(null)
   const [unit, setUnit] = useState(80)
   const drag = useMotionValue(0)
   const shake = useAnimationControls()
   const [preview, setPreview] = useState<MovePlan | null>(null)
+  // The pieces there when the board opens hop in one after another.
+  const [opening] = useState(() => cells.flatMap((piece) => (piece ? [piece.id] : [])))
   // Counts drags, so that settling back after a cancelled one never cuts into the next.
   const dragCount = useRef(0)
 
@@ -108,11 +116,13 @@ export function PlayArea({ cells, target, turn, swipeEnabled, onSwipe, onPick, p
                   drag={drag}
                   glowing={meeting.has(piece.id)}
                   picked={picked.includes(cell)}
+                  opensAs={opening.indexOf(piece.id)}
                   enterFrom={turn?.enteredId === piece.id ? turn.plan.dir : null}
                 />
               ),
           )}
           {turn && <TurnEffects key={turn.key} turnKey={turn.key} plan={turn.plan} target={target} unit={unit} />}
+          {rescued && <RescueEffects leaving={rescued.leaving} unit={unit} />}
           {onPick && (
             <div className="pickers">
               {cells.map((piece, cell) =>

@@ -1,34 +1,38 @@
-import { motion } from 'framer-motion'
-import { useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { useState, type ReactNode } from 'react'
 import { BigButton } from '../../shared/BigButton'
 import { statusOf } from '../rules/board'
 import { RESCUE_PICKS, flowerGoal } from '../rules/fields'
 import type { Direction } from '../rules/types'
+import type { GuideId } from '../state/save'
 import type { Session } from '../state/session'
 import { FlowerArt } from './FlowerArt'
 import { GuideScreen } from './GuideScreen'
 import { ButterflyArt, GuideFairyArt, PieceArt } from './PieceArt'
-import { PlayArea, type ShownTurn } from './PlayArea'
+import { PlayArea, type ShownRescue, type ShownTurn } from './PlayArea'
 import { PlayHeader } from './PlayHeader'
 import { S } from './strings'
 import { playFlutter, playPick } from './sounds'
+import { CarriedOff } from './TurnEffects'
 import { VisitorArt } from './VisitorArt'
 
 interface Props {
   session: Session
   turn: ShownTurn | null
+  rescued: ShownRescue | null
   onSwipe: (dir: Direction) => boolean
   onRescue: (chosen: number[]) => void
-  onGuideSeen: (guide: 'basic' | 'caterpillar') => void
+  onGuideSeen: (guide: GuideId) => void
   onNext: () => void
   onHome: () => void
   onFields: () => void
   onGarden: () => void
 }
 
-export function PlayScreen({ session, turn, onSwipe, onRescue, onGuideSeen, onNext, onHome, onFields, onGarden }: Props) {
+export function PlayScreen({ session, turn, rescued, onSwipe, onRescue, onGuideSeen, onNext, onHome, onFields, onGarden }: Props) {
   const { board, save, finished } = session
   const [picked, setPicked] = useState<number[]>([])
+  const reducedMotion = useReducedMotion()
   const goal = flowerGoal(board.field)
   const status = statusOf(board)
 
@@ -45,6 +49,8 @@ export function PlayScreen({ session, turn, onSwipe, onRescue, onGuideSeen, onNe
     status === 'playing' &&
     !save.seenGuides.includes('caterpillar') &&
     [...board.cells, board.next].some((p) => p?.kind === 'caterpillar')
+
+  const meetsButterfly = status === 'rescue' && !save.seenGuides.includes('butterfly')
 
   const pick = (cell: number) => {
     playPick()
@@ -63,6 +69,7 @@ export function PlayScreen({ session, turn, onSwipe, onRescue, onGuideSeen, onNe
       cells={board.cells}
       target={board.target}
       turn={turn}
+      rescued={rescued}
       swipeEnabled={status === 'playing' && !finished && !meetsCaterpillar}
       onSwipe={onSwipe}
       onPick={status === 'rescue' ? pick : undefined}
@@ -89,27 +96,37 @@ export function PlayScreen({ session, turn, onSwipe, onRescue, onGuideSeen, onNe
       }
     >
       {meetsCaterpillar && (
-        <div className="overlay">
-          <motion.div className="panel" initial={{ scale: 0.7 }} animate={{ scale: 1 }}>
-            <p>{S.caterpillarGuide}</p>
-            <div className="sum">
-              <PieceArt piece={{ kind: 'fairy', value: 8 }} />
-              <PieceArt piece={{ kind: 'caterpillar', value: 3 }} />
-              <b>→</b>
-              <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.7, type: 'spring' }}>
-                <PieceArt piece={{ kind: 'fairy', value: 5 }} />
-              </motion.span>
-            </div>
-            <BigButton className="main" onClick={() => onGuideSeen('caterpillar')}>
-              {S.ok}
-            </BigButton>
-          </motion.div>
-        </div>
+        <Meeting text={S.caterpillarGuide} onOk={() => onGuideSeen('caterpillar')}>
+          <div className="sum">
+            <PieceArt piece={{ kind: 'fairy', value: 8 }} />
+            <PieceArt piece={{ kind: 'caterpillar', value: 3 }} />
+            <b>→</b>
+            <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.7, type: 'spring' }}>
+              <PieceArt piece={{ kind: 'fairy', value: 5 }} />
+            </motion.span>
+          </div>
+        </Meeting>
+      )}
+      {meetsButterfly && (
+        <Meeting text={S.butterflyGuide} onOk={() => onGuideSeen('butterfly')}>
+          <div className="walk">
+            <span className="cell" />
+            <span className="cell" />
+            <CarriedOff piece={{ kind: 'fairy', value: 4 }} x={0} y={0} unit={WALK_UNIT} side={-1} delay={0.8} />
+            <CarriedOff piece={{ kind: 'fairy', value: 8 }} x={WALK_UNIT} y={0} unit={WALK_UNIT} side={1} delay={0.8} />
+          </div>
+        </Meeting>
       )}
       {finished && (
-        // Waits for the last flower to open before covering the board.
-        <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.1, duration: 0.3 }}>
-          <PetalRain />
+        // Waits for the last flower to open before covering the board. Until it can be seen it
+        // must not be touched either: a child still swiping would skip the whole celebration.
+        <motion.div
+          className="overlay"
+          initial={{ opacity: 0, pointerEvents: 'none' }}
+          animate={{ opacity: 1, transitionEnd: { pointerEvents: 'auto' } }}
+          transition={{ delay: 1.1, duration: 0.3 }}
+        >
+          {!reducedMotion && <PetalRain />}
           <div className="panel">
             <motion.div className="dancer" animate={{ rotate: [-6, 6, -6], y: [0, -8, 0] }} transition={{ duration: 1.1, repeat: Infinity }}>
               <GuideFairyArt />
@@ -138,6 +155,24 @@ export function PlayScreen({ session, turn, onSwipe, onRescue, onGuideSeen, onNe
         </motion.div>
       )}
     </PlayArea>
+  )
+}
+
+/** Pixels per cell in the butterflies' introduction; the same as `.walk` in the stylesheet. */
+const WALK_UNIT = 84
+
+/** Introduces someone the child sees for the first time. */
+function Meeting({ text, onOk, children }: { text: string; onOk: () => void; children: ReactNode }) {
+  return (
+    <div className="overlay">
+      <motion.div className="panel" initial={{ scale: 0.7 }} animate={{ scale: 1 }}>
+        <p>{text}</p>
+        {children}
+        <BigButton className="main" onClick={onOk}>
+          {S.ok}
+        </BigButton>
+      </motion.div>
+    </div>
   )
 }
 

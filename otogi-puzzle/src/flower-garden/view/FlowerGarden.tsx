@@ -6,7 +6,7 @@ import { loadSave, writeSave } from '../state/save'
 import { markGuideSeen, openField, rescuePieces, swipe, type Session } from '../state/session'
 import { FieldsScreen } from './FieldsScreen'
 import { GardenScreen } from './GardenScreen'
-import type { ShownTurn } from './PlayArea'
+import type { ShownRescue, ShownTurn } from './PlayArea'
 import { PlayScreen } from './PlayScreen'
 import { playComplete, playStart, playTurnSounds, playVisitor } from './sounds'
 import './flower-garden.css'
@@ -20,12 +20,18 @@ export default function FlowerGarden({ start, onHome }: GameProps) {
     return openField(save, save.lastField, random)
   })
   const [turn, setTurn] = useState<ShownTurn | null>(null)
+  const [rescued, setRescued] = useState<ShownRescue | null>(null)
+  // Counts the boards opened: each one is a new screen, even when the field stays the same.
+  const [round, setRound] = useState(0)
   // Two swipes can arrive before React has drawn the first, so turns build on this and not
   // on the state of the last render.
   const latest = useRef(session)
   const turnKey = useRef(0)
 
   useEffect(() => writeSave(session.save), [session.save])
+  useEffect(() => {
+    if (start !== 'garden') playStart()
+  }, [start])
 
   const update = (next: Session) => {
     latest.current = next
@@ -34,6 +40,8 @@ export default function FlowerGarden({ start, onHome }: GameProps) {
 
   const open = (field: FieldId) => {
     setTurn(null)
+    setRescued(null)
+    setRound((n) => n + 1)
     update(openField(latest.current.save, field, random))
     setView('play')
     playStart()
@@ -44,6 +52,7 @@ export default function FlowerGarden({ start, onHome }: GameProps) {
     const result = swipe(latest.current, dir, random)
     if (!result) return false
     update(result.session)
+    setRescued(null)
     setTurn({ key: ++turnKey.current, plan: result.turn.plan, enteredId })
     playTurnSounds(result.turn.plan, result.session.board.target, result.session.board.bloomed)
     if (result.session.finished) playComplete()
@@ -57,14 +66,17 @@ export default function FlowerGarden({ start, onHome }: GameProps) {
   if (view === 'garden') return <GardenScreen garden={session.save.garden} onHome={onHome} onPlay={continueField} />
   return (
     <PlayScreen
-      key={session.board.field}
+      key={round}
       session={session}
       turn={turn}
+      rescued={rescued}
       onSwipe={onSwipe}
       onRescue={(chosen) => {
+        const { cells } = latest.current.board
         const next = rescuePieces(latest.current, chosen)
         if (!next) return
         setTurn(null)
+        setRescued({ leaving: chosen.map((cell) => ({ cell, piece: cells[cell]! })) })
         update(next)
       }}
       onGuideSeen={(guide) => update(markGuideSeen(latest.current, guide))}

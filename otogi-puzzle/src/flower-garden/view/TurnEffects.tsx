@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import type { Merge, MovePlan } from '../rules/types'
+import type { Merge, MovePlan, Piece } from '../rules/types'
 import { FlowerArt } from './FlowerArt'
 import { ButterflyArt, PieceArt } from './PieceArt'
 import { column, row } from './geometry'
@@ -37,6 +37,37 @@ export function TurnEffects({ turnKey, plan, target, unit }: Props) {
         />
       )}
     </div>
+  )
+}
+
+/** The two chosen pieces going for their walk, each held by a butterfly. */
+export function RescueEffects({ leaving, unit }: { leaving: { cell: number; piece: Piece }[]; unit: number }) {
+  return (
+    <div className="effects" aria-hidden="true">
+      {leaving.map(({ cell, piece }, i) => (
+        <CarriedOff key={cell} piece={piece} x={column(cell) * unit} y={row(cell) * unit} unit={unit} side={i % 2 ? 1 : -1} />
+      ))}
+    </div>
+  )
+}
+
+/** A butterfly lands on a piece and flies away with it. */
+export function CarriedOff({ piece, x, y, unit, side, delay = 0 }: Spot & { piece: Pick<Piece, 'kind' | 'value'>; side: 1 | -1; delay?: number }) {
+  return (
+    <motion.div
+      className="effect"
+      style={{ width: unit, height: unit }}
+      initial={{ x, y, opacity: 1 }}
+      animate={{ x: [x, x, x + side * unit * 0.5], y: [y, y - unit * 0.12, y - unit * 1.7], rotate: [0, side * -6, side * 10], opacity: [1, 1, 0] }}
+      transition={{ duration: 1.3, times: [0, 0.35, 1], delay, ease: 'easeIn' }}
+    >
+      <motion.div className="carried" animate={{ scale: [1, 0.8] }} transition={{ duration: 0.4, delay }}>
+        <PieceArt piece={piece} />
+      </motion.div>
+      <motion.div className="carrier" initial={{ y: -unit * 0.7, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.35, delay }}>
+        <ButterflyArt />
+      </motion.div>
+    </motion.div>
   )
 }
 

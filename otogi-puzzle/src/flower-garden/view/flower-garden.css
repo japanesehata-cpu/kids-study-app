@@ -78,9 +78,20 @@
 }
 
 .bud.last {
-  background: #ffe08a;
-  border-color: #ffc94d;
+  position: relative;
+  background: var(--yellow-pale);
+  border-color: var(--yellow);
   animation: last-bud 0.9s ease-in-out infinite alternate;
+}
+
+/* The glow itself never changes, only how much of it shows: cheap enough for any phone. */
+.bud.last::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  box-shadow: 0 0 12px 5px var(--yellow);
+  animation: last-bud-glow 0.9s ease-in-out infinite alternate;
 }
 
 @keyframes last-bud {
@@ -89,7 +100,15 @@
   }
   to {
     transform: rotate(9deg) scale(1.35);
-    box-shadow: 0 0 12px 5px rgba(255, 208, 90, 0.75);
+  }
+}
+
+@keyframes last-bud-glow {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.8;
   }
 }
 
@@ -140,7 +159,7 @@
 }
 
 .piece-body.glowing {
-  box-shadow: 0 0 0 4px #fff, 0 0 18px 6px #ffd166;
+  box-shadow: 0 0 0 4px var(--white), 0 0 18px 6px var(--yellow);
 }
 
 .piece-body.picked {
@@ -156,7 +175,7 @@
 .heart {
   width: 16px;
   height: 16px;
-  color: #ff8fb8;
+  color: var(--pink);
 }
 
 .petal {
@@ -172,25 +191,25 @@
 }
 
 .c1 {
-  color: #7cc8f5;
+  color: var(--blue);
 }
 
 .c2 {
-  color: #ffc94d;
+  color: var(--yellow);
 }
 
 .c3 {
-  color: #b394f0;
+  color: var(--purple);
 }
 
 .ring {
   border-radius: 50%;
-  border: 6px solid #ffe08a;
+  border: 6px solid var(--yellow-pale);
 }
 
 .ring.rainbow {
   border: 0;
-  background: conic-gradient(#ff8fb8, #ffc94d, #9be08f, #7cc8f5, #b394f0, #ff8fb8);
+  background: conic-gradient(var(--pink), var(--yellow), #9be08f, var(--blue), var(--purple), var(--pink));
   mask: radial-gradient(closest-side, transparent 78%, #000 80%);
 }
 
@@ -201,13 +220,13 @@
   text-align: center;
   white-space: nowrap;
   color: var(--pink-deep);
-  -webkit-text-stroke: 7px #fff;
+  -webkit-text-stroke: 7px var(--white);
   paint-order: stroke fill;
 }
 
 .praise.big {
   font-size: min(11vw, 48px);
-  color: #8a63d8;
+  color: var(--purple-deep);
 }
 
 .rain {
@@ -233,6 +252,16 @@
   border: 0;
   background: none;
   padding: 0;
+}
+
+.carried,
+.carrier {
+  position: absolute;
+  inset: 3px;
+}
+
+.carrier {
+  inset: -22% 14% 50%;
 }
 
 .hint-finger {
@@ -284,7 +313,7 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(255, 236, 246, 0.82);
+  background: var(--veil);
 }
 
 .panel {
@@ -330,6 +359,15 @@
 .sum svg {
   display: block;
   width: 72px;
+}
+
+.walk {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, 84px);
+  height: 84px;
+  /* Room for the butterflies to come down without covering the words. */
+  margin-top: 48px;
 }
 
 .bouquet {
@@ -399,11 +437,11 @@
 }
 
 .field-card.caterpillar {
-  background: #e8f7d8;
+  background: var(--green-pale);
 }
 
 .field-card.various {
-  background: #eee6ff;
+  background: var(--purple-pale);
 }
 
 .field-art {
@@ -454,7 +492,7 @@
 .visitor {
   position: absolute;
   z-index: 20;
-  width: 84px;
+  width: clamp(62px, 13dvh, 84px);
   padding: 0;
   border: 0;
   background: none;

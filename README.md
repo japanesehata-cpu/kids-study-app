@@ -20,6 +20,9 @@
 ## おとぎパズル（games/）
 同じリポジトリの `games/` に、別のアプリ「おとぎパズル」（パズルゲーム集）があります。仕様は [games/docs/](games/docs/product-requirements.md) が正です。`npm run dev:games` で http://localhost:5174/kids-study-app/games/ に起動します。
 
+## まほうの スープやさん（soup/）
+同じリポジトリの `soup/` に、別のアプリ「まほうの スープやさん」（小さな子ども向けのゲーム）があります。仕様は [soup/docs/](soup/docs/product-requirements.md) が正です。`npm run dev:soup` で http://localhost:5176/kids-study-app/soup/ に起動します。
+
 ## 開発
 ```bash
 npm install

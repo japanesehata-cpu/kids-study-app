@@ -7,6 +7,7 @@
 .
 ├── docs/                    # 永続的ドキュメント（本書を含む6種）
 ├── games/                   # 別のアプリ「おとぎパズル」（パズルゲーム集）。中は games/docs/ に従う（本書の対象外）
+├── soup/                    # 別のアプリ「まほうの スープやさん」。中は soup/docs/ に従う（本書の対象外）
 ├── .github/workflows/       # GitHub Actions（main への push で GitHub Pages へ公開）
 ├── index.html               # アプリの HTML の入口
 ├── public/                  # ビルドでそのまま配信する静的素材
@@ -101,7 +102,7 @@
 ## 5. 主要な設定ファイル
 | ファイル | 役割 |
 |---|---|
-| `package.json` | 依存パッケージと npm スクリプト（`dev`、`build`、`test`、`lint`、素材生成）。`games/` と共用し、`build` は本アプリ、`games/` の順にビルドする |
+| `package.json` | 依存パッケージと npm スクリプト（`dev`、`build`、`test`、`lint`、素材生成）。`games/`・`soup/` と共用し、`build` は本アプリ、`games/`、`soup/` の順にビルドする |
 | `vite.config.ts` | ビルド設定。公開パス（`/kids-study-app/`）と PWA のマニフェスト |
 | `tsconfig.json`、`tsconfig.app.json`、`tsconfig.node.json` | TypeScript の設定（アプリ用と設定ファイル用） |
 | `.oxlintrc.json` | リントの規則 |

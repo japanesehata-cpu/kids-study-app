@@ -93,6 +93,9 @@ flowchart TB
 
 `src/` と `games/` は互いに参照しない。公開は連動し、どちらかのリント・テスト・ビルドが失敗すると両方とも公開されない。GitHub Pages の容量の上限（合計1GB）も分け合う。
 
+### 同じサイトに置く「まほうの スープやさん」（`soup/`）との同居
+`soup/` も独立した別のアプリで、`dist/soup/` にビルドし、`/kids-study-app/soup/` で公開する。仕様は [soup/docs/](../soup/docs/architecture.md) が正。上の `games/` と同じ理由で、`navigateFallbackDenylist` に `/kids-study-app/soup/` も入れ、`cleanupOutdatedCaches` は `false` のままにする。`src/`・`games/`・`soup/` は互いに参照せず、公開は3つとも連動する。
+
 ## 6. 外部サービス・依存関係
 | 名前 | 使う場面 | 実行時に必要か | 備考 |
 |---|---|---|---|

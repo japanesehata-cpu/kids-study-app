@@ -1,0 +1,68 @@
+import { FRIENDS_MAX, SPECIES, type Friend, type Species } from '../rules/friends'
+import { INGREDIENTS, POT_SIZE, availableIngredients, shelfOf, type Ingredient } from '../rules/ingredients'
+import { WISH_LEVELS, type Wish, type WishLevel } from '../rules/wish'
+import { readJson, writeJson } from '../lib/storage'
+
+export const SAVE_KEY = 'magic-soup:save:v1'
+
+export interface Save {
+  version: 1
+  pot: Ingredient[]
+  /** Oldest first. */
+  friends: Friend[]
+  totalFriends: number
+  wish: Wish | null
+  wishLevel: WishLevel
+  /** Wishes granted on this level. */
+  granted: number
+  soupsSinceWish: number
+  guideDone: boolean
+}
+
+export function emptySave(): Save {
+  return { version: 1, pot: [], friends: [], totalFriends: 0, wish: null, wishLevel: 1, granted: 0, soupsSinceWish: 0, guideDone: false }
+}
+
+export function writeSave(save: Save): void {
+  writeJson(SAVE_KEY, save)
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
+const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0
+const isIngredient = (v: unknown): v is Ingredient => INGREDIENTS.includes(v as Ingredient)
+const isSpecies = (v: unknown): v is Species => SPECIES.includes(v as Species)
+const isPart = (v: unknown): v is number => typeof v === 'number' && v >= 0 && v <= 1
+
+function readFriend(raw: unknown): Friend[] {
+  if (!isRecord(raw) || !isSpecies(raw.species) || !Array.isArray(raw.ingredients)) return []
+  if (raw.ingredients.length !== POT_SIZE || !raw.ingredients.every(isIngredient)) return []
+  return [{ species: raw.species, ingredients: raw.ingredients, x: isPart(raw.x) ? raw.x : 0.5, y: isPart(raw.y) ? raw.y : 0.5 }]
+}
+
+function readWish(raw: unknown, available: Ingredient[]): Wish | null {
+  if (!isRecord(raw) || !isSpecies(raw.species) || !Array.isArray(raw.wanted) || raw.wanted.length === 0) return null
+  // A wish for something that is not on the shelf, or for two things of one shelf, could
+  // never have been made here.
+  if (!raw.wanted.every((i) => available.includes(i))) return null
+  if (new Set(raw.wanted.map(shelfOf)).size !== raw.wanted.length) return null
+  return { species: raw.species, wanted: raw.wanted, misses: isCount(raw.misses) ? raw.misses : 0 }
+}
+
+/** Reads the save piece by piece: a damaged part goes back to its initial state without
+ * taking the rest (above all, the friends) with it. */
+export function loadSave(): Save {
+  const save = emptySave()
+  const raw = readJson(SAVE_KEY)
+  if (!isRecord(raw)) return save
+  if (Array.isArray(raw.friends)) save.friends = raw.friends.flatMap(readFriend).slice(-FRIENDS_MAX)
+  save.totalFriends = Math.max(isCount(raw.totalFriends) ? raw.totalFriends : 0, save.friends.length)
+  const available = availableIngredients(save.totalFriends)
+  if (Array.isArray(raw.pot)) save.pot = raw.pot.filter((i) => available.includes(i)).slice(0, POT_SIZE)
+  save.wish = readWish(raw.wish, available)
+  const level = WISH_LEVELS.find((l) => l === raw.wishLevel)
+  if (level) save.wishLevel = level
+  if (isCount(raw.granted)) save.granted = raw.granted
+  if (isCount(raw.soupsSinceWish)) save.soupsSinceWish = raw.soupsSinceWish
+  save.guideDone = raw.guideDone === true
+  return save
+}

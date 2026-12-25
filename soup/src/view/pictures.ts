@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ANIMALS, SPECIALS } from '../rules/friends'
 import { INGREDIENTS } from '../rules/ingredients'
 
 /** The princess with nothing in the pot, with one to three things in it, and delighted. */
@@ -24,12 +25,14 @@ export function usePicture(name: string) {
   }
 }
 
+const FRIENDS = [...ANIMALS.flatMap((animal) => [`friend-${animal}`, `friend-${animal}-areas`]), ...SPECIALS.map((special) => `friend-${special}`)]
+
 let kept: HTMLImageElement[] = []
 
 /** Called on the start screen, so that the kitchen does not appear piece by piece. */
 export function loadPictures(): void {
   if (kept.length > 0) return
-  kept = [...POSES, 'pot', 'ladle', ...ICONS.map((icon) => `icon-${icon}`), 'kitchen', 'castle', ...INGREDIENTS].map((name) => {
+  kept = [...POSES, 'pot', 'ladle', ...ICONS.map((icon) => `icon-${icon}`), 'kitchen', 'castle', ...INGREDIENTS, 'boot', ...FRIENDS].map((name) => {
     const image = new Image()
     image.src = pictureUrl(name)
     return image

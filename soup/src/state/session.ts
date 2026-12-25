@@ -1,4 +1,4 @@
-import { moveIn, pickSpecies, type Friend, type Random } from '../rules/friends'
+import { CALLS, moveIn, type Friend, type Random } from '../rules/friends'
 import { POT_SIZE, availableIngredients, type Ingredient } from '../rules/ingredients'
 import { GRANTS_PER_LEVEL, SOUPS_BETWEEN_WISHES, WISH_FROM_FRIENDS, isGranted, makeWish, type Wish, type WishLevel } from '../rules/wish'
 import type { Save } from './save'
@@ -17,9 +17,10 @@ export function startSoup(save: Save, random: Random): Save {
   const shelf = availableIngredients(save.totalFriends)
   const stocked = shelf.length > save.shelf.length ? { ...save, shelf } : save
   if (save.wish || save.totalFriends < WISH_FROM_FRIENDS || save.soupsSinceWish < SOUPS_BETWEEN_WISHES) return stocked
+  const callers = shelf.filter((i) => save.friends.some((f) => f.ingredients[0] === i && f.species === CALLS[i].animal))
+  if (callers.length === 0) return stocked
   const known = shelf.filter((i) => save.friends.some((f) => f.ingredients.includes(i)))
-  if (known.length === 0) return stocked
-  return { ...stocked, wish: makeWish(save.wishLevel, known, save.friends.at(-1)?.species, random) }
+  return { ...stocked, wish: makeWish(save.wishLevel, callers, known, save.friends.at(-1)?.species, random) }
 }
 
 export function addIngredient(save: Save, ingredient: Ingredient): Save {
@@ -27,11 +28,10 @@ export function addIngredient(save: Save, ingredient: Ingredient): Save {
   return { ...save, pot: [...save.pot, ingredient] }
 }
 
-export function serve(save: Save, random: Random): { save: Save; served: Served } | null {
+export function serve(save: Save): { save: Save; served: Served } | null {
   if (save.pot.length < POT_SIZE) return null
   const { wish, pot } = save
-  const species = wish?.species ?? pickSpecies(save.friends.at(-1)?.species, random)
-  const friends = moveIn(save.friends, species, pot)
+  const friends = moveIn(save.friends, pot)
   const totalFriends = save.totalFriends + 1
   const next: Save = { ...save, pot: [], friends, totalFriends, guideDone: true }
 

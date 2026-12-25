@@ -1,4 +1,4 @@
-import { FRIENDS_MAX, SPECIES, type Friend, type Species } from '../rules/friends'
+import { ANIMALS, FRIENDS_MAX, SPECIALS, type Friend, type Species } from '../rules/friends'
 import { INGREDIENTS, POT_SIZE, availableIngredients, shelfOf, type Ingredient } from '../rules/ingredients'
 import { WISH_LEVELS, type Wish, type WishLevel } from '../rules/wish'
 import { readJson, writeJson } from '../lib/storage'
@@ -32,7 +32,7 @@ export function writeSave(save: Save): void {
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0
 const isIngredient = (v: unknown): v is Ingredient => INGREDIENTS.includes(v as Ingredient)
-const isSpecies = (v: unknown): v is Species => SPECIES.includes(v as Species)
+const isSpecies = (v: unknown): v is Species => [...ANIMALS, ...SPECIALS].includes(v as Species)
 const isPart = (v: unknown): v is number => typeof v === 'number' && v >= 0 && v <= 1
 
 function readFriend(raw: unknown): Friend[] {
@@ -42,12 +42,12 @@ function readFriend(raw: unknown): Friend[] {
 }
 
 function readWish(raw: unknown, shelf: Ingredient[]): Wish | null {
-  if (!isRecord(raw) || !isSpecies(raw.species) || !Array.isArray(raw.wanted) || raw.wanted.length === 0) return null
+  if (!isRecord(raw) || !Array.isArray(raw.wanted) || raw.wanted.length === 0) return null
   // A wish for something that is not on the shelf, or for two things of one shelf, could
   // never have been made here.
   if (!raw.wanted.every((i) => shelf.includes(i))) return null
   if (new Set(raw.wanted.map(shelfOf)).size !== raw.wanted.length) return null
-  return { species: raw.species, wanted: raw.wanted, misses: isCount(raw.misses) ? raw.misses : 0 }
+  return { wanted: raw.wanted, misses: isCount(raw.misses) ? raw.misses : 0 }
 }
 
 /** Reads the save piece by piece: a damaged part goes back to its initial state without

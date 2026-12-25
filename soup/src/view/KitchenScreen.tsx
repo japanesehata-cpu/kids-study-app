@@ -4,7 +4,7 @@ import { BigButton } from '../lib/BigButton'
 import { SLIP, usePress } from '../lib/usePress'
 import { POT_SIZE, SHELF_ORDER, shelfOf, type Ingredient } from '../rules/ingredients'
 import { lookOf } from '../rules/look'
-import { cluesFor, type Wish } from '../rules/wish'
+import { animalOf, cluesFor, type Wish } from '../rules/wish'
 import type { Save } from '../state/save'
 import type { Served } from '../state/session'
 import { Friend } from './Friend'
@@ -18,7 +18,7 @@ import { PotArt } from './PotArt'
 import { PrincessArt, type Pose } from './PrincessArt'
 import { SoupHeader } from './SoupHeader'
 import { playGiggle, playHold, playNewIngredients, playPlop } from './sounds'
-import { INGREDIENT_NAMES, S } from './strings'
+import { INGREDIENT_NAMES, S, SPECIES_NAMES } from './strings'
 import { useJoy } from './useJoy'
 import { createTouches, useCarry, type Touches } from './useCarry'
 
@@ -325,18 +325,20 @@ function Arrival({ served }: { served: Served }) {
 const labelOf = (ingredients: Ingredient[]) => ingredients.map((i) => INGREDIENT_NAMES[i]).join('・')
 
 function WishBubble({ wish, served }: { wish: Wish; served: Served | null }) {
+  const animal = animalOf(wish)
   const matched = served ? wish.wanted.filter((i) => served.friend.ingredients.includes(i)).map(shelfOf) : []
+  const glow = served?.friend.species === animal ? (['animal', ...matched] as const) : matched
   return (
     <motion.div
       className="soup-wish"
       role="img"
-      aria-label={`${S.wish}：${labelOf(wish.wanted)}`}
+      aria-label={`${S.wish}：${SPECIES_NAMES[animal]}（${labelOf(wish.wanted)}）`}
       initial={{ scale: 0 }}
       animate={{ scale: 1 }}
       exit={{ scale: 0 }}
       transition={{ type: 'spring', stiffness: 220, damping: 15 }}
     >
-      <FriendArt species={wish.species} look={lookOf(wish.wanted)} glow={matched} />
+      <FriendArt species={animal} look={lookOf(wish.wanted)} glow={[...glow]} />
       <span className="soup-wish-heart">
         <IconArt icon="heart" />
       </span>

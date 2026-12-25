@@ -59,7 +59,7 @@ export function MagicSoup({ start = 'kitchen', onHome }: { start?: Place; onHome
       fresh={fresh}
       onAdd={(ingredient) => update(addIngredient(latest.current, ingredient))}
       onServe={() => {
-        const result = serve(latest.current, random)
+        const result = serve(latest.current)
         if (!result) return
         update(result.save)
         setServed(result.served)

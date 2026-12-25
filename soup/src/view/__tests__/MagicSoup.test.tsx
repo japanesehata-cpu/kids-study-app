@@ -206,6 +206,27 @@ it('falls back to the drawings when pictures cannot be loaded', () => {
   expect(saved().pot).toEqual(['star'])
 })
 
+it('paints the animal of the first ingredient, and shows a special friend for three of a kind', () => {
+  const cook = (names: string[]) => {
+    names.forEach((name) => tap(button(name)))
+    times(5, () => tap(button('おなべ')))
+  }
+  const { container } = render(<MagicSoup onHome={() => {}} />)
+  const shown = () => container.querySelector('.soup-arrival .friend img')!.getAttribute('src')
+  cook(['しずく', 'おはな', 'かんむり'])
+  expect(shown()).toMatch(/friend-penguin\.webp$/)
+  const pieces = [...container.querySelectorAll('.soup-arrival-friend > .soup-friend-art:first-child image')].map((i) => i.getAttribute('href')!.split('/').pop())
+  expect(new Set(pieces)).toEqual(new Set(['flower.webp', 'crown.webp']))
+  act(() => vi.advanceTimersByTime(1600))
+  tap(button('スープを つくる'))
+  cook(['ほし', 'ほし', 'ほし'])
+  expect(shown()).toMatch(/friend-starWizard\.webp$/)
+  // Without its picture, there is still somebody.
+  container.querySelectorAll('.soup-arrival .friend img').forEach((img) => fireEvent.error(img))
+  expect(container.querySelector('.soup-arrival .friend')).toBeNull()
+  expect(container.querySelector('.soup-arrival-friend svg')).not.toBeNull()
+})
+
 it('works by clicks without touches, as VoiceOver sends them', () => {
   render(<MagicSoup onHome={() => {}} />)
   times(3, () => fireEvent.click(button('リボン')))

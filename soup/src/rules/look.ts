@@ -6,7 +6,7 @@ export interface Amount<T> {
   amount: number
 }
 
-/** Everything about a friend that the ingredients decide. The species is not part of it. */
+/** Colour, pattern and accessories of a friend. Who it is (friends.ts) is not part of it. */
 export interface Look {
   body: ColorId | null
   /** Ears, arms, feet and tail. */

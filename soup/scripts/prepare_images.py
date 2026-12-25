@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 PUBLIC = Path(__file__).parent.parent / 'public'
 OUT = PUBLIC / 'images'
@@ -24,6 +24,9 @@ INGREDIENTS = [
     ['star', 'flower', 'bubble', 'rainbow'],
     ['crown', 'ribbon', 'wings', 'shoes'],
 ]
+# The boot in front, as parts of its square on the sheet, for the feet of the friends.
+BOOT = [(0.535, 0.231), (0.78, 0.215), (0.80, 0.42), (0.77, 0.75), (0.68, 0.76), (0.5, 0.82), (0.345, 0.76), (0.35, 0.695),
+        (0.385, 0.615), (0.448, 0.568), (0.478, 0.51), (0.480, 0.425), (0.462, 0.40), (0.454, 0.34), (0.464, 0.262), (0.49, 0.236)]
 ICONS = [
     ['icon-home', 'icon-castle', 'icon-bell', 'icon-bell-off'],
     ['icon-arrow', 'icon-heart', 'icon-sparkle', 'icon-hand'],
@@ -79,6 +82,20 @@ def cut_up(sheet: Image.Image, names: list[list[str]], size: int) -> dict[str, I
             items[name] = Image.new('RGBA', (size, size))
             items[name].paste(item, ((size - item.width) // 2, (size - item.height) // 2))
     return items
+
+
+def front_boot(sheet: Image.Image) -> Image.Image:
+    """Both boots overlap on the shelf; the friends wear this one, and its mirror image."""
+    w, h = sheet.width / 4, sheet.height / 3
+    square = sheet.crop((round(3 * w), round(2 * h), sheet.width, sheet.height))
+    shape = Image.new('L', (square.width * 4, square.height * 4))
+    ImageDraw.Draw(shape).polygon([(x * shape.width, y * shape.height) for x, y in BOOT], fill=255)
+    square.putalpha(ImageChops.multiply(square.getchannel('A'), shape.resize(square.size, Image.LANCZOS)))
+    boot = trimmed(square)
+    size = max(boot.size)
+    result = Image.new('RGBA', (size, size))
+    result.paste(boot, ((size - boot.width) // 2, (size - boot.height) // 2))
+    return result
 
 
 def without_soup(pot: Image.Image) -> Image.Image:
@@ -139,6 +156,7 @@ def main() -> None:
     ingredients = cut_up(clear['ingredients'], INGREDIENTS, 256)
     pictures |= {name: (image, 88) for name, image in (icons | ingredients).items()}
 
+    pictures['boot'] = (front_boot(clear['ingredients']), 88)
     pictures |= {name: (load(folder, name), 82) for name in ('kitchen', 'castle')}
 
     with ThreadPoolExecutor(4) as pool:

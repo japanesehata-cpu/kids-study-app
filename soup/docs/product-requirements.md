@@ -1,6 +1,6 @@
 # プロダクト要求定義書（PRD）
 
-`soup/` に作る「まほうの スープやさん」の要求を定める。同じリポジトリの「まなびフレンズ」（[../../docs/](../../docs/product-requirements.md)）、「おとぎパズル」（`games/`）とは別のアプリで、本書は `soup/` の中だけに適用する。
+`soup/` に作る「まほうの スープやさん」の要求を定める。同じリポジトリの「まなびフレンズ」（[../../manabi-friends/docs/](../../manabi-friends/docs/product-requirements.md)）、「おとぎパズル」（`otogi-puzzle/`）とは別のアプリで、本書は `soup/` の中だけに適用する。
 
 ## 1. 概要
 - プロダクト名：まほうの スープやさん

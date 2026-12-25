@@ -86,15 +86,10 @@ flowchart TB
   - カテゴリを足すときは、domain に問題の生成を、`categoryMeta` に表示情報を足す。画面の部品は使い回す。
   - 保存データの新しい項目は任意の項目として足し、古い保存データでも読めるようにする。
 
-### 同じサイトに置く「おとぎパズル」（`games/`）との同居
-`games/` は独立した別のアプリで、`dist/games/` にビルドし、`/kids-study-app/games/` で公開する。仕様は [games/docs/](../games/docs/architecture.md) が正。この URL は本アプリの Service Worker が受け持つ範囲の内側にあるため、`vite.config.ts` の workbox 設定で次の2つを守る。
-- `navigateFallbackDenylist` に `/kids-study-app/games/` を入れる。入れないと、`games/` を開いても本アプリが表示される。
-- `cleanupOutdatedCaches` を `false` にする。`true` のままだと、本アプリを更新するたびに `games/` のオフライン用ファイルが消える。副作用として、Workbox がキャッシュの名前の付け方を変えたときに古いキャッシュが残るため、Workbox の版を大きく上げるときに確認する。
-
-`src/` と `games/` は互いに参照しない。公開は連動し、どちらかのリント・テスト・ビルドが失敗すると両方とも公開されない。GitHub Pages の容量の上限（合計1GB）も分け合う。
-
-### 同じサイトに置く「まほうの スープやさん」（`soup/`）との同居
-`soup/` も独立した別のアプリで、`dist/soup/` にビルドし、`/kids-study-app/soup/` で公開する。仕様は [soup/docs/](../soup/docs/architecture.md) が正。上の `games/` と同じ理由で、`navigateFallbackDenylist` に `/kids-study-app/soup/` も入れ、`cleanupOutdatedCaches` は `false` のままにする。`src/`・`games/`・`soup/` は互いに参照せず、公開は3つとも連動する。
+### 同じサイトに置くほかのアプリとの同居
+同じリポジトリのほかのアプリは、どれも独立したアプリで、本アプリの URL（`/kids-study-app/`）の内側で公開する。本アプリの Service Worker がほかのアプリの表示やオフライン用ファイルを壊さないよう、`vite.config.ts` の workbox 設定で次の2つを守る。理由と全アプリ共通の決まりは [README の「同じサイトに置くための決まり」](../../README.md#同じサイトに置くための決まり)が正。
+- `navigateFallbackAllowlist` を、本アプリのページ（`/kids-study-app/` と `/kids-study-app/index.html`）だけにする。本アプリは画面を切り替えても URL が変わらないため、これで足りる。
+- `cleanupOutdatedCaches` を `false` にする。
 
 ## 6. 外部サービス・依存関係
 | 名前 | 使う場面 | 実行時に必要か | 備考 |
@@ -110,7 +105,7 @@ flowchart TB
 ## 7. 環境構成
 | 環境 | 用途 | URL／場所 |
 |---|---|---|
-| local | 開発・動作確認（`npm run dev`） | http://localhost:5173/kids-study-app/ |
+| local | 開発・動作確認（ルートで `npm run dev`） | http://localhost:5173/kids-study-app/ |
 | production | 子どもが使う本番 | https://japanesehata-cpu.github.io/kids-study-app/ |
 
 本番へは `main` ブランチへの push で GitHub Actions が自動でビルド・公開する。ステージング環境は持たない。

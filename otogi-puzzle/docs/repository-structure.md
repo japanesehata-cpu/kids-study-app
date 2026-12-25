@@ -1,16 +1,16 @@
 # リポジトリ構造
 
-前提：[architecture.md](./architecture.md)。本書は `games/` の中だけに適用する。
+前提：[architecture.md](./architecture.md)。本書は `otogi-puzzle/` の中だけに適用する。
 
 ## 1. ディレクトリツリー
 ```
 kids-study-app/
-├── docs/  src/  public/  …      # まなびフレンズ（本書の対象外）
-└── games/                       # パズルゲーム集
+├── manabi-friends/  soup/  …    # ほかのアプリ（本書の対象外）
+└── otogi-puzzle/                # おとぎパズル（パズルゲーム集）
     ├── docs/                    # 永続的ドキュメント（本書を含む6種）
     ├── index.html               # アプリの入口
-    ├── vite.config.ts           # games/ 専用のビルドと PWA の設定
-    ├── tsconfig.json            # games/ 専用の TypeScript の設定
+    ├── vite.config.ts           # otogi-puzzle/ 専用のビルドと PWA の設定
+    ├── tsconfig.json            # otogi-puzzle/ 専用の TypeScript の設定
     ├── scripts/                 # 開発者の Mac で動かす、画像の仕上げの処理
     ├── public/
     │   ├── icon.png             # ホーム画面のアイコン
@@ -28,7 +28,7 @@ kids-study-app/
             └── view/            # 画面と演出
 ```
 
-- ゲームを足すときは、`flower-garden/` と同じ形のフォルダーを `src/` に1つ作る（例：`rainbow-road/`）。
+- 新しいゲームは、原則として本アプリの中ではなく、独立したアプリとしてルートに新しいフォルダーを作る（[README](../../README.md#アプリの足し方)）。本アプリの中に2つ目のゲームを足すのは、開発者がそう決めたときだけとし、`flower-garden/` と同じ形のフォルダーを `src/` に作る。
 - 空のフォルダーは先に作らない。必要になったときに足す。
 
 ## 2. 各ディレクトリの責務
@@ -63,7 +63,7 @@ flowchart LR
 ```
 - 矢印と逆向きには参照しない。`rules/` はどこにも依存しない。
 - shell がゲームを参照するのは、`index.ts` を通してだけにする。
-- ゲームどうし、`games/` と `src/`（まなびフレンズ）は互いに参照しない。
+- ゲームどうし、`otogi-puzzle/` とほかのアプリのフォルダーは互いに参照しない。
 
 ## 4. 命名規則
 | 対象 | 規則 | 例 |
@@ -75,15 +75,5 @@ flowchart LR
 | キャラクターの画像 | `<キャラクター>.png`、差分は `<キャラクター>__<差分>.png` | `mogu.png`、`mogu__eat.png` |
 | localStorage のキー | `puzzle-games:<ゲーム>:v<版>`。全ゲーム共通の設定は `puzzle-games:settings:v<版>` | `puzzle-games:flower-garden:v1` |
 
-## 5. `games/` の外で変更するファイル
-パズルゲーム集のために変えてよい、`games/` の外のファイルは次だけとする。
-
-| ファイル | 変更 |
-|---|---|
-| `vite.config.ts` | 同居のための2行（[architecture.md](./architecture.md#まなびフレンズと同居するための条件)） |
-| `package.json` | `games/` を開発用に起動する `dev:games` を足し、`build` で2つのアプリを順にビルドする |
-| `tsconfig.json`、`tsconfig.node.json` | `games/` を型の検査の対象に入れる |
-| `docs/architecture.md`、`docs/repository-structure.md` | `games/` が同居することと、2行の設定の理由を書く。設定を変える前に更新する |
-| `CLAUDE.md`、`README.md` | 「`games/` の中は `games/docs/` に従う」ことと、起動方法を書く |
-
-- `npm run lint`・`npm test`・公開の設定（`deploy.yml`）は変えない。リントとテストは、今の設定のまま `games/` の中も対象になる。
+## 5. `otogi-puzzle/` の外にあるもの
+依存パッケージ、リント、テスト、全体のビルド、公開の設定は、全アプリで共用してルートに置く（[README](../../README.md#構成)）。本アプリのために変えるときは、ほかのアプリにも影響しないことを確かめる。

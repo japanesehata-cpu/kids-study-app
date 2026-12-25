@@ -7,17 +7,17 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "vite",
-    "dev:games": "vite games",
+    "dev": "vite manabi-friends",
+    "dev:otogi-puzzle": "vite otogi-puzzle",
     "dev:soup": "vite soup",
-    "build": "tsc -b && vite build && vite build games && vite build soup",
+    "build": "node scripts/build.mjs",
     "lint": "oxlint",
-    "preview": "vite preview",
+    "preview": "vite preview manabi-friends",
     "test": "vitest run",
-    "generate:characters": "node --env-file-if-exists=.env scripts/generate-character-portraits.mjs",
-    "optimize:word-images": "cd public/images/words && for f in *.png; do sips -Z 320 \"$f\"; done",
-    "tts-server": "~/piper-env/bin/python3 scripts/piper_server.py",
-    "generate:tts-cache": "node --env-file-if-exists=.env scripts/generate-tts-cache.mjs"
+    "generate:characters": "node --env-file-if-exists=.env manabi-friends/scripts/generate-character-portraits.mjs",
+    "optimize:word-images": "cd manabi-friends/public/images/words && for f in *.png; do sips -Z 320 \"$f\"; done",
+    "tts-server": "~/piper-env/bin/python3 manabi-friends/scripts/piper_server.py",
+    "generate:tts-cache": "node --env-file-if-exists=.env manabi-friends/scripts/generate-tts-cache.mjs"
   },
   "dependencies": {
     "framer-motion": "^13.1.1",

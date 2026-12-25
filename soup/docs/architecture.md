@@ -8,9 +8,9 @@
 ```mermaid
 flowchart LR
   subgraph Repo[kids-study-app リポジトリ]
-    M[src/ まなびフレンズ] -->|1番目にビルド| D1[dist/]
-    G[games/ おとぎパズル] -->|2番目| D2[dist/games/]
-    K[soup/ まほうの スープやさん] -->|3番目| D3[dist/soup/]
+    M[manabi-friends/ まなびフレンズ] -->|最初にビルド| D1[dist/]
+    G[otogi-puzzle/ おとぎパズル] --> D2[dist/otogi-puzzle/]
+    K[soup/ まほうの スープやさん] --> D3[dist/soup/]
   end
   D1 --> P[GitHub Pages]
   D2 --> P
@@ -68,14 +68,11 @@ flowchart LR
 - 保存データの注意：Safari で遊んだ記録は、ホーム画面に追加したアプリへ引き継がれない前提で考える。**先にホーム画面へ追加してから**遊び始める。
 
 ### 同じサイトに置くための条件
-`/kids-study-app/soup/` は、まなびフレンズの Service Worker が受け持つ範囲（`/kids-study-app/`）の内側にある。`/kids-study-app/games/` の範囲には入らない。
+`/kids-study-app/soup/` は、まなびフレンズの Service Worker が受け持つ範囲（`/kids-study-app/`）の内側にある。まなびフレンズ側の設定、ビルドの順番、容量などの決まりは [README の「同じサイトに置くための決まり」](../../README.md#同じサイトに置くための決まり)に従う。本アプリでは次を守る。
 
-- まなびフレンズの `vite.config.ts` で、`navigateFallbackDenylist` に `/kids-study-app/soup/` を入れる。入れないと、まなびフレンズを使ったことのあるブラウザで `soup/` を開いたとき、まなびフレンズが表示される。
-- 同じ設定の `cleanupOutdatedCaches: false` を保つ。理由は [まなびフレンズの設計書](../../docs/architecture.md) を参照。
-- まなびフレンズを使ったことのあるブラウザでは、まなびフレンズを一度開いて更新してから `soup/` を開く。
-- まなびフレンズを最初にビルドする。後にすると `dist/soup/` が消える。
 - マニフェストの `id`・開始 URL・範囲を `/kids-study-app/soup/` にする。
-- GitHub Pages の容量の上限（合計1GB）を、3つのアプリで分け合う。
+- localStorage のキーは `magic-soup:` で始める。
+- まなびフレンズを使ったことのあるブラウザでは、まなびフレンズを一度開いて更新してから `soup/` を開く。
 
 ## 6. 外部サービス・依存関係
 | 名前 | 使う場面 | 実行時に必要か |
@@ -88,7 +85,7 @@ flowchart LR
 | local | 開発 | http://localhost:5176/kids-study-app/soup/ |
 | production | 子どもが遊ぶ本番 | https://japanesehata-cpu.github.io/kids-study-app/soup/ |
 
-- `main` への push で、3つのアプリのリント・テスト・ビルドを行い、まとめて公開する。どれかが失敗すると全部公開されないが、公開済みの版はそのまま使える。
+- `main` への push で、全アプリのリント・テスト・ビルドを行い、まとめて公開する。どれかが失敗すると全部公開されないが、公開済みの版はそのまま使える。
 
 ## 8. 設計上の判断記録（ADR）
 | 判断 | 選択肢 | 採用理由 |

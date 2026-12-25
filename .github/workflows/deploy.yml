@@ -21,11 +21,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          # jsdom (component tests) needs Node >= 22.22 / 24.15 — see docs/development-guidelines.md 1.
+          # jsdom (component tests) needs Node >= 22.22 / 24.15 — see manabi-friends/docs/development-guidelines.md 1.
           node-version: 24
           cache: npm
       - run: npm ci
-      # A failing check stops the deploy (docs/development-guidelines.md 4).
+      # A failing check stops the deploy (manabi-friends/docs/development-guidelines.md 4).
       - run: npm run lint
       - run: npm test
       - run: npm run build

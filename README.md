@@ -1,35 +1,61 @@
-# まなびフレンズ（kids-study-app）
+# kids-study-app
 
-親のスマホにインストールして子どもに渡す、キャラクターと一緒に遊びながら学べる学習アプリ（PWA）です。算数・英語・ことば（文字・漢字）・考える力（論理・観察）を養います。
+子ども向けのアプリ集です。1つのフォルダーが1つの独立したアプリ（PWA）で、それぞれ専用のアイコンでスマートフォンのホーム画面に追加できます。
 
-- 本番：https://japanesehata-cpu.github.io/kids-study-app/
-- 対象：スマートフォンの縦画面（ホーム画面に追加して使う）
+## アプリの一覧
+| アプリ | フォルダー | 内容 | 本番 | 仕様 |
+|---|---|---|---|---|
+| まなびフレンズ | `manabi-friends/` | キャラクターと遊びながら学ぶ学習アプリ | https://japanesehata-cpu.github.io/kids-study-app/ | [docs](manabi-friends/docs/product-requirements.md) |
+| おとぎパズル | `otogi-puzzle/` | 妖精・プリンセス・動物のパズルゲーム | https://japanesehata-cpu.github.io/kids-study-app/otogi-puzzle/ | [docs](otogi-puzzle/docs/product-requirements.md) |
+| まほうの スープやさん | `soup/` | 小さな子ども向けの、材料をまぜて遊ぶゲーム | https://japanesehata-cpu.github.io/kids-study-app/soup/ | [docs](soup/docs/product-requirements.md) |
 
-## ドキュメント
-仕様・設計は `docs/` の6ファイルが正です。実装より先にこちらを読んでください。
+各アプリの仕様・設計は、そのフォルダーの `docs/` の6ファイルが正です。実装より先にこちらを読んでください。
 
-| ファイル | 内容 |
-|---|---|
-| [product-requirements.md](docs/product-requirements.md) | なぜ・誰のために・何を作るか |
-| [functional-design.md](docs/functional-design.md) | 画面・機能の振る舞い・データ |
-| [architecture.md](docs/architecture.md) | 技術スタック・構成・設計判断 |
-| [repository-structure.md](docs/repository-structure.md) | ディレクトリと配置・命名のルール |
-| [development-guidelines.md](docs/development-guidelines.md) | 開発の手順と規約 |
-| [glossary.md](docs/glossary.md) | 用語 |
-
-## おとぎパズル（games/）
-同じリポジトリの `games/` に、別のアプリ「おとぎパズル」（パズルゲーム集）があります。仕様は [games/docs/](games/docs/product-requirements.md) が正です。`npm run dev:games` で http://localhost:5174/kids-study-app/games/ に起動します。
-
-## まほうの スープやさん（soup/）
-同じリポジトリの `soup/` に、別のアプリ「まほうの スープやさん」（小さな子ども向けのゲーム）があります。仕様は [soup/docs/](soup/docs/product-requirements.md) が正です。`npm run dev:soup` で http://localhost:5176/kids-study-app/soup/ に起動します。
+## 構成
+```
+kids-study-app/
+├── manabi-friends/        # アプリ（コード・画像・仕様書・素材を作る道具を、すべてこの中に置く）
+├── otogi-puzzle/          # アプリ
+├── soup/                  # アプリ
+├── scripts/build.mjs      # 全アプリのビルド
+├── package.json           # 依存パッケージと npm スクリプト（全アプリ共用）
+├── vitest.config.ts       # テスト（全アプリ共用）
+├── tsconfig.json、tsconfig.node.json  # 設定ファイル用の TypeScript の設定
+├── .oxlintrc.json         # リント（全アプリ共用）
+├── .env（Git に含めない）、.env.example  # 素材生成で使う API キー
+└── .github/workflows/     # main への push で、全アプリをまとめて公開する
+```
 
 ## 開発
 ```bash
 npm install
-npm run dev      # http://localhost:5173/kids-study-app/
+npm run dev               # まなびフレンズ         http://localhost:5173/kids-study-app/
+npm run dev:otogi-puzzle  # おとぎパズル           http://localhost:5174/kids-study-app/otogi-puzzle/
+npm run dev:soup          # まほうの スープやさん  http://localhost:5176/kids-study-app/soup/
+
+# 全アプリをまとめて確かめる
 npm run lint
 npm test
 npm run build
 ```
 
-`main` に push すると、GitHub Actions がビルドして GitHub Pages に公開します。素材（画像・音声）の作り直しは [development-guidelines.md](docs/development-guidelines.md) を参照してください。
+`main` に push すると、GitHub Actions が全アプリのリント・テスト・ビルドを行い、GitHub Pages にまとめて公開します。どれか1つでも失敗すると全部公開されませんが、公開済みの版はそのまま使えます。
+
+## 同じサイトに置くための決まり
+まなびフレンズだけがサイトの一番上（`/kids-study-app/`）にあり、ほかのアプリの URL はすべてその内側に入ります。学習記録とホーム画面のアイコンが使えなくなるため、まなびフレンズの URL は変えません。次の決まりで、アプリどうしが影響し合わないようにします。
+
+- **まなびフレンズの Service Worker は、自分のページだけを受け持つ。** `manabi-friends/vite.config.ts` の `navigateFallbackAllowlist` で、`/kids-study-app/` そのものだけを対象にする。広げると、ほかのアプリを開いてもまなびフレンズが表示される。
+- **`cleanupOutdatedCaches` は `false` のままにする。** `true` にすると、まなびフレンズを更新するたびに、ほかのアプリのオフライン用ファイルが消える。副作用として、Workbox がキャッシュの名前の付け方を変えたときに古いキャッシュが残るため、Workbox の版を大きく上げるときに確認する。
+- **まなびフレンズを最初にビルドする。** 後にすると `dist/` の中のほかのアプリが消え、先にほかのアプリがあると、まなびフレンズがそのファイルまで保存してしまう。`scripts/build.mjs` がこの順番を守る。
+- **保存領域は全アプリで共有される。** localStorage のキーとキャッシュの名前は、アプリごとに決めた文字で始め、ほかのアプリのものを読み書き・削除しない。使用中の文字：`manabi-friends:`、`puzzle-games:`（おとぎパズル）、`magic-soup:`（スープやさん）。記録が消えるため、アプリやフォルダーの名前を変えてもキーは変えない。
+- **容量は合計1GBまで**（GitHub Pages の上限）。まなびフレンズが約860MBを使っている。画像や音声を大きく足す前に、`dist/` の合計を確認する。
+
+まなびフレンズを使ったことのあるスマートフォンで新しいアプリを初めて開くときは、先にまなびフレンズを一度開いて更新しておきます。
+
+## アプリの足し方
+1. ルートに、アプリ名のフォルダーを作る（英語のケバブケース。`games` のような総称は使わない）。フォルダー名がそのまま URL になる。
+2. `<アプリ>/docs/` に6種のドキュメントを作り、承認を得る。
+3. `soup/` を手本に、`index.html`・`vite.config.ts`・`tsconfig.json`・`src/`・`public/` を作る。`vite.config.ts` では、`base` とマニフェストの `id`・`start_url`・`scope` を `/kids-study-app/<フォルダー名>/`、`outDir` を `../dist/<フォルダー名>` にし、開発用のポートをほかのアプリと重ならない番号にする。
+4. 上のアプリの一覧と、`package.json` の `dev:<フォルダー名>` に1行ずつ足す。
+
+`vite.config.ts` のあるフォルダーは自動でアプリとして扱われ、型の検査・テスト・ビルド・公開の対象になります。ほかのアプリの設定を変える必要はありません。

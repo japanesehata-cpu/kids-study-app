@@ -2,14 +2,14 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// A separate app from まなびフレンズ, published inside its site. Built after it, because that
-// build empties dist/ (games/docs/architecture.md「同居するための条件」).
-const BASE = '/kids-study-app/games/'
+// A separate app from まなびフレンズ, published inside its site (README.md
+// 「同じサイトに置くための決まり」).
+const BASE = '/kids-study-app/otogi-puzzle/'
 
 export default defineConfig({
   base: BASE,
   server: { port: 5174, strictPort: true },
-  build: { outDir: '../dist/games', emptyOutDir: true },
+  build: { outDir: '../dist/otogi-puzzle', emptyOutDir: true },
   plugins: [
     react(),
     VitePWA({

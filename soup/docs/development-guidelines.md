@@ -52,7 +52,7 @@ npm run dev:soup    # http://localhost:5176/kids-study-app/soup/
 - 途中で答えを教えず、嫌がったらすぐやめる。観察の記録はリポジトリに入れない。
 
 ## 4. Git 運用
-[まなびフレンズの Git 運用](../../docs/development-guidelines.md#4-git-運用) に従う。
+[まなびフレンズの Git 運用](../../manabi-friends/docs/development-guidelines.md#4-git-運用) に従う。
 - `main` だけを使う。コミットと push は、開発者の指示があったときだけ行う。push は、3つのアプリの本番公開になる。
 - コミットメッセージは `スープ: <変えたこと>` の形にし、ほかのアプリの変更と混ぜない。
 
@@ -62,7 +62,7 @@ npm run lint
 npm test
 npm run build
 ```
-ビルドの後、`dist/index.html`、`dist/games/index.html`、`dist/soup/index.html` がすべてあることを確かめる。
+ビルドの後、全アプリの `index.html` が `dist/` にあること（`npm run build` が確かめる）を確かめる。
 
 ## 6. ドキュメント更新ルール
 - `soup/docs/` の6種が、`soup/` の北極星。実装と食い違ったらドキュメントが正。

@@ -2,9 +2,8 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// A separate app from まなびフレンズ and おとぎパズル, published inside the same site. Built
-// last, because まなびフレンズ's build empties dist/ (soup/docs/architecture.md「同じサイトに
-// 置くための条件」).
+// A separate app from まなびフレンズ and おとぎパズル, published inside the same site
+// (README.md「同じサイトに置くための決まり」).
 const BASE = '/kids-study-app/soup/'
 
 export default defineConfig({

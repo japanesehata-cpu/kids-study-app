@@ -1,15 +1,14 @@
 # リポジトリ構造
 
-前提：[architecture.md](./architecture.md) の構成要素に対応する。
+前提：[architecture.md](./architecture.md) の構成要素に対応する。本書は `manabi-friends/` の中だけに適用し、パスは断りがない限り `manabi-friends/` から書く。リポジトリ全体の構成と、全アプリで共用するファイルは [README](../../README.md#構成) を参照。
 
 ## 1. ディレクトリツリー
 ```
-.
+manabi-friends/
 ├── docs/                    # 永続的ドキュメント（本書を含む6種）
-├── games/                   # 別のアプリ「おとぎパズル」（パズルゲーム集）。中は games/docs/ に従う（本書の対象外）
-├── soup/                    # 別のアプリ「まほうの スープやさん」。中は soup/docs/ に従う（本書の対象外）
-├── .github/workflows/       # GitHub Actions（main への push で GitHub Pages へ公開）
 ├── index.html               # アプリの HTML の入口
+├── vite.config.ts           # 本アプリのビルドと PWA の設定
+├── tsconfig.json            # 本アプリの TypeScript の設定
 ├── public/                  # ビルドでそのまま配信する静的素材
 │   ├── audio/               # 事前に作った読み上げ音声（.wav）
 │   ├── images/
@@ -38,7 +37,7 @@
     └── assets/              # （現在は空。画像は public/ に置く）
 ```
 
-`dist/`（ビルド結果）と `node_modules/` は Git に含めない。
+ビルド結果はルートの `dist/` に出る。`dist/` と `node_modules/` は Git に含めない。
 
 ## 2. 各ディレクトリの責務
 | パス | 責務 | 置くもの | 置かないもの |
@@ -53,7 +52,6 @@
 | `src/styles/` | 見た目の共通ルール | テーマの変数（`theme.css`）、部品のスタイル（`components.css`） | 1つの部品だけで完結する一時的な調整 |
 | `public/` | 実行時に読み込む素材 | 画像・音声・アイコン | 実行時に使わない元データや候補画像 |
 | `scripts/` | 素材の生成・検査（開発時のみ） | 生成スクリプト（`generate-*`）、取得（`fetch-*`）、検査（`check-*`、`audit-*`）、組み立て（`build-*`）と、その設定 JSON | アプリが実行時に読み込むコード |
-| `.github/workflows/` | 自動ビルドと公開 | `deploy.yml` | － |
 
 ## 3. 配置ルール
 - **新しいファイルをどこに置くか**
@@ -82,6 +80,7 @@
   - `domain` から `lib` へは、純粋な関数（`random`、`shuffle`）と保存（`progress.ts` から `storage.ts` だけ）、読み上げの型に限って依存してよい。
   - `lib` は `domain`・`screens`・`components` に依存しない。
   - `components` は `screens` に依存しない。
+  - ほかのアプリのフォルダーとは互いに参照しない。
   - `scripts/` はアプリのコード（`src/`）を読み込んでよい（例：読み上げる文を辞書から取り出す）。逆に `src/` から `scripts/` は読み込まない。
 
 ## 4. 命名規則（ファイル・ディレクトリ）
@@ -102,11 +101,9 @@
 ## 5. 主要な設定ファイル
 | ファイル | 役割 |
 |---|---|
-| `package.json` | 依存パッケージと npm スクリプト（`dev`、`build`、`test`、`lint`、素材生成）。`games/`・`soup/` と共用し、`build` は本アプリ、`games/`、`soup/` の順にビルドする |
 | `vite.config.ts` | ビルド設定。公開パス（`/kids-study-app/`）と PWA のマニフェスト |
-| `tsconfig.json`、`tsconfig.app.json`、`tsconfig.node.json` | TypeScript の設定（アプリ用と設定ファイル用） |
-| `.oxlintrc.json` | リントの規則 |
-| `.github/workflows/deploy.yml` | main への push でビルドし、GitHub Pages へ公開する |
-| `.env`（Git に含めない）、`.env.example` | 素材生成で使う API キー（`GEMINI_API_KEY`） |
+| `tsconfig.json` | TypeScript の設定 |
 | `scripts/image-style-guardrail.mjs` | 画像生成の画風と、使うモデルの方針 |
 | `scripts/spot-*.json` | まちがいさがしの場面・違いの生成設定と、採用しなかった候補の記録 |
+
+`package.json`、リント、テスト、公開の設定、`.env` は全アプリで共用し、ルートに置く（[README](../../README.md#構成)）。

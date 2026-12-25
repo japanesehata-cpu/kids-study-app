@@ -5,8 +5,7 @@
 ## 1. ディレクトリツリー
 ```
 kids-study-app/
-├── docs/  src/  public/  …      # まなびフレンズ（本書の対象外）
-├── games/                       # おとぎパズル（本書の対象外）
+├── manabi-friends/  otogi-puzzle/  …  # ほかのアプリ（本書の対象外）
 └── soup/                        # まほうの スープやさん
     ├── docs/                    # 永続的ドキュメント（本書を含む6種）
     ├── index.html               # アプリの入口
@@ -36,7 +35,7 @@ kids-study-app/
 - 数値の調整（材料が増える人数、お願いの段階など）は `rules/` にまとめ、画面のコードに散らさない。
 - テストは、対象と同じ階層の `__tests__/` に置く。
 - 依存の方向は `app → view → state → rules` と、`app・view・state → lib`。逆向きには参照しない。`rules/` はどこにも依存しない。
-- `soup/`、`games/`、`src/`（まなびフレンズ）は互いに参照しない。
+- `soup/` とほかのアプリのフォルダーは互いに参照しない。
 
 ## 4. 命名規則
 | 対象 | 規則 | 例 |
@@ -46,10 +45,5 @@ kids-study-app/
 | テスト | 対象と同じ名前に `.test` | `look.test.ts` |
 | localStorage のキー | `magic-soup:<内容>:v<版>` | `magic-soup:save:v1` |
 
-## 5. `soup/` の外で変更するファイル
-| ファイル | 変更 |
-|---|---|
-| `vite.config.ts` | `navigateFallbackDenylist` に `/kids-study-app/soup/` を足す |
-| `package.json` | `dev:soup` を足し、`build` の最後で `soup/` をビルドする |
-| `tsconfig.json`、`tsconfig.node.json` | `soup/` を型の検査の対象に入れる |
-| `docs/architecture.md`、`docs/repository-structure.md`、`CLAUDE.md`、`README.md` | `soup/` が同居することと、起動方法を書く |
+## 5. `soup/` の外にあるもの
+依存パッケージ、リント、テスト、全体のビルド、公開の設定は、全アプリで共用してルートに置く（[README](../../README.md#構成)）。本アプリのために変えるときは、ほかのアプリにも影響しないことを確かめる。

@@ -22,6 +22,7 @@ const BASE = '/kids-study-app/'
 
 export default defineConfig({
   base: BASE,
+  build: { outDir: '../dist', emptyOutDir: true },
   define: {
     __APP_VERSION__: JSON.stringify(appVersion()),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
@@ -32,10 +33,11 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['pwa-icon.png', 'fonts/*.woff2'],
       workbox: {
-        // おとぎパズル (games/) is a separate app inside this one's URL scope. Without these
-        // two lines this worker would answer its page with まなびフレンズ and delete its offline
-        // files on every update (docs/architecture.md 5).
-        navigateFallbackDenylist: [new RegExp(`^${BASE}(games|soup)/`)],
+        // Every other app of this repo is published inside this one's URL scope. Without these
+        // two lines this worker would answer their pages with まなびフレンズ and delete their
+        // offline files on every update (README.md「同じサイトに置くための決まり」). Naming this
+        // app's own page, not the others, means a new app needs no change here.
+        navigateFallbackAllowlist: [new RegExp(`^${BASE}(index\\.html)?(\\?|$)`)],
         cleanupOutdatedCaches: false,
         // Pictures and recorded speech (~850MB in all) are far too big to download up front,
         // so each file is kept on the phone the first time it is used — enough for "once

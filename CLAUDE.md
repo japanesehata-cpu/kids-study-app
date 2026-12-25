@@ -1,10 +1,15 @@
 # CLAUDE.md
 
+## 1アプリ＝1フォルダー
+このリポジトリには、互いに独立したアプリが並んでいる。アプリの一覧と、全アプリに共通の決まり（公開・同居・アプリの足し方）は [README.md](README.md) にある。
+- 新しいアプリやゲームは、既存のアプリの中ではなく、アプリ名のフォルダーを新しく作って置く。`games` のような総称をフォルダー名にしない。
+- アプリどうしは互いのコードを参照しない。
+- ルートには、全アプリで共用する設定だけを置く。
+
 ## 永続的ドキュメント（北極星）
-`docs/` の6ファイル（product-requirements / functional-design / architecture /
-repository-structure / development-guidelines / glossary）がプロジェクトの最上位の拠り所。
+`<アプリ>/docs/` の6ファイル（product-requirements / functional-design / architecture /
+repository-structure / development-guidelines / glossary）が、そのアプリの最上位の拠り所。
+あるアプリを変えるときは、そのアプリの `docs/` に従う。
 - 実装前に関連するドキュメントを読み、それに従う。
 - 6種が揃い承認されるまで実装に着手しない。
 - ドキュメントと実装が食い違ったらドキュメントが正。仕様変更は先にドキュメントを更新する。
-- `games/` は別のアプリ「おとぎパズル」（パズルゲーム集）。`games/` の中は `docs/` ではなく `games/docs/` の6ファイルに従う。
-- `soup/` は別のアプリ「まほうの スープやさん」。`soup/` の中は `soup/docs/` の6ファイルに従う。

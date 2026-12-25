@@ -6,7 +6,7 @@ Unlike scripts/remove_bg.py this keys on how much of the backdrop is mixed into 
 so small enclosed gaps (between a neck and the hair) clear too and no coloured rim is left.
 It needs a backdrop of pure blue, green or magenta that the character itself does not use.
 
-Usage: python3 games/scripts/prepare_image.py <input> <output.png> <longest side> [x0,y0,x1,y1]
+Usage: python3 otogi-puzzle/scripts/prepare_image.py <input> <output.png> <longest side> [x0,y0,x1,y1]
 The optional box (pixels of the input) keeps only that part, e.g. the head.
 Requires Pillow + numpy.
 """

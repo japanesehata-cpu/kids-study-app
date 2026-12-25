@@ -1,12 +1,12 @@
 # 開発ガイドライン
 
-前提：[architecture.md](./architecture.md)、[repository-structure.md](./repository-structure.md)。本書は `games/` の中だけに適用する。
+前提：[architecture.md](./architecture.md)、[repository-structure.md](./repository-structure.md)。本書は `otogi-puzzle/` の中だけに適用する。
 
 ## 1. 開発環境のセットアップ
 Node.js は 24 以上を使う。依存パッケージは、まなびフレンズと共用する。
 ```bash
 npm install
-npm run dev:games    # http://localhost:5174/kids-study-app/games/
+npm run dev:otogi-puzzle    # http://localhost:5174/kids-study-app/otogi-puzzle/
 ```
 
 ## 2. コーディング規約
@@ -38,7 +38,7 @@ npm run dev:games    # http://localhost:5174/kids-study-app/games/
 - キャラクターの画像は、Web 版の Gemini をブラウザから操作して作る。
 - 指示文に、子どもの名前・写真など個人の情報を入れない。実在の作品や人物に似せる指示をしない。
 - ダウンロードは、そのたびに開発者の許可を得る。
-- 開発者が見て選んだ画像だけを `games/public/images/` に置く。元の画像と、選ばなかった画像はリポジトリに入れない。
+- 開発者が見て選んだ画像だけを `otogi-puzzle/public/images/` に置く。元の画像と、選ばなかった画像はリポジトリに入れない。
 - 新しいキャラクターは、承認済みの見本と並べて、線の太さ・色・頭と体の比率がそろっているかを確かめる。
 - 盤面で使う大きさ（約80ポイント）まで縮めて、ほかの妖精と見分けられるかを確かめる。
 - 数字や花びらの数は、画像に描き込まない。
@@ -73,23 +73,23 @@ npm run dev:games    # http://localhost:5174/kids-study-app/games/
 - 結果をもとに数値を直すときは、先に機能設計書を更新する。観察の記録はリポジトリに入れない。
 
 ## 4. Git 運用
-[まなびフレンズの Git 運用](../../docs/development-guidelines.md#4-git-運用) に従う。
-- `main` だけを使う。コミットと push は、開発者の指示があったときだけ行う。push は、2つのアプリの本番公開になる。
-- コミットメッセージは `ゲーム: <変えたこと>` の形にし、まなびフレンズの変更と1つのコミットに混ぜない（[同居のための設定](./repository-structure.md#5-games-の外で変更するファイル) を除く）。
+[まなびフレンズの Git 運用](../../manabi-friends/docs/development-guidelines.md#4-git-運用) に従う。
+- `main` だけを使う。コミットと push は、開発者の指示があったときだけ行う。push は、全アプリの本番公開になる。
+- コミットメッセージは `おとぎパズル: <変えたこと>` の形にし、ほかのアプリの変更と1つのコミットに混ぜない。
 
 ## 5. 品質チェック
 コミット前に実行する。リントのエラー0、テストとビルドの成功を必須とする。
 ```bash
 npm run lint
 npm test
-npm run build        # 型の検査と、2つのアプリのビルド
+npm run build        # 型の検査と、全アプリのビルド
 ```
-- ビルドの後、`dist/index.html` と `dist/games/index.html` の両方があることと、`games/` の合計が5MB以内であることを確かめる。
+- ビルドの後、`dist/index.html` と `dist/otogi-puzzle/index.html` の両方があることと、`otogi-puzzle/` の合計が5MB以内であることを確かめる。
 
 ## 6. ドキュメント更新ルール
-- `games/docs/` の6種が、`games/` の北極星。実装と食い違ったらドキュメントが正。
+- `otogi-puzzle/docs/` の6種が、`otogi-puzzle/` の北極星。実装と食い違ったらドキュメントが正。
 - 仕様・設計を変えるときは、先にドキュメントを更新し、承認を得てから実装を変える。
-- `games/` の外を変えるときは、`docs/`（まなびフレンズ）のドキュメントにも従う。
+- `otogi-puzzle/` の外を変えるときは、ルートの [README](../../README.md) と、変えるアプリのドキュメントにも従う。
 
 ## 7. 禁止事項・注意点
 - 実行時に外部へ通信する処理（アクセス解析、広告、外部 API）を入れない。

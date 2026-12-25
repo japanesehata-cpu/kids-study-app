@@ -173,7 +173,7 @@ def main():
     ap.add_argument("--only")
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--seed0", type=int, default=1)
-    ap.add_argument("--out", default=os.path.join(REPO_ROOT, "..", "reward-review"))
+    ap.add_argument("--out", default=os.path.join(REPO_ROOT, "..", "..", "reward-review"))
     ap.add_argument("--sheet")
     a = ap.parse_args()
     ids = a.only.split(",") if a.only else list(REWARDS)

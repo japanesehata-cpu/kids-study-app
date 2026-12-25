@@ -1,6 +1,6 @@
 # 開発ガイドライン
 
-前提：[architecture.md](./architecture.md)、[repository-structure.md](./repository-structure.md)。
+前提：[architecture.md](./architecture.md)、[repository-structure.md](./repository-structure.md)。`npm` のコマンドはリポジトリのルートで動かす。
 
 ## 1. 開発環境のセットアップ
 Node.js は 24 以上を使う（テストで使う jsdom が Node 22.22／24.15 以上を求めるため。GitHub Actions も 24 で動かす）。
@@ -10,7 +10,8 @@ npm run dev          # http://localhost:5173/kids-study-app/
 ```
 
 素材を作り直すときだけ、以下も用意する（アプリの開発・テスト・ビルドには不要）。
-- 画像：Apple Silicon の Mac で SDXL 系モデルを動かす Python 環境。キャラクターデザインを作るときだけ、`.env` に `GEMINI_API_KEY` を置く（`.env.example` を参照）。
+- 画像：Apple Silicon の Mac で SDXL 系モデルを動かす Python 環境。キャラクターデザインを作るときだけ、ルートの `.env` に `GEMINI_API_KEY` を置く（`.env.example` を参照）。
+- `scripts/` のスクリプトを直接動かすときは、`manabi-friends/` の中で動かす。
 - 音声：ローカルの VOICEVOX エンジン（ポート 50021）。英語は Kokoro／Piper のサーバー（`npm run tts-server` など）。
 
 ## 2. コーディング規約
@@ -85,7 +86,7 @@ npm run dev          # http://localhost:5173/kids-study-app/
 - iOS Safari 特有の動き（音の自動再生、スクロールの跳ね返り）に関わる変更は、実機でも確かめる。
 
 ## 4. Git 運用
-- ブランチ戦略：`main` だけを使う（開発者1人のため）。`main` への push がそのまま本番の公開になる。
+- ブランチ戦略：`main` だけを使う（開発者1人のため）。`main` への push がそのまま、全アプリの本番の公開になる。
 - ブランチ命名：該当なし（必要になったら `feature/<内容>` とする）。
 - コミットとデプロイの手順：変更を作って確かめた後、開発者の指示があったときだけ行う。AI アシスタントが自分の判断でコミット・push しない。
   - 「コミットして」と言われたら、作業ブランチを作らずに `main` へ直接コミットする。
@@ -100,7 +101,7 @@ npm run dev          # http://localhost:5173/kids-study-app/
 ```bash
 npm run lint
 npm test
-npm run build        # 型チェック（tsc -b）とビルド
+npm run build        # 全アプリの型チェック（tsc -b）とビルド
 ```
 
 - リントはエラー0を必須とする。警告は新しく増やさない。

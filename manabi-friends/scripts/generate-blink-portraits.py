@@ -48,7 +48,7 @@ def main():
     ap.add_argument("--ids")
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--seed0", type=int, default=5)
-    ap.add_argument("--out", default=os.path.join(REPO_ROOT, "..", "blink-review"))
+    ap.add_argument("--out", default=os.path.join(REPO_ROOT, "..", "..", "blink-review"))
     ap.add_argument("--sheet")
     a = ap.parse_args()
     spec = {k: v for k, v in json.load(open(os.path.join(SCRIPT_DIR, "blink-eyes.json"))).items() if not k.startswith("_")}

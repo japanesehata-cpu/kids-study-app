@@ -12,6 +12,10 @@ kids-study-app/
     ├── vite.config.ts           # otogi-puzzle/ 専用のビルドと PWA の設定
     ├── tsconfig.json            # otogi-puzzle/ 専用の TypeScript の設定
     ├── scripts/                 # 開発者の Mac で動かす、画像の仕上げの処理
+    ├── art/
+    │   └── flower-garden/       # ダウンロードした元の画像（アプリには入らない）
+    │       ├── coco/            # 今の画風（ココにそろえたもの）
+    │       └── pastel-fairy/    # 最初の画風
     ├── public/
     │   ├── icon.png             # ホーム画面のアイコン
     │   └── images/
@@ -35,6 +39,7 @@ kids-study-app/
 |---|---|---|---|
 | `docs/` | 本アプリの仕様 | 6種の永続的ドキュメント | 作業メモ、進捗 |
 | `public/images/` | 実行時に使う画像 | 透明な背景に仕上げ、縮小した画像 | 元の画像、採用しなかった候補 |
+| `art/<ゲーム>/<画風>/` | 元の画像の保管 | Gemini からダウンロードしたままの画像すべて。ファイル名はキャラクター名にする | 仕上げた画像、ほかのアプリの画像 |
 | `scripts/` | 素材の準備 | 背景を透明にして縮小する処理（`prepare_image.py`） | アプリの実行時に使うもの |
 | `src/shell/` | アプリの入れ物 | ホーム、画面の切替、ゲームの一覧（`gameRegistry.ts`）、エラー時の画面、更新の反映 | 特定のゲームのルールや画面 |
 | `src/shared/` | 入れ物とゲームの両方で使う部品 | 音の合成、localStorage の読み書き、スワイプの読み取り、乱数、共通のボタン、色の定義（`theme.css`） | 特定のゲームだけで使うもの |
@@ -72,6 +77,7 @@ flowchart LR
 | ロジック・データ | キャメルケース `.ts` | `move.ts`、`fields.ts` |
 | テスト | 対象と同じ名前に `.test` | `move.test.ts` |
 | キャラクターの画像 | `<キャラクター>.png`、差分は `<キャラクター>__<差分>.png` | `mogu.png`、`mogu__eat.png` |
+| 元の画像 | `<キャラクター>.jpeg`。同じ画風で複数あるときは末尾に `-2` のように番号を付ける | `mogu.jpeg`、`mogu-2.jpeg` |
 | localStorage のキー | `puzzle-games:<ゲーム>:v<版>`。全ゲーム共通の設定は `puzzle-games:settings:v<版>` | `puzzle-games:flower-garden:v1` |
 
 ## 5. `otogi-puzzle/` の外にあるもの

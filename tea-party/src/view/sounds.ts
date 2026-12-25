@@ -41,9 +41,9 @@ export function playEat(count: number): void {
   playTones(munches(count))
 }
 
-/** Three small tweets of a bird that has found something. */
-export function playBird(): void {
-  playTones([0.5, 0.64, 0.78].map((at) => ({ freq: 1900, to: 2500, at, length: 0.08, volume: 0.05 })))
+/** "Uh-uh": low and soft, unlike anything that is heard when the number is right. */
+export function playNotYet(): void {
+  playTones([{ freq: 330, to: 290, length: 0.2, volume: 0.12, type: 'triangle' }, { freq: 300, to: 250, at: 0.28, length: 0.3, volume: 0.12, type: 'triangle' }])
 }
 
 export function playNewcomer(guest: Guest): void {
@@ -81,10 +81,9 @@ export function playCry(guest: Guest): void {
   playTones(cryOf(guest))
 }
 
-export function playTransformation(guest: Guest, exact: boolean): void {
+export function playTransformation(guest: Guest): void {
   playTones([5, 7, 9, 12].map((n, i) => bell(n, 1 + i * 0.07, 0.7, 0.09)))
   playTones(later(cryOf(guest), 1.35))
-  if (!exact) return
   hushBgm(3.2)
   const tune = [10, 12, 14, 12, 15]
   playTones(tune.map((n, i) => bell(n, 1.4 + i * 0.17, i === tune.length - 1 ? 1.4 : 0.4, 0.11)))

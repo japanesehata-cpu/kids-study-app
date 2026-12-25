@@ -29,12 +29,11 @@ function kindFor(welcomed: number, seat: number): OrderKind {
   return kinds[newest - (parties % kinds.length)][0]
 }
 
-/** Half of the time the largest number allowed, which is the one being learned; never the
- * number of the guest before. */
+/** Mostly one of the two largest numbers allowed, which are the ones being learned; never
+ * the number of the guest before. */
 function pickCount(min: number, max: number, last: number, random: Random): number {
-  const others = Array.from({ length: max - min }, (_, i) => min + i).filter((n) => n !== last)
-  if (max !== last && (others.length === 0 || random() < 0.5)) return max
-  return others.length > 0 ? pick(others, random) : max
+  const numbers = Array.from({ length: max - min + 1 }, (_, i) => min + i).filter((n) => n !== last)
+  return pick(random() < 0.6 ? numbers.filter((n) => n >= max - 1) : numbers, random)
 }
 
 interface Situation {
@@ -65,7 +64,7 @@ export function makeOrder({ welcomed, seat, max, lastCount, recent }: Situation,
     case 'copycat':
       return order([guest, pickGuest(GUESTS, [...recent, guest], random)], { [treat]: pickCount(1, max, lastCount, random) })
     case 'twins':
-      return order([guest, guest], { [treat]: max >= 3 && random() < 0.6 ? 4 : 2 })
+      return order([guest, guest], { [treat]: random() < 0.6 ? 4 : 2 })
     default:
       return order([guest], { [treat]: pickCount(1, max, lastCount, random) })
   }

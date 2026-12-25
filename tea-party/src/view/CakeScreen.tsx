@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
-import { TOPPINGS, TOPPINGS_MAX, isOnCake, type Cake, type ToppingId } from '../rules/cake'
+import { TOPPINGS, TOPPINGS_MAX, settle, type Cake, type Place, type ToppingId } from '../rules/cake'
 import { ToppingArt } from './art'
 import { CakeArt } from './CakeArt'
 import { Carried } from './Carried'
-import { centreOf } from './geometry'
+import { centreOf, toppingLook } from './geometry'
 import { GuideHand, type Gesture } from './GuideHand'
 import { PartyHeader } from './PartyHeader'
 import { Bell } from './PartyScreen'
@@ -16,8 +16,8 @@ import { Visitor } from './Visitor'
 
 interface Props {
   cake: Cake
-  onAdd: (id: ToppingId, at?: { x: number; y: number }) => void
-  onMove: (index: number, at: { x: number; y: number } | null) => void
+  onAdd: (id: ToppingId, at?: Place) => void
+  onMove: (index: number, at: Place | null) => void
   onDone: () => void
   onHome: () => void
 }
@@ -30,14 +30,13 @@ export function CakeScreen({ cake, onAdd, onMove, onDone, onHome }: Props) {
   const hint = useIdleHint(String(toppings.length))
   const gesture: Gesture | null = !hint ? null : toppings.length === 0 ? { kind: 'carry', from: '[data-topping="strawberry"]', to: '.cake' } : { kind: 'tap', at: '.party-bell' }
 
-  const placeOf = (el: HTMLElement) => {
+  const placeOf = (id: ToppingId, el: HTMLElement) => {
     const box = cakeRef.current?.getBoundingClientRect()
     if (!box?.width) return null
     const { x, y } = centreOf(el)
-    const at = { x: (x - box.left) / box.width, y: (y - box.top) / box.height }
-    return isOnCake(at.x, at.y) ? at : null
+    return settle(id, { x: (x - box.left) / box.width, y: (y - box.top) / box.height })
   }
-  const add = (id: ToppingId, at?: { x: number; y: number }) => {
+  const add = (id: ToppingId, at?: Place) => {
     if (toppings.length >= TOPPINGS_MAX) {
       playBoing()
       return false
@@ -49,38 +48,43 @@ export function CakeScreen({ cake, onAdd, onMove, onDone, onHome }: Props) {
 
   return (
     <div className="screen party cake-making" style={roomStyle}>
-      <PartyHeader onHome={onHome} />
-      <div className="cake-scene">
-        <div className="cake-guests">
-          {cake.guests.map((guest, i) => <Visitor key={i} guest={guest} />)}
-        </div>
-        <CakeArt cake={cake} ref={cakeRef}>
-          {toppings.map(({ id, x, y }, i) => (
-            <Carried
-              key={i}
-              touches={touches}
-              slack={6}
-              className="cake-topping"
-              style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
-              label={S.onCake(TOPPING_NAMES[id])}
-              onTap={() => {}}
-              onDrop={(el) => {
-                const at = placeOf(el)
-                if (!at) playTakeOff()
-                onMove(i, at)
-                return true
-              }}
-            >
-              <ToppingArt id={id} />
-            </Carried>
-          ))}
-        </CakeArt>
+      <PartyHeader onHome={onHome}>
+        {/* Up here, where nothing on the table can cover it. */}
         <Bell
           onRing={() => {
             playBell()
             onDone()
           }}
         />
+      </PartyHeader>
+      <div className="cake-scene">
+        <div className="cake-guests">
+          {cake.guests.map((guest, i) => (
+            <span key={i} className="cake-guest">
+              <Visitor guest={guest} />
+            </span>
+          ))}
+        </div>
+        <CakeArt cake={cake} ref={cakeRef}>
+          {toppings.map((topping, i) => (
+            <Carried
+              key={i}
+              touches={touches}
+              slack={6}
+              {...toppingLook(topping)}
+              label={S.placed(TOPPING_NAMES[topping.id])}
+              onTap={() => {}}
+              onDrop={(el) => {
+                const at = placeOf(topping.id, el)
+                if (!at) playTakeOff()
+                onMove(i, at)
+                return true
+              }}
+            >
+              <ToppingArt id={topping.id} />
+            </Carried>
+          ))}
+        </CakeArt>
       </div>
       <div className="party-tray-place">
         <div className="party-tray cake-tray">
@@ -93,7 +97,7 @@ export function CakeScreen({ cake, onAdd, onMove, onDone, onHome }: Props) {
               data={{ 'data-topping': id }}
               onTap={() => add(id)}
               onDrop={(el) => {
-                const at = placeOf(el)
+                const at = placeOf(id, el)
                 return at !== null && add(id, at)
               }}
             >

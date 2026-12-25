@@ -7,8 +7,8 @@ export interface Level {
   streak: number
 }
 
-export const FIRST_MAX = 3
-export const MIN_MAX = 2
+export const FIRST_MAX = 5
+export const MIN_MAX = 3
 const UP_AFTER = 3
 const DOWN_AFTER = 2
 

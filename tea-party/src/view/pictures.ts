@@ -26,10 +26,11 @@ export function usePicture(name: string) {
 }
 
 const NAMES = [
-  'princess', 'princess-joy', 'room', 'plate', 'bird', 'bubble',
+  'princess', 'princess-joy', 'room', 'plate', 'bubble',
   ...ICONS.map((icon) => `icon-${icon}`),
   ...TREATS,
-  ...TOPPINGS.filter((t) => t !== 'heart'),
+  'star',
+  ...TOPPINGS,
   ...Array.from({ length: COUNT_MAX }, (_, i) => `hand-${i + 1}`),
   ...CAKE_COLORS.map((color) => `cake-${color}`),
   ...ANIMALS.flatMap((animal) => [`friend-${animal}`, `friend-${animal}-areas`]),

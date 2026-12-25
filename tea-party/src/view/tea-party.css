@@ -375,6 +375,32 @@ svg.plate-art {
   padding: 4px;
 }
 
+/* Counted, or told with fingers, after the bell. */
+.on-plate-treat.lit .picture {
+  transform: scale(1.12);
+  filter: drop-shadow(0 0 3px #ff7fae) drop-shadow(0 0 3px #ff7fae);
+}
+
+/* Pale beside the counted ones, so that nobody takes the two for the same. */
+.on-plate-treat.spare .picture {
+  opacity: 0.6;
+  animation: party-sway 0.3s ease-in-out infinite alternate;
+}
+
+.party-wish-hand.waving .picture {
+  animation: party-sway 0.45s ease-in-out infinite alternate;
+}
+
+/* Above ココ, where no guest floats past. */
+.flower-mark {
+  position: absolute;
+  top: 2%;
+  left: 0;
+  z-index: 6;
+  width: min(29vw, 20dvh, 130px);
+  pointer-events: none;
+}
+
 /* A carried treat is held by `translate`; swaying must not fight with that. */
 .party-treat.sway,
 .on-plate-treat.sway {
@@ -422,20 +448,13 @@ svg.plate-art {
   pointer-events: none;
 }
 
-.meal-treat,
-.meal-bird {
+.meal-treat {
   position: absolute;
   left: 0;
   top: 0;
   width: 50px;
   height: 50px;
   margin: -25px 0 0 -25px;
-}
-
-.meal-bird {
-  width: 92px;
-  height: 92px;
-  margin: -46px 0 0 -46px;
 }
 
 .confetti {
@@ -477,7 +496,7 @@ svg.plate-art {
   width: 100%;
   max-width: 480px;
   min-height: 0;
-  --cake: min(84vw, 46dvh, 420px);
+  --cake-guest: min(29vw, 16dvh, 150px);
 }
 
 .cake-guests {
@@ -485,24 +504,73 @@ svg.plate-art {
   justify-content: center;
   gap: 2%;
   width: 100%;
-  margin-bottom: calc(var(--cake) * -0.13);
+  margin-bottom: calc(var(--cake-guest) * -0.36);
 }
 
-.cake-guests .visitor {
-  width: calc(var(--cake) * 0.36);
+.cake-guest {
+  position: relative;
+  width: var(--cake-guest);
+}
+
+.cake-guest .visitor {
+  width: 100%;
+}
+
+/* The one in the middle stands behind the cake; the others beside it, a little lower. */
+.cake-guest:nth-child(odd) {
+  top: calc(var(--cake-guest) * 0.3);
+}
+
+/* The cake and the table around it: the places of the toppings are parts of this. */
+.cake-table {
+  position: relative;
+  width: 100%;
+  max-width: 50dvh;
+  aspect-ratio: 1;
 }
 
 .cake {
-  position: relative;
-  width: var(--cake);
-  height: var(--cake);
+  position: absolute;
 }
 
 .cake-topping {
   position: absolute;
-  width: 15%;
-  height: 15%;
-  margin: -7.5% 0 0 -7.5%;
+  width: 11.5%;
+  height: 11.5%;
+  margin: -5.75% 0 0 -5.75%;
+}
+
+.cake-topping.tableware {
+  width: 21%;
+  height: 21%;
+  margin: -10.5% 0 0 -10.5%;
+}
+
+.cake-topping.teapot {
+  width: 25%;
+  height: 25%;
+  margin: -12.5% 0 0 -12.5%;
+}
+
+/* The joy over a table that has just been laid */
+.cheer-hearts,
+.table-sparkles {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.cheer-hearts > span {
+  position: absolute;
+  top: 0;
+  font-size: 24px;
+}
+
+.table-sparkles > span {
+  position: absolute;
+  font-size: 30px;
+  margin: -15px 0 0 -15px;
 }
 
 /* In the guide's words: easier to grab than it looks. */
@@ -518,12 +586,17 @@ button.cake-topping::after {
   height: 40%;
 }
 
-.cake-scene .party-bell {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  z-index: 3;
-  --bell: 76px;
+.cake-making .party-bell {
+  --bell: 64px;
+}
+
+/* Tall phones have room for more of the table in front of the cake. */
+@media (orientation: portrait) and (min-height: 700px) {
+  .cake-making,
+  .shelf {
+    background-size: auto 113%;
+    background-position: 50% 0;
+  }
 }
 
 .cake-tray {
@@ -532,11 +605,13 @@ button.cake-topping::after {
 }
 
 .cake-tray .party-treat {
-  flex: 0 0 24%;
+  flex: 0 0 19%;
 }
 
 .shelf-buttons {
   display: flex;
+  /* As high as the tray was, so that the table stays where it has been laid. */
+  min-height: calc(max(60px, min(17.4vw, 9dvh, 80px)) * 2 + 12px);
   align-items: center;
   justify-content: space-between;
   width: 100%;
@@ -621,7 +696,7 @@ button.cake-topping::after {
   }
 
   .cake-scene {
-    --cake: min(74dvh, 40vw);
+    --cake-guest: 20dvh;
     flex-direction: row;
     align-items: flex-end;
     justify-content: center;
@@ -636,8 +711,13 @@ button.cake-topping::after {
     flex-direction: column;
   }
 
-  .cake-guests .visitor {
-    width: 20dvh;
+  .cake-guest:nth-child(odd) {
+    top: 0;
+  }
+
+  .cake-table {
+    width: min(78dvh, 42vw);
+    max-width: none;
   }
 
   .shelf-buttons {

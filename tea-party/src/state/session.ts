@@ -1,5 +1,5 @@
 import { EMPTY_TABLE, isServed, judge, setTable, type Table, type Verdict } from '../rules/bell'
-import { CAKES_MAX, CAKE_COLORS, TOPPINGS_MAX, freeSpot, type ToppingId } from '../rules/cake'
+import { CAKES_MAX, CAKE_COLORS, TOPPINGS_MAX, freeSpot, type Place, type ToppingId } from '../rules/cake'
 import { RECENT_MAX, type Random } from '../rules/guests'
 import { adapt } from '../rules/level'
 import { PARTY_SIZE, makeOrder, type Order } from '../rules/orders'
@@ -66,11 +66,7 @@ export function ringBell(save: Save): { save: Save; served: Served } | null {
   const next: Save = { ...save, max: level.max, streak: level.streak, rung: save.rung || verdict.kind !== 'empty' }
 
   if (!isServed(verdict)) {
-    const { leftovers } = verdict
     if (verdict.kind === 'fewer') return { served, save: { ...next, order: { ...order, wants: verdict.remaining }, table: EMPTY_TABLE } }
-    if (leftovers.length > 0) {
-      return { served, save: withTable(next, { plates: [save.table.plates[0].filter((t) => !leftovers.includes(t)), []] }) }
-    }
     return { served, save: next }
   }
 
@@ -93,14 +89,14 @@ export function ringBell(save: Save): { save: Save; served: Served } | null {
 }
 
 /** Without a place, it goes to a free spot. */
-export function addTopping(save: Save, id: ToppingId, at?: { x: number; y: number }): Save {
+export function addTopping(save: Save, id: ToppingId, at?: Place): Save {
   const { cake } = save
   if (!cake || cake.toppings.length >= TOPPINGS_MAX) return save
-  return { ...save, cake: { ...cake, toppings: [...cake.toppings, { id, ...(at ?? freeSpot(cake.toppings)) }] } }
+  return { ...save, cake: { ...cake, toppings: [...cake.toppings, { id, ...(at ?? freeSpot(id, cake.toppings)) }] } }
 }
 
 /** Without a place, it is taken off. */
-export function moveTopping(save: Save, index: number, at: { x: number; y: number } | null): Save {
+export function moveTopping(save: Save, index: number, at: Place | null): Save {
   const { cake } = save
   if (!cake) return save
   const toppings = cake.toppings.flatMap((t, i) => (i !== index ? [t] : at ? [{ ...t, ...at }] : []))

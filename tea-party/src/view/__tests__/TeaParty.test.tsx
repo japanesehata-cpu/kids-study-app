@@ -40,10 +40,15 @@ it('goes from the first tap to a finished cake by tapping alone', () => {
     press('つぎへ')
   }
   press('いちご')
-  press('ハート')
-  expect(document.querySelectorAll('.cake .cake-topping')).toHaveLength(2)
+  press('ティーカップ')
+  expect(document.querySelectorAll('.cake-table .cake-topping')).toHaveLength(2)
   press('ベル')
   expect(loadSave().cakes[0].toppings).toHaveLength(2)
+  // The guests are delighted first.
+  expect(document.querySelector('.confetti')).not.toBeNull()
+  expect(document.querySelector('.shelf-buttons.gone')).not.toBeNull()
+  wait(2700)
+  expect(document.querySelector('.shelf-buttons.gone')).toBeNull()
   press('あそぶ')
   expect(loadSave().order).not.toBeNull()
 })
@@ -73,6 +78,42 @@ it('gives no sign when the number is right', () => {
   expect(look()).toBe(before)
 })
 
+it('shows what is too much, and marks only the right number with a flower', () => {
+  const marks = (kind: string) => document.querySelectorAll(`.on-plate-treat.${kind}`).length
+  start(plain(3))
+  for (let i = 0; i < 5; i++) press('いちご')
+  press('ベル')
+  wait(700)
+  expect([marks('lit'), marks('spare')]).toEqual([1, 0])
+  wait(2200)
+  expect([marks('lit'), marks('spare')]).toEqual([3, 2])
+  expect(document.querySelector('[data-served="true"]')).toBeNull()
+  expect(screen.queryByRole('img', { name: 'はなまる' })).toBeNull()
+  // From the first one taken back, it is for the child to decide again.
+  press('おさらの いちご', 4)
+  expect([marks('lit'), marks('spare')]).toEqual([0, 0])
+  press('おさらの いちご', 3)
+  press('ベル')
+  expect(screen.getByRole('img', { name: 'はなまる' })).toBeTruthy()
+})
+
+it('stops counting when the plate changes in the middle of it', () => {
+  start(plain(3))
+  for (let i = 0; i < 4; i++) press('いちご')
+  press('ベル')
+  wait(700)
+  press('おさらの いちご')
+  wait(5000)
+  expect(document.querySelectorAll('.on-plate-treat.lit, .on-plate-treat.spare')).toHaveLength(0)
+})
+
+it('does not celebrate an old cake again', () => {
+  storage.set(SAVE_KEY, JSON.stringify({ ...emptySave(), cakes: [{ guests: ['rabbit', 'bear', 'mermaid'], color: 'pink', toppings: [] }] }))
+  render(<App />)
+  press('ケーキの たな')
+  expect(document.querySelector('.confetti, .cheer-hearts, .shelf-buttons.gone')).toBeNull()
+})
+
 it('shares between twins by tapping them', () => {
   start({ welcomed: 19, party: ['rabbit'], order: { kind: 'twins', guests: ['bear', 'bear'], wants: { ice: 4 }, asked: { ice: 4 } }, table: { plates: [[], []], pile: 4, last: 0 } })
   press('くま', 0)
@@ -94,7 +135,7 @@ it('carries on past a finger that only rests on the screen', () => {
 
 it.each([
   ['a guest', plain(3)],
-  ['the cake', { cake: { guests: ['rabbit', 'bear', 'mermaid'], color: 'pink', toppings: [{ id: 'star', x: 0.5, y: 0.5 }] } }],
+  ['the cake', { cake: { guests: ['rabbit', 'bear', 'mermaid'], color: 'pink', toppings: [{ id: 'teapot', x: 0.5, y: 0.5 }] } }],
 ])('shows no words and no numbers with %s', (_, save) => {
   start(save)
   expect(document.body.textContent).toBe('')

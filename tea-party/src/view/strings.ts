@@ -13,19 +13,21 @@ export const S = {
   soundOn: 'おと あり',
   soundOff: 'おと なし',
   bell: 'ベル',
+  right: 'はなまる',
   next: 'つぎへ',
   previousCake: 'まえの ケーキ',
   nextCake: 'つぎの ケーキ',
   wish: 'ほしいな',
   onPlate: (name: string) => `おさらの ${name}`,
   onPile: (name: string) => `おおざらの ${name}`,
-  onCake: (name: string) => `ケーキの ${name}`,
+  placed: (name: string) => `おいた ${name}`,
 }
 
 export const TREAT_NAMES: Record<Treat, string> = { strawberry: 'いちご', lemon: 'レモン', cookie: 'クッキー', jelly: 'ゼリー', ice: 'アイス' }
 
 export const TOPPING_NAMES: Record<ToppingId, string> = {
-  strawberry: 'いちご', grape: 'ぶどう', star: 'ほし', flower: 'おはな', heart: 'ハート', ribbon: 'リボン', crown: 'かんむり', rainbow: 'にじ',
+  cream: 'ホイップクリーム', strawberry: 'いちご', blueberry: 'ブルーベリー', orange: 'オレンジ', macaron: 'マカロン', cookie: 'クッキー',
+  teacup: 'ティーカップ', teapot: 'ティーポット', cupcake: 'カップケーキ', vase: 'おはな',
 }
 
 export const GUEST_NAMES: Record<Guest, string> = {

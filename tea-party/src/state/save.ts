@@ -1,6 +1,6 @@
 import { readJson, writeJson } from '../lib/storage'
 import { EMPTY_TABLE, setTable, type Table } from '../rules/bell'
-import { CAKES_MAX, CAKE_COLORS, TOPPINGS, TOPPINGS_MAX, type Cake, type CakeColor, type Topping, type ToppingId } from '../rules/cake'
+import { CAKES_MAX, CAKE_COLORS, TOPPINGS, TOPPINGS_MAX, fromCake, type Cake, type CakeColor, type Topping, type ToppingId } from '../rules/cake'
 import { GUESTS, RECENT_MAX, type Guest } from '../rules/guests'
 import { FIRST_MAX, MIN_MAX } from '../rules/level'
 import { ORDER_KINDS, PARTY_SIZE, type Order, type OrderKind } from '../rules/orders'
@@ -9,7 +9,8 @@ import { COUNT_MAX, PLATE_MAX, TREATS, totalOf, treatsIn, type Counts, type Trea
 export const SAVE_KEY = 'tea-party:save:v1'
 
 export interface Save {
-  version: 1
+  /** In 1, the numbers began at 3 at most, and toppings had their place on the cake alone. */
+  version: 2
   order: Order | null
   table: Table
   /** This guest has heard the bell before. */
@@ -30,7 +31,7 @@ export interface Save {
 
 export function emptySave(): Save {
   return {
-    version: 1, order: null, table: EMPTY_TABLE, rung: false, party: [], cake: null, cakes: [], cakeCount: 0,
+    version: 2, order: null, table: EMPTY_TABLE, rung: false, party: [], cake: null, cakes: [], cakeCount: 0,
     welcomed: 0, recent: [], max: FIRST_MAX, streak: 0, lastCount: 0,
   }
 }
@@ -82,13 +83,23 @@ function readTable(raw: unknown, order: Order): Table {
   return { plates, pile, last: raw.last === 1 ? 1 : 0 }
 }
 
-function readCake(raw: unknown): Cake[] {
+/** What has become of the toppings of version 1. */
+const REPLACED: Record<string, ToppingId> = {
+  strawberry: 'strawberry', grape: 'blueberry', star: 'cookie', flower: 'cream', heart: 'macaron', ribbon: 'orange', crown: 'cream', rainbow: 'macaron',
+}
+
+function readTopping(raw: unknown, old: boolean): Topping[] {
+  if (!isRecord(raw) || !isPart(raw.x) || !isPart(raw.y)) return []
+  const id = old ? REPLACED[raw.id as string] : TOPPINGS.find((t) => t === raw.id)
+  return id ? [{ id, ...(old ? fromCake(raw.x, raw.y) : { x: raw.x, y: raw.y }) }] : []
+}
+
+function readCake(raw: unknown, old: boolean): Cake[] {
   if (!isRecord(raw)) return []
-  const isTopping = (t: unknown): t is Topping => isRecord(t) && TOPPINGS.includes(t.id as ToppingId) && isPart(t.x) && isPart(t.y)
   return [{
     guests: list(raw.guests, isGuest).slice(0, PARTY_SIZE),
     color: CAKE_COLORS.find((c) => c === raw.color) ?? (CAKE_COLORS[0] satisfies CakeColor),
-    toppings: list(raw.toppings, isTopping).slice(0, TOPPINGS_MAX),
+    toppings: (Array.isArray(raw.toppings) ? raw.toppings : []).flatMap((t) => readTopping(t, old)).slice(0, TOPPINGS_MAX),
   }]
 }
 
@@ -98,16 +109,17 @@ export function loadSave(): Save {
   const save = emptySave()
   const raw = readJson(SAVE_KEY)
   if (!isRecord(raw)) return save
-  if (Array.isArray(raw.cakes)) save.cakes = raw.cakes.flatMap(readCake).slice(-CAKES_MAX)
+  const old = raw.version !== 2
+  if (Array.isArray(raw.cakes)) save.cakes = raw.cakes.flatMap((cake) => readCake(cake, old)).slice(-CAKES_MAX)
   save.cakeCount = Math.max(isCount(raw.cakeCount) ? raw.cakeCount : 0, save.cakes.length)
-  save.cake = readCake(raw.cake)[0] ?? null
+  save.cake = readCake(raw.cake, old)[0] ?? null
   // Three guests mean cake; without it, a new party begins.
   save.party = list(raw.party, isGuest).slice(0, PARTY_SIZE)
   if (save.party.length === PARTY_SIZE && !save.cake) save.party = []
   if (isCount(raw.welcomed)) save.welcomed = raw.welcomed
   save.recent = list(raw.recent, isGuest).slice(-RECENT_MAX)
-  if (isCount(raw.max) && raw.max >= MIN_MAX && raw.max <= COUNT_MAX) save.max = raw.max
-  if (Number.isInteger(raw.streak) && Math.abs(raw.streak as number) < 3) save.streak = raw.streak as number
+  if (!old && isCount(raw.max) && raw.max >= MIN_MAX && raw.max <= COUNT_MAX) save.max = raw.max
+  if (!old && Number.isInteger(raw.streak) && Math.abs(raw.streak as number) < 3) save.streak = raw.streak as number
   if (isCount(raw.lastCount)) save.lastCount = raw.lastCount
   save.order = save.cake ? null : readOrder(raw.order)
   if (save.order) {

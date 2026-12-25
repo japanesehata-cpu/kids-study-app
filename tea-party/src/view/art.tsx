@@ -5,11 +5,11 @@ import { usePicture } from './pictures'
 
 const TREAT_EMOJI: Record<Treat, string> = { strawberry: '🍓', lemon: '🍋', cookie: '🍪', jelly: '🍮', ice: '🍦' }
 const TOPPING_EMOJI: Record<ToppingId, string> = {
-  strawberry: '🍓', grape: '🍇', star: '⭐', flower: '🌸', heart: '💗', ribbon: '🎀', crown: '👑', rainbow: '🌈',
+  cream: '🤍', strawberry: '🍓', blueberry: '🫐', orange: '🍊', macaron: '🩷', cookie: '🍪', teacup: '☕', teapot: '🫖', cupcake: '🧁', vase: '💐',
 }
 
 export const TreatArt = ({ treat }: { treat: Treat }) => <PictureArt name={treat} emoji={TREAT_EMOJI[treat]} />
-export const ToppingArt = ({ id }: { id: ToppingId }) => <PictureArt name={id === 'heart' ? 'icon-heart' : id} emoji={TOPPING_EMOJI[id]} />
+export const ToppingArt = ({ id }: { id: ToppingId }) => <PictureArt name={id} emoji={TOPPING_EMOJI[id]} />
 
 /** Up to three in a row, so that even the stand-in can be counted. */
 const FINGER_SPOTS = [[50], [28, 72], [18, 50, 82]]
@@ -29,7 +29,6 @@ export function HandArt({ count }: { count: number }) {
 }
 
 export const PlateArt = () => <PictureArt name="plate" emoji="" className="plate-art" />
-export const BirdArt = () => <PictureArt name="bird" emoji="🐦" />
 export const CakeBase = ({ color }: { color: CakeColor }) => <PictureArt name={`cake-${color}`} emoji="🎂" />
 
 /** ココ, who gives the party. */

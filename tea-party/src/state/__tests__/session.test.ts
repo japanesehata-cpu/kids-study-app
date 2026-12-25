@@ -37,6 +37,16 @@ describe('a party', () => {
     expect(second.save).toMatchObject({ order: null, party: ['rabbit'], welcomed: 2 })
   })
 
+  it('serves nobody who gets too many, until the spare ones are taken back', () => {
+    const first = ring(put(plain(3), 'strawberry', 5))
+    expect(first.served.verdict).toMatchObject({ kind: 'more', spare: [3, 4] })
+    expect(first.save).toMatchObject({ order: { wants: { strawberry: 3 } }, party: [], welcomed: 1, rung: true, streak: -1 })
+    expect(first.save.table.plates[0]).toHaveLength(5)
+    const second = ring(removeTreat(removeTreat(first.save, 4), 0))
+    expect(second.served.verdict.kind).toBe('exact')
+    expect(second.save.party).toEqual(['rabbit'])
+  })
+
   it('counts only the first bell, and not one over an empty plate, towards the level', () => {
     expect(ring(plain(3)).save).toMatchObject({ rung: false, streak: 0 })
     const fewer = ring(put(plain(3), 'strawberry', 1)).save
@@ -66,7 +76,7 @@ describe('a party', () => {
       }
       expect(save.cake?.guests).toHaveLength(3)
       expect(invite(save, random)).toBe(save)
-      save = finishCake(addTopping(save, 'star'))
+      save = finishCake(addTopping(save, 'cream'))
     }
     expect(kinds).toEqual(new Set(['plain', 'greedy', 'copycat', 'twins']))
     expect(save).toMatchObject({ welcomed: 300, cakeCount: 100, max: 5, party: [] })
@@ -89,7 +99,7 @@ describe('the cake', () => {
   const making = { ...emptySave(), cake: { guests: [], color: 'white', toppings: [] } } as Save
 
   it('takes thirty toppings, moves them and lets them go', () => {
-    const full = Array.from({ length: 35 }).reduce<Save>((s) => addTopping(s, 'heart'), making)
+    const full = Array.from({ length: 35 }).reduce<Save>((s) => addTopping(s, 'macaron'), making)
     expect(full.cake?.toppings).toHaveLength(30)
     expect(moveTopping(full, 0, { x: 0.1, y: 0.2 }).cake?.toppings[0]).toMatchObject({ x: 0.1, y: 0.2 })
     expect(moveTopping(full, 0, null).cake?.toppings).toHaveLength(29)
@@ -97,11 +107,29 @@ describe('the cake', () => {
 })
 
 describe('the save', () => {
-  const cake = { guests: ['rabbit'], color: 'pink', toppings: [{ id: 'star', x: 0.5, y: 0.5 }] }
+  const cake = { guests: ['rabbit'], color: 'pink', toppings: [{ id: 'cream', x: 0.5, y: 0.5 }] }
 
   it('keeps the cakes whatever else is broken', () => {
-    storage.set(SAVE_KEY, JSON.stringify({ cakes: [cake, 3], order: { kind: 'plain' }, table: 'x', max: 99, party: ['nobody'], welcomed: -1, streak: 'a' }))
+    storage.set(SAVE_KEY, JSON.stringify({ version: 2, cakes: [cake, 3], order: { kind: 'plain' }, table: 'x', max: 99, party: ['nobody'], welcomed: -1, streak: 'a' }))
     expect(loadSave()).toEqual({ ...emptySave(), cakes: [cake], cakeCount: 1 })
+  })
+
+  it('lets go of the low limit of the first version, and keeps a limit of its own', () => {
+    storage.set(SAVE_KEY, JSON.stringify({ version: 1, max: 3, streak: 2, welcomed: 9 }))
+    expect(loadSave()).toMatchObject({ version: 2, max: 5, streak: 0, welcomed: 9 })
+    writeSave({ ...emptySave(), max: 4, streak: 1 })
+    expect(loadSave()).toMatchObject({ max: 4, streak: 1 })
+  })
+
+  it('keeps the cakes of the first version, with toppings that a cake can have', () => {
+    const toppings = ['strawberry', 'grape', 'star', 'flower', 'heart', 'ribbon', 'crown', 'rainbow', 'hat'].map((id) => ({ id, x: 0.5, y: 0.5 }))
+    storage.set(SAVE_KEY, JSON.stringify({ version: 1, cakes: [{ ...cake, toppings }] }))
+    const saved = loadSave()
+    expect(saved.cakes[0].toppings.map((t) => t.id)).toEqual(['strawberry', 'blueberry', 'cookie', 'cream', 'macaron', 'orange', 'cream', 'macaron'])
+    expect(saved.cakes[0].toppings[0]).toMatchObject({ x: 0.5, y: 0.37 })
+    // Moved over only once.
+    writeSave(saved)
+    expect(loadSave()).toEqual(saved)
   })
 
   it('does not stop at rubbish', () => {

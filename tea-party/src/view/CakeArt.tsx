@@ -1,16 +1,19 @@
 import type { ReactNode, Ref } from 'react'
-import type { Cake } from '../rules/cake'
+import { CAKE_BOX, type Cake } from '../rules/cake'
 import { CakeBase, ToppingArt } from './art'
+import { percent, toppingLook } from './geometry'
 
-/** A finished cake; while it is being decorated, `children` are its toppings. */
+/** A cake with the table around it; while it is being laid, `children` are its toppings. */
 export function CakeArt({ cake, children, ref }: { cake: Cake; children?: ReactNode; ref?: Ref<HTMLDivElement> }) {
   return (
-    <div className="cake" ref={ref}>
-      <CakeBase color={cake.color} />
+    <div className="cake-table" ref={ref}>
+      <span className="cake" style={{ left: percent(CAKE_BOX.left), top: percent(CAKE_BOX.top), width: percent(CAKE_BOX.size), height: percent(CAKE_BOX.size) }}>
+        <CakeBase color={cake.color} />
+      </span>
       {children ??
-        cake.toppings.map(({ id, x, y }, i) => (
-          <span key={i} className="cake-topping" style={{ left: `${x * 100}%`, top: `${y * 100}%` }}>
-            <ToppingArt id={id} />
+        cake.toppings.map((topping, i) => (
+          <span key={i} {...toppingLook(topping)}>
+            <ToppingArt id={topping.id} />
           </span>
         ))}
     </div>

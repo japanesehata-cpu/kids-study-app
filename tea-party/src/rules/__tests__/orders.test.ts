@@ -23,7 +23,7 @@ describe('makeOrder', () => {
     everyOrder(({ kind, wants }, { welcomed, max }) => {
       expect(availableTreats(welcomed)).toEqual(expect.arrayContaining(treatsIn(wants)))
       expect(totalOf(wants)).toBeGreaterThan(0)
-      // Twins share 4 out of 3 allowed: each gets only 2.
+      // Twins may share 4 when 3 is the limit: each gets only 2.
       expect(totalOf(wants)).toBeLessThanOrEqual(kind === 'twins' ? 4 : max)
       if (kind === 'greedy') expect(treatsIn(wants)).toHaveLength(2)
       if (kind === 'twins') expect(totalOf(wants) % 2).toBe(0)
@@ -31,10 +31,18 @@ describe('makeOrder', () => {
   })
 
   it('does not repeat the number of the guest before', () => {
-    everyOrder(({ kind, wants }, { welcomed, max, lastCount }) => {
-      if (welcomed === 0 || kind === 'twins' || (kind === 'greedy' && max === 2)) return
+    everyOrder(({ kind, wants }, { welcomed, lastCount }) => {
+      if (welcomed === 0 || kind === 'twins') return
       expect(totalOf(wants)).not.toBe(lastCount)
     })
+  })
+
+  it('asks for every number up to five from the second guest on, the large ones most', () => {
+    const random = seeded(4)
+    const seen = [0, 0, 0, 0, 0, 0]
+    for (let i = 0, lastCount = 1; i < 1000; i++) seen[(lastCount = totalOf(makeOrder({ welcomed: 1, seat: 1, max: 5, lastCount, recent: [] }, random).wants))]++
+    expect(seen.slice(1).every((n) => n > 50)).toBe(true)
+    expect(seen[4] + seen[5]).toBeGreaterThan(550)
   })
 
   it('lets nobody come again soon, and shows a copycat somebody else', () => {

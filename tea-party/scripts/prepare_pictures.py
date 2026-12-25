@@ -3,7 +3,7 @@
 (public/images/) and into the icon for the home screen (public/icon.png).
 
 Usage: python3 tea-party/scripts/prepare_pictures.py [output folder]
-The originals, hands, things, cake and room, are in art/.
+The originals, hands, things, cake, room and table, are in art/.
 Requires Pillow + numpy.
 """
 import sys
@@ -16,7 +16,10 @@ PUBLIC = Path(__file__).parent.parent / 'public'
 IMAGES = PUBLIC / 'images'
 HANDS = [['hand-1', 'hand-2', 'hand-3', 'hand-4', 'hand-5']]
 THINGS = [['jelly', 'cookie', 'ice', 'plate'], ['icon-bell', 'icon-note', 'icon-note-off', 'bird']]
-SIZES = {'plate': 640, 'bird': 320}
+SIZES = {'plate': 640}
+# Drawn, but not in the game.
+UNUSED = {'bird'}
+TABLE = [['cream', 'blueberry', 'orange', 'macaron'], ['teacup', 'teapot', 'cupcake', 'vase']]
 # How far green stands out: pale mint stays below CLEAR_FROM.
 CLEAR_FROM, CLEAR_AT = 0.22, 0.80
 # What the white cream is multiplied with.
@@ -125,7 +128,11 @@ def main() -> None:
         pictures[name] = square
     things = cut_up(without_green(load(folder, 'things')), THINGS)
     for name, thing in things.items():
+        if name in UNUSED:
+            continue
         pictures[name] = scaled(thing, SIZES['plate'] / thing.width) if name == 'plate' else squared(thing, SIZES.get(name, 256))
+    for name, thing in cut_up(without_green(load(folder, 'table')), TABLE).items():
+        pictures[name] = squared(thing, 256)
     cake = squared(trimmed(without_green(load(folder, 'cake'))), 900)
     pictures |= {f'cake-{color}': tinted(cake, tint) for color, tint in CAKES.items()}
     room = load(folder, 'room')

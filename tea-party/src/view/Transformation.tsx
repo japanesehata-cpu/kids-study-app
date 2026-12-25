@@ -12,7 +12,7 @@ const OUTLINE = '#8a5a48'
 
 /** What the treats do to a guest: the kind of treat decides what happens, and their number
  * how much of it (docs/functional-design.md 3.4). Without `effects`, just the guest. */
-export function Transformation({ effects, exact, children }: { effects: Counts | null; exact: boolean; children: ReactNode }) {
+export function Transformation({ effects, children }: { effects: Counts | null; children: ReactNode }) {
   const { strawberry = 0, lemon = 0, cookie = 0, jelly = 0, ice = 0 } = effects ?? {}
   // Lying on its side, the phone has little room above a guest.
   const lift = jelly * (window.innerHeight < 500 ? 3 : 8)
@@ -43,7 +43,7 @@ export function Transformation({ effects, exact, children }: { effects: Counts |
           lemon
             ? { scaleX: [1, 1 - lemon * 0.05, 1 + lemon * 0.02, 1], scaleY: [1, 1 - lemon * 0.03, 1 + lemon * 0.03, 1], x: [0, -lemon * 1.6, lemon * 1.6, -lemon * 1.6, lemon * 1.6, 0] }
             : effects
-              ? { scale: exact ? [1, 1.25, 1.12] : [1, 1.1, 1] }
+              ? { scale: [1, 1.25, 1.12] }
               : { scale: 1 }
         }
         transition={lemon ? { duration: 0.55, repeat: Infinity, repeatDelay: 0.5, delay: STARTS } : { duration: 0.6, delay: effects ? STARTS : 0 }}

@@ -15,6 +15,7 @@ export function TeaParty({ start, onHome }: { start: Place; onHome: () => void }
   const [place, setPlace] = useState<Place>(start)
   const [save, setSave] = useState<Save>(() => (start === 'party' ? invite(loadSave(), random) : loadSave()))
   const [served, setServed] = useState<Served | null>(null)
+  const [fresh, setFresh] = useState(false)
   // Two touches can arrive before React has drawn the first, so changes build on this and
   // not on the state of the last render.
   const latest = useRef(save)
@@ -28,11 +29,12 @@ export function TeaParty({ start, onHome }: { start: Place; onHome: () => void }
   }
   const nextGuest = () => {
     setServed(null)
+    setFresh(false)
     update(invite(latest.current, random))
     setPlace('party')
   }
 
-  if (place === 'shelf') return <ShelfScreen cakes={save.cakes} onHome={onHome} onPlay={nextGuest} />
+  if (place === 'shelf') return <ShelfScreen cakes={save.cakes} fresh={fresh} onHome={onHome} onPlay={nextGuest} />
   if (save.cake && !served) {
     return (
       <CakeScreen
@@ -42,6 +44,7 @@ export function TeaParty({ start, onHome }: { start: Place; onHome: () => void }
         onDone={() => {
           playDone()
           update(finishCake(latest.current))
+          setFresh(true)
           setPlace('shelf')
         }}
         onHome={onHome}

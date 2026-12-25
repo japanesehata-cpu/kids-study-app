@@ -25,7 +25,7 @@ export class ErrorBoundary extends Component<Props, { failed: boolean }> {
     return (
       <div className="screen error">
         <span className="error-art">
-          <PrincessArt />
+          <PrincessArt whole />
         </span>
         <BigButton
           className="icon"

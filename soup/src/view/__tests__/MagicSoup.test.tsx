@@ -174,6 +174,20 @@ it('moves friends in the castle, also after changing rooms while holding one', (
   vi.restoreAllMocks()
 })
 
+it('falls back to the drawings when pictures cannot be loaded', () => {
+  const { container } = render(<MagicSoup onHome={() => {}} />)
+  const star = () => container.querySelector('[data-ingredient=star]')!
+  expect(star().querySelector('svg')).toBeNull()
+  fireEvent.error(star().querySelector('img')!)
+  expect(star().querySelector('img')).toBeNull()
+  expect(star().querySelector('svg')).not.toBeNull()
+  fireEvent.error(container.querySelector('.soup-princess image')!)
+  expect(container.querySelector('.soup-princess image')).toBeNull()
+  expect(container.querySelector('.soup-princess svg')).not.toBeNull()
+  tap(button('ほし'))
+  expect(saved().pot).toEqual(['star'])
+})
+
 it('works by clicks without touches, as VoiceOver sends them', () => {
   render(<MagicSoup onHome={() => {}} />)
   times(3, () => fireEvent.click(button('リボン')))

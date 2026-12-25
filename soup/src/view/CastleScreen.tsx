@@ -3,6 +3,7 @@ import { useRef, useState, type RefObject } from 'react'
 import { BigButton } from '../lib/BigButton'
 import { ROOM_SIZE, roomCount, type Friend as FriendData } from '../rules/friends'
 import { Friend } from './Friend'
+import { usePicture } from './pictures'
 import { PotArt } from './PotArt'
 import { SoupHeader } from './SoupHeader'
 import { playHold } from './sounds'
@@ -20,7 +21,7 @@ interface Props {
 /** Less than elsewhere: friends are moved by small steps, too. */
 const SLACK = 20
 
-const WALLS = ['#ffe3ee', '#dff2fd', '#f0e6ff', '#fff3d6']
+const WALLS = ['#fff3f8', '#f1faff', '#f7f1ff', '#fff9e9']
 
 export function CastleScreen({ friends, onPlace, onHome, onKitchen }: Props) {
   const rooms = roomCount(friends)
@@ -92,6 +93,8 @@ function Resident({ friend, floor, touches, onPlace }: ResidentProps) {
 }
 
 function RoomArt() {
+  const { url, onError } = usePicture('castle')
+  if (url) return <img className="soup-room-art" src={url} alt="" draggable={false} onError={onError} />
   return (
     <svg className="soup-room-art" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <path d="M0 250h300v150H0z" fill="#fff" opacity={0.55} />

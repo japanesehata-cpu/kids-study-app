@@ -21,7 +21,7 @@
 
 .start-art {
   display: block;
-  width: min(56vw, 34dvh, 280px);
+  width: min(46vw, 19dvh, 190px);
 }
 
 .start-play {
@@ -47,7 +47,7 @@
 }
 
 .error-art {
-  width: 180px;
+  width: 130px;
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
@@ -69,6 +69,6 @@
   }
 
   .start-art {
-    width: 38dvh;
+    width: 22dvh;
   }
 }

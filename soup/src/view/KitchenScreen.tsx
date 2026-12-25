@@ -11,6 +11,7 @@ import { Friend } from './Friend'
 import { FriendArt } from './FriendArt'
 import { GuideHand, type Gesture } from './GuideHand'
 import { IngredientArt } from './IngredientArt'
+import { pictureUrl } from './pictures'
 import { Pot } from './Pot'
 import { PotArt } from './PotArt'
 import { PrincessArt } from './PrincessArt'
@@ -96,7 +97,7 @@ export function KitchenScreen({ save, served, fresh, onAdd, onServe, onNext, onH
           : null
 
   return (
-    <div className="screen soup-kitchen" data-phase={phase}>
+    <div className="screen soup-kitchen" style={{ backgroundImage: `url(${pictureUrl('kitchen')})` }} data-phase={phase}>
       <SoupHeader onHome={onHome}>
         <BigButton className="icon" label={S.castle} onClick={onCastle}>
           🏰

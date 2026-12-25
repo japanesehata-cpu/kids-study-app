@@ -12,6 +12,8 @@ kids-study-app/
     ├── vite.config.ts           # soup/ 専用のビルドと PWA の設定
     ├── tsconfig.json            # soup/ 専用の TypeScript の設定
     ├── public/icon.png          # ホーム画面のアイコン
+    ├── public/images/           # ココ、材料、背景の画像
+    ├── scripts/                 # 画像を加工する道具
     └── src/
         ├── main.tsx             # 起動処理
         ├── app/                 # 入れ物：はじめの画面、画面の切替、エラー時の画面、更新
@@ -25,6 +27,8 @@ kids-study-app/
 | パス | 置くもの | 置かないもの |
 |---|---|---|
 | `docs/` | 6種の永続的ドキュメント | 作業メモ、進捗 |
+| `public/images/` | 加工を終えた画像（WebP） | Gemini からダウンロードしたままの画像 |
+| `scripts/` | 素材を作るときだけ使う道具 | アプリが実行時に使うもの |
 | `src/app/` | アプリの入れ物 | 遊びのルールや画面 |
 | `src/rules/` | 純粋な関数、型、材料と数値の表 | React、ブラウザの API、音、保存、時刻 |
 | `src/state/` | 操作を受けて次の状態を作る処理、保存データの読み書きと検査 | 画面の部品 |

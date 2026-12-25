@@ -1,7 +1,29 @@
+import { usePicture } from './pictures'
 import { Crown } from './shapes'
 
-/** ココ, who runs the kitchen. `fingers` counts what is in the pot, the way the child counts. */
-export function PrincessArt({ fingers }: { fingers?: number }) {
+const SKIN = { fill: '#ffe2cf', edge: '#6e4436' }
+
+/** ココ, who runs the kitchen. `fingers` counts what is in the pot, the way the child counts.
+ * `whole` shows her down to the shoes; in the kitchen she stands behind the pot. */
+export function PrincessArt({ fingers, whole = false }: { fingers?: number; whole?: boolean }) {
+  const { url, onError } = usePicture('princess')
+  if (!url) return <DrawnPrincess fingers={fingers} />
+  return (
+    <svg viewBox={whole ? '20 -8 144 284' : '0 0 200 220'} aria-hidden="true" overflow="visible">
+      <image href={url} x={21} y={-7} width={142} height={281} onError={onError} />
+      {fingers !== undefined && (
+        <g>
+          {/* Covers the arm that the picture shows behind her back. */}
+          <path d="M126 173Q128 190 146 184 166 176 172 128" stroke={SKIN.edge} strokeWidth={17} fill="none" />
+          <path d="M126 172Q128 190 146 184 166 176 172 126" stroke={SKIN.fill} strokeWidth={14} fill="none" />
+          <Hand fingers={fingers} />
+        </g>
+      )}
+    </svg>
+  )
+}
+
+function DrawnPrincess({ fingers }: { fingers?: number }) {
   return (
     <svg viewBox="0 0 200 220" aria-hidden="true" overflow="visible">
       <path d="M48 92Q30 160 44 178 60 186 66 160M152 92Q170 160 156 178 140 186 134 160" fill="#c98f6b" stroke="#a56d4b" strokeWidth={3} />
@@ -45,18 +67,18 @@ export function PrincessArt({ fingers }: { fingers?: number }) {
 function Hand({ fingers }: { fingers: number }) {
   return (
     <g transform="translate(176 110)">
-      <g stroke="#e0a88c" strokeWidth={13} strokeLinecap="round">
+      <g stroke={SKIN.edge} strokeWidth={12} strokeLinecap="round">
         {[-13, 0, 13].slice(0, fingers).map((x) => (
           <path key={x} d={`M${x * 0.7}-10 ${x * 1.3}-38`} />
         ))}
       </g>
-      <g stroke="#ffd8c2" strokeWidth={9} strokeLinecap="round">
+      <g stroke={SKIN.fill} strokeWidth={9} strokeLinecap="round">
         {[-13, 0, 13].slice(0, fingers).map((x) => (
           <path key={x} d={`M${x * 0.7}-8 ${x * 1.3}-38`} />
         ))}
       </g>
-      <ellipse rx={18} ry={16} fill="#ffd8c2" stroke="#e0a88c" strokeWidth={2.5} />
-      <path d="M-11 2Q0 10 11 1" stroke="#e0a88c" strokeWidth={2.5} strokeLinecap="round" fill="none" />
+      <ellipse rx={18} ry={16} fill={SKIN.fill} stroke={SKIN.edge} strokeWidth={1.5} />
+      <path d="M-11 2Q0 10 11 1" stroke={SKIN.edge} strokeWidth={1.5} strokeLinecap="round" fill="none" />
     </g>
   )
 }

@@ -12,7 +12,19 @@
   z-index: 3;
 }
 
-/* Kitchen */
+/* Kitchen. Without its picture, the plain colours of the page show. */
+.soup-kitchen {
+  background-position: 50% 100%;
+  background-size: cover;
+}
+
+.soup-ingredient {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .soup-stage {
   position: relative;
   flex: 1;
@@ -189,7 +201,7 @@
   z-index: 5;
 }
 
-.soup-item.clue svg {
+.soup-item.clue .soup-ingredient {
   animation: soup-sway 0.8s ease-in-out infinite alternate;
   filter: drop-shadow(0 0 6px #ffc93c);
 }
@@ -379,9 +391,14 @@
   box-shadow: 0 6px 0 var(--shadow);
 }
 
+/* Multiplied with the colour of the room, which tells the rooms apart. */
 .soup-room-art {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: multiply;
 }
 
 /* Inset by about half a friend, so that nobody can be lost over the edge. */
@@ -434,6 +451,11 @@
     grid-template: auto minmax(0, 1fr) / 1fr 1fr;
     justify-items: center;
     align-items: end;
+  }
+
+  /* The part of the picture where the wall meets the counter. */
+  .soup-kitchen {
+    background-position: 50% 58%;
   }
 
   .soup-castle {

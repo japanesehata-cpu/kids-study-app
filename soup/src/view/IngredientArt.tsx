@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 import type { Ingredient } from '../rules/ingredients'
+import { usePicture } from './pictures'
 import { RAINBOW } from './rainbow'
 import { Bubble, Crown, Flower, Ribbon, Shoe, Star, Wing } from './shapes'
 
-/* Simple drawings for trying the game out; finished pictures replace them later, and these
- * stay as the fallback (docs/product-requirements.md 9). */
+/* Shown when a picture cannot be loaded (docs/architecture.md 8). */
 
 const ART: Record<Ingredient, ReactNode> = {
   strawberry: (
@@ -77,8 +77,10 @@ const ART: Record<Ingredient, ReactNode> = {
 }
 
 export function IngredientArt({ id }: { id: Ingredient }) {
+  const { url, onError } = usePicture(id)
+  if (url) return <img className="soup-ingredient" src={url} alt="" draggable={false} onError={onError} />
   return (
-    <svg viewBox="-48 -48 96 96" aria-hidden="true">
+    <svg className="soup-ingredient" viewBox="-48 -48 96 96" aria-hidden="true">
       {ART[id]}
     </svg>
   )

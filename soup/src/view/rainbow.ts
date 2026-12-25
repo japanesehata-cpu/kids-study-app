@@ -1,1 +1,1 @@
-export const RAINBOW = ['#ff8fa8', '#ffc36b', '#fff08a', '#9be0a4', '#8ccbf5']
+export const RAINBOW = ['#f79fae', '#fcdf8b', '#aed6b8', '#9cc6e6']

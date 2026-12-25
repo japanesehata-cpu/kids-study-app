@@ -24,11 +24,14 @@ const PIROUETTE: Moves = { scaleX: [1, -1, 1, -1, 1], y: [0, -20, -26, -20, 0] }
 
 export function useJoy(species: Species) {
   const controls = useAnimationControls()
-  const rejoice = () => {
-    playCry(species)
+  const dance = () => {
     void controls.start({ ...(isSpecial(species) ? PIROUETTE : JOY[species]), transition: { duration: 0.8 } })
   }
-  return { controls, rejoice }
+  const rejoice = () => {
+    playCry(species)
+    dance()
+  }
+  return { controls, dance, rejoice }
 }
 
 export type Joy = ReturnType<typeof useJoy>

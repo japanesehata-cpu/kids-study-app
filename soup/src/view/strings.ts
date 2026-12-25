@@ -16,6 +16,8 @@ export const S = {
   previousRoom: 'まえの へや',
   nextRoom: 'つぎの へや',
   wish: 'あいたいな',
+  seat: 'が すきな こ',
+  emptySeat: 'クッション',
 }
 
 export const INGREDIENT_NAMES: Record<Ingredient, string> = {

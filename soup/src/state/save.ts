@@ -1,28 +1,26 @@
-import { ANIMALS, FRIENDS_MAX, SPECIALS, type Friend, type Species } from '../rules/friends'
+import { ANIMALS, SPECIALS, seatOf, type Friend, type Species } from '../rules/friends'
 import { INGREDIENTS, POT_SIZE, availableIngredients, fits, isFinery, isTreat, shelfOf, type Ingredient } from '../rules/ingredients'
-import { WISH_LEVELS, type Wish, type WishLevel } from '../rules/wish'
+import type { Wish } from '../rules/wish'
 import { readJson, writeJson } from '../lib/storage'
 
 export const SAVE_KEY = 'magic-soup:save:v1'
 
 export interface Save {
-  version: 1
+  /** 1: friends of one species could be many, in rooms without seats. */
+  version: 2
   pot: Ingredient[]
-  /** Oldest first. */
+  /** One of each species; who came last is the last. */
   friends: Friend[]
   totalFriends: number
   /** What the child finds on the shelves; new ingredients join it with the next soup. */
   shelf: Ingredient[]
   wish: Wish | null
-  wishLevel: WishLevel
-  /** Wishes granted on this level. */
-  granted: number
   soupsSinceWish: number
   guideDone: boolean
 }
 
 export function emptySave(): Save {
-  return { version: 1, pot: [], friends: [], totalFriends: 0, shelf: availableIngredients(0), wish: null, wishLevel: 1, granted: 0, soupsSinceWish: 0, guideDone: false }
+  return { version: 2, pot: [], friends: [], totalFriends: 0, shelf: availableIngredients(0), wish: null, soupsSinceWish: 0, guideDone: false }
 }
 
 export function writeSave(save: Save): void {
@@ -44,12 +42,12 @@ function readFriend(raw: unknown): Friend[] {
 function readWish(raw: unknown, shelf: Ingredient[]): Wish | null {
   if (!isRecord(raw) || !Array.isArray(raw.wanted) || raw.wanted.length === 0) return null
   // A wish for something that is not on the shelf, or for two things of one shelf, could
-  // never have been made here; one without a treat is from before there were any.
+  // never have been made here; one without a treat or without finery is from before customers.
   if (!raw.wanted.every((i) => shelf.includes(i))) return null
-  const [treat, ...finery] = raw.wanted as Ingredient[]
-  if (!isTreat(treat) || !finery.every(isFinery)) return null
-  if (new Set(finery.map(shelfOf)).size !== finery.length) return null
-  return { wanted: [treat, ...finery], misses: isCount(raw.misses) ? raw.misses : 0 }
+  const [treat, loved, ...more] = raw.wanted as Ingredient[]
+  if (!isTreat(treat) || !loved || !isFinery(loved) || !more.every(isFinery)) return null
+  if (new Set([loved, ...more].map(shelfOf)).size !== raw.wanted.length - 1) return null
+  return { wanted: [treat, loved, ...more], misses: isCount(raw.misses) ? raw.misses : 0 }
 }
 
 /** Reads the save piece by piece: a damaged part goes back to its initial state without
@@ -58,8 +56,11 @@ export function loadSave(): Save {
   const save = emptySave()
   const raw = readJson(SAVE_KEY)
   if (!isRecord(raw)) return save
-  if (Array.isArray(raw.friends)) save.friends = raw.friends.flatMap(readFriend).slice(-FRIENDS_MAX)
-  save.totalFriends = Math.max(isCount(raw.totalFriends) ? raw.totalFriends : 0, save.friends.length)
+  const friends = Array.isArray(raw.friends) ? raw.friends.flatMap(readFriend) : []
+  // Of several, the newest stays.
+  save.friends = friends.filter((f, i) => friends.findLastIndex((other) => other.species === f.species) === i)
+  if (raw.version !== 2) save.friends = save.friends.map((f) => ({ ...f, ...seatOf(f.species) }))
+  save.totalFriends = Math.max(isCount(raw.totalFriends) ? raw.totalFriends : 0, friends.length)
   const available = availableIngredients(save.totalFriends)
   const shelf = Array.isArray(raw.shelf) ? available.filter((i) => (raw.shelf as unknown[]).includes(i)) : []
   // Saves from before there was a shelf, or from before there were treats, have all of them at once.
@@ -68,9 +69,6 @@ export function loadSave(): Save {
     save.pot = raw.pot.filter((i) => save.shelf.includes(i)).reduce<Ingredient[]>((pot, i) => (fits(pot, i) ? [...pot, i] : pot), [])
   }
   save.wish = readWish(raw.wish, save.shelf)
-  const level = WISH_LEVELS.find((l) => l === raw.wishLevel)
-  if (level) save.wishLevel = level
-  if (isCount(raw.granted)) save.granted = raw.granted
   if (isCount(raw.soupsSinceWish)) save.soupsSinceWish = raw.soupsSinceWish
   save.guideDone = raw.guideDone === true
   return save

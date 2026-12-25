@@ -56,10 +56,20 @@ export function playPeek(animal: Animal): void {
   playTones(later(cryOf(animal), 0.5))
 }
 
-export function playReveal(guests: Species[], granted: boolean): void {
+/** The bell on the shop door. */
+export function playCustomer(): void {
+  playTones([14, 17, 14, 17].map((n, i) => bell(n, 0.35 + i * 0.13, 0.6, 0.07)))
+}
+
+/** Everybody in a full room of the castle dances. */
+export function playParty(): void {
+  playTones([5, 7, 9, 12, 9, 12, 14].map((n, i) => bell(n, 0.3 + i * 0.13, 0.5, 0.09)))
+}
+
+export function playReveal(species: Species, granted: boolean): void {
   playTones([0, 0.12, 0.24, 0.36].map((at, i) => ({ freq: 180 + i * 40, to: 260 + i * 50, at, length: 0.09, volume: 0.1 })))
   playTones([5, 7, 9, 12].map((n, i) => bell(n, 0.6 + i * 0.07, 0.7, 0.1)))
-  guests.forEach((species, i) => playTones(later(cryOf(species), 1.05 + i * 0.45)))
+  playTones(later(cryOf(species), 1.05))
   if (!granted) return
   hushBgm(3.4)
   const tune = [10, 9, 10, 12, 14, 12, 15]

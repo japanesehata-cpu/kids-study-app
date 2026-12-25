@@ -26,7 +26,7 @@ export const ANIMAL_OF: Record<Treat, Animal> = {
   flame: 'dragon',
 }
 
-/** Who comes along when both pieces of finery are this one. */
+/** docs/functional-design.md 3.6: which customer loves this finery. */
 export const SPECIAL_OF: Record<Finery, Special> = {
   strawberry: 'strawberryFairy',
   drop: 'mermaid',
@@ -50,32 +50,15 @@ export const isSpecial = (species: Species): species is Special => SPECIALS.incl
 /** A full pot: one treat and two pieces of finery. */
 export type Soup = [Treat, Finery, Finery]
 
-/** The animal first, and perhaps a special friend with it. */
-export function guestsOf([treat, one, other]: Soup): Species[] {
-  return one === other ? [ANIMAL_OF[treat], SPECIAL_OF[one]] : [ANIMAL_OF[treat]]
-}
-
 export interface Friend {
-  /** Kept, although the soup decides it: friends from before these rules stay who they were. */
+  /** The soup does not tell it for customers, nor for friends from before there were treats. */
   species: Species
-  /** In the order of adding. Friends from before there were treats have finery only. */
+  /** In the order of adding; for a customer, the soup that granted the wish. Friends from before there were treats have finery only. */
   ingredients: Ingredient[]
   /** Where in the room, 0–1 from the top left. */
   x: number
   y: number
 }
-
-export const ROOM_SIZE = 5
-export const FRIENDS_MAX = 300
-
-/** Where newcomers stand until the child moves them. */
-const SPOTS = [
-  { x: 0.5, y: 0.5 },
-  { x: 0.2, y: 0.36 },
-  { x: 0.8, y: 0.36 },
-  { x: 0.24, y: 0.78 },
-  { x: 0.76, y: 0.78 },
-]
 
 export type Random = () => number
 
@@ -83,13 +66,34 @@ export function pick<T>(from: T[], random: Random): T {
   return from[Math.min(from.length - 1, Math.floor(random() * from.length))]
 }
 
-/** Once the castle is full, the oldest friends leave a whole room at a time, so that
- * everybody else stays together with the same roommates. */
-export function moveIn(friends: Friend[], species: Species, ingredients: Ingredient[]): Friend[] {
-  const kept = friends.length >= FRIENDS_MAX ? friends.slice(ROOM_SIZE) : friends
-  return [...kept, { species, ingredients, ...SPOTS[kept.length % ROOM_SIZE] }]
-}
+/** docs/functional-design.md 3.5: everybody has a seat of their own. Who can come first lives in front. */
+export const ROOMS: Species[][] = [
+  ['rabbit', 'chick', 'bear', 'kitten'],
+  ['puppy', 'squirrel', 'penguin', 'sheep'],
+  ['lion', 'owl', 'unicorn', 'dragon'],
+  ['strawberryFairy', 'mermaid', 'starWizard', 'flowerFairy'],
+  ['smallPrincess', 'ballerina', 'sunFairy', 'bubbleFairy'],
+  ['angel', 'grapeWitch', 'rainbowQueen', 'shoemaker'],
+]
 
-export function roomCount(friends: Friend[]): number {
-  return Math.max(1, Math.ceil(friends.length / ROOM_SIZE))
+const SEATS = [
+  { x: 0.2, y: 0.44 },
+  { x: 0.8, y: 0.44 },
+  { x: 0.2, y: 0.88 },
+  { x: 0.8, y: 0.88 },
+]
+
+export const roomOf = (species: Species): number => ROOMS.findIndex((room) => room.includes(species))
+export const seatOf = (species: Species) => SEATS[ROOMS[roomOf(species)].indexOf(species)]
+
+const LOVES = Object.fromEntries([...Object.entries(ANIMAL_OF), ...Object.entries(SPECIAL_OF)].map(([id, species]) => [species, id])) as Record<Species, Ingredient>
+
+/** What to put on the empty seat: the treat of an animal, the finery of a customer. */
+export const lovedBy = (species: Species): Ingredient => LOVES[species]
+
+/** One of each species lives in the castle. Who comes again changes clothes and keeps its place;
+ * the last one is always who came last. */
+export function moveIn(friends: Friend[], species: Species, ingredients: Ingredient[]): Friend[] {
+  const { x, y } = friends.find((f) => f.species === species) ?? seatOf(species)
+  return [...friends.filter((f) => f.species !== species), { species, ingredients, x, y }]
 }

@@ -32,6 +32,8 @@
   max-width: 480px;
   min-height: 0;
   --pot-width: min(66vw, 31dvh, 300px);
+  --wish: min(32vw, 17dvh, 140px);
+  --customer: min(37vw, 18dvh, 150px);
 }
 
 .soup-princess {
@@ -309,27 +311,14 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* On a small screen a second friend reaches the wish: its face matters more. */
-  z-index: 3;
-}
-
-.soup-arrivals {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--pot-width) * 0.4);
-  display: flex;
-  justify-content: center;
 }
 
 .soup-arrival-jump {
-  flex: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--pot-width) * 0.4);
   width: min(56vw, 30dvh, 250px);
-}
-
-/* Two together keep a little apart; the frames have air at their sides. */
-[data-guests='2'] .soup-arrival-jump {
-  width: min(47vw, 24dvh, 220px);
+  margin-left: calc(min(56vw, 30dvh, 250px) / -2);
 }
 
 .soup-arrival-friend {
@@ -417,16 +406,28 @@
   font-size: 30px;
 }
 
+.soup-customer {
+  position: absolute;
+  right: 0;
+  /* Behind the rim of the pot, or lower where the bubble needs the room. */
+  bottom: min(var(--pot-width) * 0.45, 100% - var(--wish) * 1.12 - var(--customer) * 1.17);
+  width: var(--customer);
+}
+
+.soup-customer > button {
+  display: block;
+  width: 100%;
+}
+
 .soup-wish {
   position: absolute;
   top: 0;
   right: 0;
-  width: min(32vw, 17dvh, 140px);
+  width: var(--wish);
   padding: 10px 14px 8px;
   border-radius: 46% 50% 48% 44%;
   background: var(--card);
   box-shadow: 0 4px 0 var(--shadow);
-  z-index: 2;
 }
 
 .soup-wish::before,
@@ -438,15 +439,15 @@
 }
 
 .soup-wish::before {
-  left: -4px;
-  bottom: -4px;
+  left: 46%;
+  bottom: -12px;
   width: 20px;
   height: 20px;
 }
 
 .soup-wish::after {
-  left: -16px;
-  bottom: -14px;
+  left: 52%;
+  bottom: -26px;
   width: 11px;
   height: 11px;
 }
@@ -529,7 +530,25 @@
 /* Inset by about half a friend, so that nobody can be lost over the edge. */
 .soup-floor {
   position: absolute;
-  inset: 76px 56px 68px;
+  inset: min(76px, 9dvh) 56px min(68px, 8dvh);
+}
+
+.soup-seat {
+  position: absolute;
+  width: clamp(76px, 12dvh, 96px);
+  aspect-ratio: 1.25;
+  /* Its lower edge is where the feet of a resident would be. */
+  margin: calc(min(33vw, 19dvh, 150px) * 0.55 - clamp(76px, 12dvh, 96px) * 0.8) 0 0 calc(clamp(76px, 12dvh, 96px) / -2);
+  padding: 7px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 5px 0 var(--shadow);
+}
+
+.soup-party {
+  z-index: 150;
+  pointer-events: none;
 }
 
 .soup-resident {

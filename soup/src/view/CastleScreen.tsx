@@ -1,20 +1,23 @@
 import { motion } from 'framer-motion'
-import { useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { BigButton } from '../lib/BigButton'
-import { ROOM_SIZE, roomCount, type Friend as FriendData } from '../rules/friends'
+import { ROOMS, lovedBy, roomOf, seatOf, type Friend as FriendData, type Species } from '../rules/friends'
+import type { Ingredient } from '../rules/ingredients'
 import { Friend } from './Friend'
 import { IconArt } from './IconArt'
+import { IngredientArt } from './IngredientArt'
 import { usePicture } from './pictures'
 import { PotArt } from './PotArt'
 import { SoupHeader } from './SoupHeader'
-import { playHold } from './sounds'
-import { S, SPECIES_NAMES } from './strings'
+import { playHold, playParty } from './sounds'
+import { INGREDIENT_NAMES, S, SPECIES_NAMES } from './strings'
 import { useJoy } from './useJoy'
 import { createTouches, useCarry, type Touches } from './useCarry'
 
 interface Props {
   friends: FriendData[]
-  onPlace: (index: number, x: number, y: number) => void
+  shelf: Ingredient[]
+  onPlace: (species: Species, x: number, y: number) => void
   onHome: () => void
   onKitchen: () => void
 }
@@ -23,36 +26,56 @@ interface Props {
 const SLACK = 20
 
 /** Turns the colours of the picture, in degrees, so that every room looks like another one. */
-const HUES = [0, -60, 160, -130]
+const HUES = [0, -60, 160, -130, 40, -95]
+/** The dance of a full room starts when the child has seen who is there. */
+const PARTY_AFTER_MS = 500
 
-export function CastleScreen({ friends, onPlace, onHome, onKitchen }: Props) {
-  const rooms = roomCount(friends)
-  const [room, setRoom] = useState(rooms - 1)
+export function CastleScreen({ friends, shelf, onPlace, onHome, onKitchen }: Props) {
+  const residentOf = (species: Species) => friends.find((f) => f.species === species)
+  const isOpen = (species: Species) => shelf.includes(lovedBy(species))
+  const rooms = ROOMS.flatMap((room, i) => (room.some((s) => residentOf(s) || isOpen(s)) ? [i] : []))
+  const [at, setAt] = useState(() => {
+    const last = friends.at(-1)
+    return last ? rooms.indexOf(roomOf(last.species)) : 0
+  })
+  const room = rooms[at]
+  const isFull = ROOMS[room].every(residentOf)
   const floor = useRef<HTMLDivElement>(null)
   const [touches] = useState(createTouches)
-  const first = room * ROOM_SIZE
+
+  useEffect(() => {
+    if (!isFull) return
+    const timer = setTimeout(playParty, PARTY_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [room, isFull])
 
   return (
     <div className="screen soup-castle">
       <SoupHeader onHome={onHome} />
       <div className="soup-room">
-        <span className="soup-room-art" style={{ filter: `hue-rotate(${HUES[room % HUES.length]}deg)` }}>
+        <span className="soup-room-art" style={{ filter: `hue-rotate(${HUES[room]}deg)` }}>
           <RoomArt />
         </span>
         <div className="soup-floor" ref={floor}>
-          {friends.slice(first, first + ROOM_SIZE).map((friend, i) => (
-            <Resident key={first + i} friend={friend} floor={floor} touches={touches} onPlace={(x, y) => onPlace(first + i, x, y)} />
-          ))}
+          {ROOMS[room].map((species) => {
+            const friend = residentOf(species)
+            return friend ? (
+              <Resident key={species} friend={friend} dances={isFull} floor={floor} touches={touches} onPlace={(x, y) => onPlace(species, x, y)} />
+            ) : (
+              <Seat key={species} species={species} open={isOpen(species)} />
+            )
+          })}
         </div>
+        {isFull && <Hearts key={room} />}
       </div>
       <div className="soup-castle-buttons">
-        <BigButton className={`icon soup-arrow${room === 0 ? ' gone' : ''}`} label={S.previousRoom} onClick={() => setRoom(Math.max(0, room - 1))}>
+        <BigButton className={`icon soup-arrow${at === 0 ? ' gone' : ''}`} label={S.previousRoom} onClick={() => setAt(Math.max(0, at - 1))}>
           <IconArt icon="arrow" back />
         </BigButton>
         <BigButton className="soup-again" label={S.kitchen} onClick={onKitchen}>
           <PotArt pot={[]} stirred={0} />
         </BigButton>
-        <BigButton className={`icon soup-arrow${room === rooms - 1 ? ' gone' : ''}`} label={S.nextRoom} onClick={() => setRoom(Math.min(rooms - 1, room + 1))}>
+        <BigButton className={`icon soup-arrow${at === rooms.length - 1 ? ' gone' : ''}`} label={S.nextRoom} onClick={() => setAt(Math.min(rooms.length - 1, at + 1))}>
           <IconArt icon="arrow" />
         </BigButton>
       </div>
@@ -60,15 +83,58 @@ export function CastleScreen({ friends, onPlace, onHome, onKitchen }: Props) {
   )
 }
 
+const place = ({ x, y }: { x: number; y: number }): CSSProperties => ({ left: `${x * 100}%`, top: `${y * 100}%`, zIndex: Math.round(y * 100) })
+
+/** Waits for somebody who has not come yet, and shows what they love as soon as it can be had. */
+function Seat({ species, open }: { species: Species; open: boolean }) {
+  const loved = lovedBy(species)
+  return (
+    <motion.button
+      type="button"
+      className="soup-seat"
+      aria-label={open ? `${INGREDIENT_NAMES[loved]}${S.seat}` : S.emptySeat}
+      style={place(seatOf(species))}
+      whileTap={{ scaleX: 1.14, scaleY: 0.82 }}
+      transition={{ type: 'spring', stiffness: 420, damping: 9 }}
+      onPointerDown={playHold}
+    >
+      {open && <IngredientArt id={loved} />}
+    </motion.button>
+  )
+}
+
+function Hearts() {
+  return [0, 1, 2, 3, 4, 5, 6].map((i) => (
+    <motion.span
+      key={i}
+      className="soup-heart soup-party"
+      style={{ left: `${6 + i * 13}%` }}
+      initial={{ y: 120, opacity: 0, scale: 0.4 }}
+      animate={{ y: -190, opacity: [0, 1, 1, 0], scale: 1 }}
+      transition={{ duration: 1.9, delay: 0.5 + (i % 4) * 0.22 }}
+    >
+      <IconArt icon={i % 2 ? 'heart' : 'sparkle'} />
+    </motion.span>
+  ))
+}
+
 interface ResidentProps {
   friend: FriendData
+  /** The room is full: everybody dances once. */
+  dances: boolean
   floor: RefObject<HTMLDivElement | null>
   touches: Touches
   onPlace: (x: number, y: number) => void
 }
 
-function Resident({ friend, floor, touches, onPlace }: ResidentProps) {
-  const { controls, rejoice } = useJoy(friend.species)
+function Resident({ friend, dances, floor, touches, onPlace }: ResidentProps) {
+  const { controls, dance, rejoice } = useJoy(friend.species)
+  const latestDance = useRef(dance)
+  useEffect(() => {
+    if (!dances) return
+    const timers = [0, 900].map((ms) => setTimeout(() => latestDance.current(), PARTY_AFTER_MS + ms))
+    return () => timers.forEach(clearTimeout)
+  }, [dances])
   const { x, y, handlers } = useCarry({
     touches,
     slack: SLACK,
@@ -87,7 +153,7 @@ function Resident({ friend, floor, touches, onPlace }: ResidentProps) {
       className="soup-resident"
       aria-label={SPECIES_NAMES[friend.species]}
       // Whoever stands lower is nearer.
-      style={{ x, y, left: `${friend.x * 100}%`, top: `${friend.y * 100}%`, zIndex: Math.round(friend.y * 100) }}
+      style={{ x, y, ...place(friend) }}
       whileTap={{ scale: 1.1, zIndex: 200 }}
       {...handlers}
     >

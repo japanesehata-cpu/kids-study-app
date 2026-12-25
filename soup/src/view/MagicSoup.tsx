@@ -48,7 +48,8 @@ export function MagicSoup({ start = 'kitchen', onHome }: { start?: Place; onHome
     return (
       <CastleScreen
         friends={save.friends}
-        onPlace={(index, x, y) => update(placeFriend(latest.current, index, x, y))}
+        shelf={save.shelf}
+        onPlace={(species, x, y) => update(placeFriend(latest.current, species, x, y))}
         onHome={onHome}
         onKitchen={nextSoup}
       />
@@ -65,7 +66,7 @@ export function MagicSoup({ start = 'kitchen', onHome }: { start?: Place; onHome
         if (!result) return
         update(result.save)
         setServed(result.served)
-        playReveal(result.served.friends.map((f) => f.species), result.served.granted)
+        playReveal(result.served.friend.species, result.served.granted)
       }}
       onNext={nextSoup}
       onHome={onHome}

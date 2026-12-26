@@ -1,0 +1,36 @@
+import { motion } from 'framer-motion'
+import { useEffect } from 'react'
+import { BigButton } from '../lib/BigButton'
+import { AnimalArt } from '../view/AnimalArt'
+import type { Place } from '../view/LetterZoo'
+import { loadPictures, placeStyle } from '../view/pictures'
+import { S } from '../view/strings'
+import { loadVoices } from '../view/voice'
+
+export function StartScreen({ onOpen }: { onOpen: (place: Place) => void }) {
+  useEffect(() => {
+    loadPictures()
+    loadVoices()
+  }, [])
+  return (
+    <div className="screen start">
+      <span className="start-place" style={placeStyle('garden')} aria-hidden="true" />
+      <h1>
+        <span className="start-moji">{[...'もじもじ'].map((letter, i) => <span key={i} style={{ animationDelay: `${i * 0.25}s` }}>{letter}</span>)}</span>
+        <span className="start-zoo-name">どうぶつえん</span>
+      </h1>
+      <BigButton className="start-play" label={S.play} onClick={() => onOpen('explore')}>
+        <span className="start-animals">
+          {(['rabbit', 'cat', 'bear'] as const).map((animal, i) => (
+            <motion.span key={animal} animate={{ y: [0, -10, 0] }} transition={{ duration: 2.2, delay: i * 0.35, repeat: Infinity, ease: 'easeInOut' }}>
+              <AnimalArt animal={animal} />
+            </motion.span>
+          ))}
+        </span>
+        <span className="start-label">{S.play}</span>
+      </BigButton>
+      <BigButton className="start-zoo" onClick={() => onOpen('zoo')}>{S.zoo}</BigButton>
+      <small className="start-credit">{S.voiceCredit}</small>
+    </div>
+  )
+}

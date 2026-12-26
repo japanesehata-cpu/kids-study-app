@@ -1,0 +1,461 @@
+.explore,
+.zoo {
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.place {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: 50% 30% / cover #dff3e4;
+}
+
+.zoo-header {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  max-width: 560px;
+}
+
+.area-name {
+  margin: 0;
+  padding: 6px 22px;
+  border: 3px solid var(--line);
+  border-radius: 18px;
+  background: var(--tile);
+  color: var(--line);
+  font-size: 24px;
+  box-shadow: 0 4px 0 var(--tile-edge);
+}
+
+/* Cards: who is hiding */
+
+.cards {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 480px;
+  margin: 10px 0 12px;
+}
+
+.card {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 150px;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 6px;
+  border: 3px solid transparent;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--text);
+  font-family: var(--font);
+  box-shadow: 0 4px 0 var(--shadow);
+  cursor: pointer;
+  transition: border-color 0.3s;
+}
+
+.card.done {
+  border-color: var(--pink);
+}
+
+.card-art {
+  width: 100%;
+  height: clamp(52px, 13dvh, 124px);
+}
+
+.cards[data-count='4'] .card-art {
+  height: clamp(52px, 11dvh, 92px);
+}
+
+.card-secret {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: #b7a3c4;
+  font-size: 56px;
+  font-weight: 800;
+}
+
+.slots {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+}
+
+/* As large as fits: the longest name has seven letters. */
+.slot {
+  --size: min(30px, calc((100cqw - (var(--letters) - 1) * 2px) / var(--letters)));
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: max(22px, var(--size));
+  border-radius: 8px;
+  background: #efe6f3;
+  font-size: calc(var(--size) * 0.8);
+  font-weight: 700;
+  line-height: 1;
+}
+
+[lang='en'] > .slot {
+  background: #dff0fb;
+  color: #2f7fb3;
+  /* Lowercase letters are narrow: in a long name they may be larger than their place. */
+  font-size: min(28px, calc(var(--size) * 1.4));
+}
+
+.slots.found > .slot {
+  background: none;
+  color: var(--pink-deep);
+}
+
+.slots.found[lang='en'] > .slot {
+  color: #2478b0;
+}
+
+/* The letters */
+
+.board-place {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+.board-frame {
+  position: relative;
+  width: min(100cqw, 460px, calc(100cqh * var(--cols) / var(--rows)));
+  aspect-ratio: var(--cols) / var(--rows);
+}
+
+.board {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.5);
+  touch-action: none;
+}
+
+.cell,
+.flower-cell {
+  position: relative;
+  padding: 5%;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+
+.flower-cell {
+  padding: 24%;
+  opacity: 0.9;
+}
+
+.letter {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 3px solid var(--line);
+  border-radius: 26%;
+  background: var(--tile);
+  color: var(--text);
+  font: 700 52cqmin / 1 var(--font);
+  box-shadow: 0 5px 0 var(--tile-edge);
+  cursor: pointer;
+  transition: transform 0.1s, background 0.15s;
+}
+
+.letter[lang='en'] {
+  color: #2b6f9e;
+  font-size: 60cqmin;
+  /* Lowercase letters sit low in their line. */
+  padding-bottom: 8%;
+}
+
+.letter.joined {
+  background: #ffc4da;
+  color: #a92f65;
+  transform: scale(1.06);
+}
+
+.letter.used {
+  border-color: #b9d9bd;
+  background: #e4f4e2;
+  color: #7ea886;
+  box-shadow: none;
+  transform: scale(0.94);
+}
+
+.letter.fidget {
+  animation: fidget 1.2s ease-in-out infinite;
+  background: #fff0b8;
+}
+
+.letter.shake {
+  animation: shake 0.35s ease-in-out;
+}
+
+@keyframes shake {
+  25%, 75% { transform: translateX(-4%); }
+  50% { transform: translateX(4%); }
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.45;
+}
+
+.lines polyline {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.trace-line {
+  stroke: var(--pink-deep);
+  stroke-width: 14px;
+}
+
+.found-line {
+  stroke: #8cc79a;
+  stroke-width: 10px;
+}
+
+.guide-hand {
+  position: absolute;
+  z-index: 5;
+  margin: -8px 0 0 -14px;
+  font-size: 46px;
+  pointer-events: none;
+}
+
+.pop-out {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 56%;
+  height: 62%;
+  margin: -31% 0 0 -28%;
+  pointer-events: none;
+}
+
+.pop-out .animal-art {
+  flex: 1;
+  min-height: 0;
+  filter: drop-shadow(0 0 0 #fff) drop-shadow(0 6px 8px var(--shadow));
+}
+
+.pop-name {
+  margin-top: 4px;
+  padding: 4px 18px;
+  border: 3px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  color: var(--pink-deep);
+  font-size: clamp(26px, 8vw, 40px);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pop-name[lang='en'] {
+  color: #2478b0;
+}
+
+/* The zoo */
+
+.residents {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-end;
+  justify-content: center;
+  gap: 2dvh 0;
+  width: 100%;
+  max-width: 520px;
+  margin: 0;
+  padding: 0 0 2dvh;
+  list-style: none;
+}
+
+.residents > li {
+  width: 33.3%;
+}
+
+/* Two behind, three or two in front. */
+.residents > li:nth-child(-n + 2),
+.residents[data-count='4'] > li {
+  width: 44%;
+}
+
+.resident {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--line);
+  font-family: var(--font);
+  cursor: pointer;
+}
+
+.resident-art {
+  position: relative;
+  display: block;
+  width: 92%;
+  height: min(20dvh, 38vw, 170px);
+}
+
+/* Its shadow on the ground, so that nobody floats. */
+.resident::before {
+  content: '';
+  order: 1;
+  width: 62%;
+  height: 12px;
+  margin: -8px 0 -4px;
+  border-radius: 50%;
+  background: rgba(90, 80, 60, 0.2);
+}
+
+.resident-art {
+  z-index: 1;
+}
+
+.resident.hiding .resident-art {
+  animation: fidget 3s ease-in-out infinite;
+  opacity: 0.75;
+}
+
+.sign {
+  order: 2;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  min-height: 52px;
+  margin-top: 2px;
+  padding: 3px 9px;
+  border: 3px solid var(--line);
+  border-radius: 12px;
+  background: #f9e0b9;
+  font-size: clamp(14px, 4.1vw, 18px);
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.sign > [lang='en'] {
+  color: #1f6b9c;
+}
+
+.hiding .sign {
+  background: #ece5df;
+  color: #8f7a86;
+}
+
+.zoo-buttons {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+}
+
+.zoo-buttons .main {
+  min-width: 150px;
+}
+
+.new-area {
+  animation: beckon 0.9s ease-in-out infinite;
+}
+
+@keyframes beckon {
+  50% { transform: scale(1.22); background: #fff0b8; }
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti span {
+  position: absolute;
+  top: 0;
+  width: 11px;
+  height: 15px;
+}
+
+/* Sideways: the cards to the left, the letters to the right. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .explore {
+    display: grid;
+    grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1.1fr);
+    column-gap: 14px;
+    padding-left: calc(env(safe-area-inset-left) + 12px);
+    padding-right: calc(env(safe-area-inset-right) + 12px);
+  }
+
+  .explore .board-place {
+    grid-area: 1 / 2 / 3 / 3;
+    height: 100%;
+  }
+
+  .explore .cards {
+    flex-wrap: wrap;
+    align-content: center;
+    align-self: center;
+  }
+
+  .cards[data-count='4'] .card {
+    flex-basis: 40%;
+  }
+
+  .card-art {
+    height: 20dvh;
+  }
+
+  .residents {
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    max-width: 780px;
+  }
+
+  .residents > li:nth-child(n) {
+    width: 20%;
+  }
+
+  .resident-art {
+    height: 34dvh;
+  }
+
+  .zoo-buttons .big-button {
+    min-height: 60px;
+  }
+}

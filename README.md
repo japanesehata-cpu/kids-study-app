@@ -9,6 +9,7 @@
 | おとぎパズル | `otogi-puzzle/` | 妖精・プリンセス・動物のパズルゲーム | https://japanesehata-cpu.github.io/kids-study-app/otogi-puzzle/ | [docs](otogi-puzzle/docs/product-requirements.md) |
 | まほうの スープやさん | `soup/` | 小さな子ども向けの、材料をまぜて遊ぶゲーム | https://japanesehata-cpu.github.io/kids-study-app/soup/ | [docs](soup/docs/product-requirements.md) |
 | プリンセスの おちゃかい | `tea-party/` | 小さな子ども向けの、ほしい数だけおやつを運ぶゲーム | https://japanesehata-cpu.github.io/kids-study-app/tea-party/ | [docs](tea-party/docs/product-requirements.md) |
+| もじもじ どうぶつえん | `letter-zoo/` | 文字をつないで、隠れている動物を日本語と英語で見つけるゲーム | https://japanesehata-cpu.github.io/kids-study-app/letter-zoo/ | [docs](letter-zoo/docs/product-requirements.md) |
 
 各アプリの仕様・設計は、そのフォルダーの `docs/` の6ファイルが正です。実装より先にこちらを読んでください。
 
@@ -19,6 +20,7 @@ kids-study-app/
 ├── otogi-puzzle/          # アプリ
 ├── soup/                  # アプリ
 ├── tea-party/             # アプリ
+├── letter-zoo/            # アプリ
 ├── scripts/build.mjs      # 全アプリのビルド
 ├── package.json           # 依存パッケージと npm スクリプト（全アプリ共用）
 ├── vitest.config.ts       # テスト（全アプリ共用）
@@ -35,6 +37,7 @@ npm run dev               # まなびフレンズ         http://localhost:5173/
 npm run dev:otogi-puzzle  # おとぎパズル           http://localhost:5174/kids-study-app/otogi-puzzle/
 npm run dev:soup          # まほうの スープやさん  http://localhost:5176/kids-study-app/soup/
 npm run dev:tea-party     # プリンセスの おちゃかい http://localhost:5177/kids-study-app/tea-party/
+npm run dev:letter-zoo    # もじもじ どうぶつえん http://localhost:5178/kids-study-app/letter-zoo/
 
 # 全アプリをまとめて確かめる
 npm run lint
@@ -50,7 +53,7 @@ npm run build
 - **まなびフレンズの Service Worker は、自分のページだけを受け持つ。** `manabi-friends/vite.config.ts` の `navigateFallbackAllowlist` で、`/kids-study-app/` そのものだけを対象にする。広げると、ほかのアプリを開いてもまなびフレンズが表示される。
 - **`cleanupOutdatedCaches` は `false` のままにする。** `true` にすると、まなびフレンズを更新するたびに、ほかのアプリのオフライン用ファイルが消える。副作用として、Workbox がキャッシュの名前の付け方を変えたときに古いキャッシュが残るため、Workbox の版を大きく上げるときに確認する。
 - **まなびフレンズを最初にビルドする。** 後にすると `dist/` の中のほかのアプリが消え、先にほかのアプリがあると、まなびフレンズがそのファイルまで保存してしまう。`scripts/build.mjs` がこの順番を守る。
-- **保存領域は全アプリで共有される。** localStorage のキーとキャッシュの名前は、アプリごとに決めた文字で始め、ほかのアプリのものを読み書き・削除しない。使用中の文字：`manabi-friends:`、`puzzle-games:`（おとぎパズル）、`magic-soup:`（スープやさん）、`tea-party:`（おちゃかい）。記録が消えるため、アプリやフォルダーの名前を変えてもキーは変えない。
+- **保存領域は全アプリで共有される。** localStorage のキーとキャッシュの名前は、アプリごとに決めた文字で始め、ほかのアプリのものを読み書き・削除しない。使用中の文字：`manabi-friends:`、`puzzle-games:`（おとぎパズル）、`magic-soup:`（スープやさん）、`tea-party:`（おちゃかい）、`letter-zoo:`（どうぶつえん）。記録が消えるため、アプリやフォルダーの名前を変えてもキーは変えない。
 - **容量は合計1GBまで**（GitHub Pages の上限）。まなびフレンズが約860MBを使っている。画像や音声を大きく足す前に、`dist/` の合計を確認する。
 
 まなびフレンズを使ったことのあるスマートフォンで新しいアプリを初めて開くときは、先にまなびフレンズを一度開いて更新しておきます。

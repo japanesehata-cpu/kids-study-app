@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { BigButton } from '../../shared/BigButton'
 import { setSoundOn, useSoundOn } from '../../shared/settings'
 import { FlowerArt } from './FlowerArt'
+import { Picture } from './Picture'
 import { S } from './strings'
 
 interface Props {
@@ -11,6 +12,19 @@ interface Props {
   goal: number
   onHome: () => void
   onFields: () => void
+}
+
+/** The same note as in the other games, where a bell is something to ring. */
+function SoundArt({ on }: { on: boolean }) {
+  return (
+    <svg className="sound-art" viewBox="0 0 100 100" aria-hidden="true">
+      <Picture name={on ? 'note' : 'note__off'} width={100} height={100}>
+        <text x={50} y={78} fontSize={76} textAnchor="middle">
+          {on ? '🎵' : '🔇'}
+        </text>
+      </Picture>
+    </svg>
+  )
 }
 
 export function PlayHeader({ target, bloomed, golden = [], goal, onHome, onFields }: Props) {
@@ -35,7 +49,7 @@ export function PlayHeader({ target, bloomed, golden = [], goal, onHome, onField
             🌷
           </BigButton>
           <BigButton className="icon" label={sound ? S.soundOn : S.soundOff} onClick={() => setSoundOn(!sound)}>
-            {sound ? '🔔' : '🔕'}
+            <SoundArt on={sound} />
           </BigButton>
         </div>
       </div>

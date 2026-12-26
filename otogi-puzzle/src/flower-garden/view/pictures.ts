@@ -20,6 +20,8 @@ const NAMES = [
   'squirrel',
   'fawn',
   'unicorn',
+  'note',
+  'note__off',
   ...GUESTS,
 ] as const
 export type PictureName = (typeof NAMES)[number]

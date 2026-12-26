@@ -13,7 +13,7 @@ export function SoupHeader({ onHome, children }: { onHome: () => void; children?
       </BigButton>
       {children}
       <BigButton className="icon" label={sound ? S.soundOn : S.soundOff} onClick={() => setSoundOn(!sound)}>
-        <IconArt icon={sound ? 'bell' : 'bell-off'} />
+        <IconArt icon={sound ? 'note' : 'note-off'} />
       </BigButton>
     </header>
   )

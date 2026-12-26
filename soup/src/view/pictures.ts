@@ -5,7 +5,7 @@ import { INGREDIENTS } from '../rules/ingredients'
 /** The princess with nothing in the pot, with one to three things in it, and delighted. */
 export const POSES = ['princess', 'princess-1', 'princess-2', 'princess-3', 'princess-joy']
 
-export const ICONS = ['home', 'castle', 'bell', 'bell-off', 'arrow', 'heart', 'sparkle', 'hand'] as const
+export const ICONS = ['home', 'castle', 'note', 'note-off', 'arrow', 'heart', 'sparkle', 'hand'] as const
 export type Icon = (typeof ICONS)[number]
 
 export const pictureUrl = (name: string) => `${import.meta.env.BASE_URL}images/${name}.webp`

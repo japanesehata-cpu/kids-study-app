@@ -4,8 +4,8 @@ import { usePicture, type Icon } from './pictures'
 const EMOJI: Record<Icon, string> = {
   home: '🏠',
   castle: '🏰',
-  bell: '🔔',
-  'bell-off': '🔕',
+  note: '🎵',
+  'note-off': '🔇',
   arrow: '▶',
   heart: '💗',
   sparkle: '✨',

@@ -21,6 +21,11 @@
   gap: 6px;
 }
 
+.sound-art {
+  width: 36px;
+  height: 36px;
+}
+
 .play-side {
   display: flex;
   gap: 6px;

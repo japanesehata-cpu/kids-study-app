@@ -27,6 +27,9 @@ INGREDIENTS = [
 # The boot in front, as parts of its square on the sheet, for the feet of the friends.
 BOOT = [(0.535, 0.231), (0.78, 0.215), (0.80, 0.42), (0.77, 0.75), (0.68, 0.76), (0.5, 0.82), (0.345, 0.76), (0.35, 0.695),
         (0.385, 0.615), (0.448, 0.568), (0.478, 0.51), (0.480, 0.425), (0.462, 0.40), (0.454, 0.34), (0.464, 0.262), (0.49, 0.236)]
+# The bells were for the sound button, which now shows the note of おちゃかい (icon-note*.webp,
+# copied from there): in that game a bell is something to ring.
+UNUSED = ['icon-bell', 'icon-bell-off']
 ICONS = [
     ['icon-home', 'icon-castle', 'icon-bell', 'icon-bell-off'],
     ['icon-arrow', 'icon-heart', 'icon-sparkle', 'icon-hand'],
@@ -154,7 +157,7 @@ def main() -> None:
 
     icons = cut_up(clear['icons'], ICONS, 192)
     ingredients = cut_up(clear['ingredients'], INGREDIENTS, 256)
-    pictures |= {name: (image, 88) for name, image in (icons | ingredients).items()}
+    pictures |= {name: (image, 88) for name, image in (icons | ingredients).items() if name not in UNUSED}
 
     pictures['boot'] = (front_boot(clear['ingredients']), 88)
     pictures |= {name: (load(folder, name), 82) for name in ('kitchen', 'castle')}

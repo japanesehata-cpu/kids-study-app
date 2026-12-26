@@ -93,3 +93,41 @@
   font-size: 24px;
   font-weight: 700;
 }
+
+/* Short phones, and any phone while Safari shows its bars. */
+@media (max-height: 640px) {
+  .home.single .home-game {
+    gap: 10px;
+  }
+
+  .home.single .home-art {
+    width: min(56vw, 30dvh);
+  }
+}
+
+/* A phone on its side: the picture beside the buttons. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .home h1 {
+    font-size: min(11dvh, 48px);
+  }
+
+  .home.single .home-game {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 8px 32px;
+  }
+
+  .home.single .home-character {
+    grid-row: 1 / 3;
+    padding: 12px 24px;
+  }
+
+  .home.single .home-game > :nth-child(2) {
+    align-self: end;
+  }
+
+  .home.single .home-game > :nth-child(3) {
+    align-self: start;
+  }
+}

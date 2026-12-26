@@ -1,0 +1,263 @@
+/* A phone on its side (the same condition as in geometry.ts): what lies above and below the
+   board when it is held upright moves to the board's left and right, so that the board can
+   have the whole height. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .play {
+    --insets: calc(max(12px, env(safe-area-inset-left)) + max(12px, env(safe-area-inset-right)));
+    --gap: 14px;
+    --board-size: min(
+      calc(100dvh - 22px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
+      calc(100vw - var(--insets) - 2 * (104px + var(--gap)))
+    );
+    /* The width of each side. */
+    --side: calc((100vw - var(--insets) - var(--board-size)) / 2 - var(--gap));
+    display: grid;
+    grid-template:
+      'home board sound' auto
+      'target board below' 1fr
+      'buds board below' 1fr
+      'fields board below' auto / minmax(0, 1fr) auto minmax(0, 1fr);
+    column-gap: var(--gap);
+    justify-items: center;
+  }
+
+  .play-header,
+  .play-buttons,
+  .play-side {
+    display: contents;
+  }
+
+  .play-buttons > .big-button {
+    grid-area: home;
+    justify-self: start;
+  }
+
+  .play-side > :first-child {
+    grid-area: fields;
+    justify-self: start;
+  }
+
+  .play-side > :last-child {
+    grid-area: sound;
+    justify-self: end;
+  }
+
+  .target {
+    grid-area: target;
+    align-self: end;
+  }
+
+  .target-flower {
+    width: min(60px, calc(var(--side) * 0.42));
+  }
+
+  /* Two rows: four and four, or five and five. */
+  .buds {
+    --per-row: 4;
+    grid-area: buds;
+    align-self: start;
+    flex-wrap: wrap;
+    max-width: calc(var(--per-row) * var(--bud) + (var(--per-row) - 1) * 3px);
+    height: auto;
+  }
+
+  .buds:has(> :nth-child(9)) {
+    --per-row: 5;
+  }
+
+  .buds,
+  .bud {
+    --bud: min(30px, calc((var(--side) - 16px) / 5));
+  }
+
+  .board {
+    grid-area: board;
+    align-self: start;
+  }
+
+  .praise {
+    font-size: min(8.5dvh, 38px);
+  }
+
+  .praise.big {
+    font-size: min(11dvh, 48px);
+  }
+
+  .next,
+  .talk {
+    grid-area: below;
+    align-self: stretch;
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+  }
+
+  .next {
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 10px 0 0;
+  }
+
+  .next-text > span {
+    display: inline;
+  }
+
+  .next-text > span + span {
+    margin-left: 0.3em;
+  }
+
+  .next-piece {
+    width: min(calc(var(--side) * 0.75), 23dvh, 96px);
+  }
+
+  .coco {
+    --coco: min(calc(var(--side) * 0.85), 28dvh, 124px);
+    left: calc(50% - var(--coco) / 2);
+    bottom: 4px;
+    width: var(--coco);
+    height: calc(var(--coco) * 1.15);
+  }
+
+  .talk {
+    font-size: 19px;
+  }
+
+  .talk .big-button.main {
+    padding: 0 12px;
+    font-size: 21px;
+  }
+
+  /* The question, and both butterflies under it. */
+  .rescue {
+    flex-flow: row wrap;
+    align-content: center;
+    gap: 16px 8px;
+  }
+
+  .rescue p {
+    order: -1;
+    width: 100%;
+  }
+
+  .butterfly {
+    width: min(52px, calc(var(--side) * 0.45));
+  }
+
+  .fields {
+    display: grid;
+    grid-template: auto 1fr 1fr / 1fr 1fr;
+    align-items: stretch;
+    gap: 10px 14px;
+  }
+
+  .fields .title-row {
+    grid-column: 1 / -1;
+  }
+
+  .field-card {
+    max-width: none;
+    max-height: none;
+  }
+
+  .field-art {
+    width: 21dvh;
+  }
+
+  .garden {
+    display: grid;
+    grid-template: 'title meadow' 1fr 'go meadow' auto / 156px minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0 14px;
+  }
+
+  .garden .title-row {
+    grid-area: title;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .garden > .big-button {
+    grid-area: go;
+  }
+
+  .meadow {
+    grid-area: meadow;
+    max-width: none;
+  }
+
+  /* By the height here: the rows lie closer together, and there is width to spare. */
+  .planted {
+    width: 9dvh;
+  }
+
+  /* Still wide enough for a small finger. */
+  .visitor.guest {
+    padding: 0 4px;
+  }
+
+  /* The dance on the left, all there is to read and to press on the right. */
+  .panel.finish {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    justify-items: center;
+    gap: 8px 14px;
+    width: min(100%, 640px);
+  }
+
+  .finish .dancers {
+    grid-column: 1;
+    grid-row: 1 / 4;
+  }
+
+  .finish .dancers:has(~ .visitor-news) {
+    grid-row: 1 / 3;
+  }
+
+  .finish .visitor-news {
+    grid-column: 1;
+    grid-row: 3;
+    max-width: 200px;
+    font-size: 15px;
+  }
+
+  .visitor-news span {
+    width: 15dvh;
+  }
+
+  .finish .big,
+  .finish .bouquet {
+    grid-column: 2 / 4;
+  }
+
+  /* Two rows here as well, like the buds. */
+  .finish .bouquet {
+    max-width: 210px;
+  }
+
+  .finish .bouquet > span {
+    width: 20%;
+  }
+
+  .finish .big.one-line {
+    font-size: min(24px, 3.5vw);
+  }
+
+  .panel.finish .big-button {
+    grid-row: 3;
+    width: 100%;
+    padding: 0 6px;
+  }
+
+  .dancer {
+    width: 22dvh;
+  }
+
+  .coco-dancer {
+    width: 19.6dvh;
+  }
+
+  .guest-dancer svg {
+    height: 28.7dvh;
+  }
+}

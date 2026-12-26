@@ -485,6 +485,10 @@
   color: var(--text-soft);
 }
 
+.talk .big-button {
+  flex: none;
+}
+
 .butterfly {
   width: 64px;
 }

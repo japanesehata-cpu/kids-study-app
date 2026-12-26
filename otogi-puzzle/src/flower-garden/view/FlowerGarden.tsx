@@ -10,6 +10,7 @@ import type { ShownRescue, ShownTurn } from './PlayArea'
 import { PlayScreen } from './PlayScreen'
 import { playComplete, playDance, playGolden, playStart, playTurnSounds, playVisitor } from './sounds'
 import './flower-garden.css'
+import './sideways.css'
 
 type View = 'play' | 'fields' | 'garden'
 

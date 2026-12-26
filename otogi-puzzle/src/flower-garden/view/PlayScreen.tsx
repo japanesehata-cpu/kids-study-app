@@ -161,7 +161,7 @@ export function PlayScreen({ session, turn, rescued, onSwipe, onRescue, onGuideS
           transition={{ delay: 1.1, duration: 0.3 }}
         >
           {!reducedMotion && <PetalRain guest={finished.guest} />}
-          <div className="panel">
+          <div className="panel finish">
             <Dancers guest={finished.guest} still={reducedMotion === true} />
             <p className={`big${finished.guest ? ' one-line' : ''}`}>{finished.guest ? S.danceWith(S.guests[finished.guest]) : S.complete}</p>
             <div className="bouquet">

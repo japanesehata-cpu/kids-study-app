@@ -4,7 +4,7 @@ import { flowersOf } from '../rules/move'
 import type { Merge, MovePlan, Piece } from '../rules/types'
 import { FlowerArt } from './FlowerArt'
 import { ButterflyArt, PieceArt } from './PieceArt'
-import { column, row } from './geometry'
+import { cocoSpot, column, row } from './geometry'
 import { S } from './strings'
 
 interface Props {
@@ -116,13 +116,11 @@ function Leaving({ merge, unit, place }: { merge: Merge; unit: number; place: (c
   )
 }
 
-/** Where ココ stands, in cells from the top left of the board: roughly right on every phone. */
-const COCO = { x: 0.2, y: SIZE + 1.1 }
-
 function Bloom({ x, y, unit, target, rainbow, golden, delay: wait = 0 }: Spot & { target: number; rainbow: boolean; golden: boolean; delay?: number }) {
   const size = { width: unit, height: unit }
+  const coco = cocoSpot()
   // An ordinary flower floats up to the row of buds, a golden one goes to ココ.
-  const end = golden ? { x: COCO.x * unit, y: COCO.y * unit, scale: 0.35, opacity: 0.6 } : { x, y: y - unit * 0.6, scale: 0.7, opacity: 0 }
+  const end = golden ? { x: coco.x * unit, y: coco.y * unit, scale: 0.35, opacity: 0.6 } : { x, y: y - unit * 0.6, scale: 0.7, opacity: 0 }
   return (
     <>
       {(rainbow ? [0, 0.12, 0.24] : [0, 0.14]).map((delay) => (

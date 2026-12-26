@@ -5,6 +5,7 @@ import { AnimalArt } from '../view/AnimalArt'
 import type { Place } from '../view/LetterZoo'
 import { loadPictures, placeStyle } from '../view/pictures'
 import { S } from '../view/strings'
+import { Restart } from './Restart'
 import { loadVoices } from '../view/voice'
 
 export function StartScreen({ onOpen }: { onOpen: (place: Place) => void }) {
@@ -30,6 +31,7 @@ export function StartScreen({ onOpen }: { onOpen: (place: Place) => void }) {
         <span className="start-label">{S.play}</span>
       </BigButton>
       <BigButton className="start-zoo" onClick={() => onOpen('zoo')}>{S.zoo}</BigButton>
+      <Restart onStart={() => onOpen('explore')} />
       <small className="start-credit">{S.voiceCredit}</small>
     </div>
   )

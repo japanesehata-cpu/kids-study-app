@@ -21,6 +21,11 @@ export const S = {
   onPlate: (name: string) => `おさらの ${name}`,
   onPile: (name: string) => `おおざらの ${name}`,
   placed: (name: string) => `おいた ${name}`,
+  restart: 'はじめから',
+  restartQuestion: 'はじめから あそぶ？',
+  restartWarning: 'かざった ケーキも きてくれた おきゃくさんも みんな なくなるよ。 もとには\u00a0もどせないよ。',
+  restartCancel: 'やめる',
+  restartConfirm: 'けして はじめる',
 }
 
 export const TREAT_NAMES: Record<Treat, string> = { strawberry: 'いちご', lemon: 'レモン', cookie: 'クッキー', jelly: 'ゼリー', ice: 'アイス' }

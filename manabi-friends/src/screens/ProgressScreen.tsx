@@ -3,14 +3,17 @@ import { CATEGORY_META } from '../domain/categoryMeta'
 import { useI18n } from '../i18n/I18nContext'
 import { ScreenTopBar } from '../components/ScreenTopBar'
 import { DiagnosticsPanel } from '../components/DiagnosticsPanel'
+import { RestartPanel } from '../components/RestartPanel'
 
 interface ProgressScreenProps {
   progress: ProgressState
   /** Always straight home — going back one step would reopen ParentGate's math challenge. */
   onBack: () => void
+  /** Forgets every learning record. */
+  onRestart: () => void
 }
 
-export function ProgressScreen({ progress, onBack }: ProgressScreenProps) {
+export function ProgressScreen({ progress, onBack, onRestart }: ProgressScreenProps) {
   const { t } = useI18n()
 
   return (
@@ -50,6 +53,8 @@ export function ProgressScreen({ progress, onBack }: ProgressScreenProps) {
           )
         })}
       </div>
+
+      <RestartPanel onRestart={onRestart} />
 
       <DiagnosticsPanel />
 

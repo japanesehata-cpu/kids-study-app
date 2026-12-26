@@ -6,6 +6,7 @@ import { IconArt } from '../view/IconArt'
 import { PrincessArt } from '../view/PrincessArt'
 import { loadPictures, pictureUrl } from '../view/pictures'
 import { S } from '../view/strings'
+import { Restart } from './Restart'
 
 export function StartScreen({ onOpen }: { onOpen: (place: Place) => void }) {
   useEffect(loadPictures, [])
@@ -23,6 +24,7 @@ export function StartScreen({ onOpen }: { onOpen: (place: Place) => void }) {
       <BigButton className="icon start-castle" label={S.castle} onClick={() => onOpen('castle')}>
         <IconArt icon="castle" />
       </BigButton>
+      <Restart onStart={() => onOpen('kitchen')} />
     </div>
   )
 }

@@ -2581,6 +2581,23 @@
   color: var(--color-text-soft);
 }
 
+/* ProgressScreen: starting over (F-12) */
+.restart-panel {
+  gap: 12px;
+}
+
+.restart-panel p {
+  margin: 0;
+  font-size: 15px;
+}
+
+.restart-question {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
 /* Parent-only diagnostics (F-12): plain, small, selectable so it can be copied into a report. */
 .diagnostics-panel {
   align-items: flex-start;

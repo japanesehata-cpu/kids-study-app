@@ -12,6 +12,11 @@ export const S = {
   nextArea: 'つぎの ばしょ',
   hidden: 'かくれている どうぶつ',
   flower: 'はな',
+  restart: 'はじめから',
+  restartQuestion: 'はじめから あそぶ？',
+  restartWarning: 'どうぶつえんの どうぶつも みんな いなくなるよ。 もとには\u00a0もどせないよ。',
+  restartCancel: 'やめる',
+  restartConfirm: 'けして はじめる',
 }
 
 export const AREA_NAMES: Record<Area, string> = { garden: 'おにわ', farm: 'まきば', forest: 'もり', water: 'みずべ', savanna: 'そうげん' }

@@ -1,4 +1,4 @@
-import { readJson, writeJson } from '../lib/storage'
+import { readJson, removeKey, writeJson } from '../lib/storage'
 import { ANIMALS, AREAS, LANGS, isOpen, nameOf, type Animal, type Area, type Finds, type Lang } from '../rules/animals'
 import { LETTERS_MAX, isClear, neighbours, type Board, type Word } from '../rules/board'
 import { KINDS, type Kind, type Round } from '../rules/round'
@@ -17,6 +17,11 @@ export const emptySave = (): Save => ({ version: 1, round: null, rounds: 0, find
 
 export function writeSave(save: Save): void {
   writeJson(SAVE_KEY, save)
+}
+
+/** Forgets everything but the sound setting: the next visit is like the very first. */
+export function eraseSave(): void {
+  removeKey(SAVE_KEY)
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { MotionConfig } from 'framer-motion'
 import type { AnswerRecord, Category, Level, ProgressState, SetResult } from './domain/types'
-import { applySetResult, loadProgress, persistProgress, SET_SIZE } from './domain/progress'
+import { applySetResult, createInitialProgress, loadProgress, persistProgress, SET_SIZE } from './domain/progress'
 import type { ClockMode } from './domain/questionGenerators/clock'
 import type { SudokuMode } from './domain/questionGenerators/sudoku'
 import type { KanjiGrade } from './domain/kanjiBank'
@@ -192,6 +192,12 @@ function AppContent() {
       sudokuMode,
       result,
     })
+  }
+
+  function handleRestart() {
+    setProgress(createInitialProgress())
+    setKanjiGrade(1)
+    goHome()
   }
 
   function renderScreen() {
@@ -389,7 +395,7 @@ function AppContent() {
         // ProgressScreen's single button always meant "go straight home" (it isn't one of
         // the もどる/ホームへ pairs added elsewhere) — goBack() would instead reopen
         // ParentGate's math challenge, which is a worse experience, not a genuine "back".
-        return <ProgressScreen progress={progress} onBack={goHome} />
+        return <ProgressScreen progress={progress} onBack={goHome} onRestart={handleRestart} />
     }
   }
 

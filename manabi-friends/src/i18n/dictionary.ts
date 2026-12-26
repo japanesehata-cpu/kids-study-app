@@ -406,6 +406,13 @@ export const dictionary = {
   creditsTitle: { ja: 'クレジット', en: 'Credits' },
   progressNoData: { ja: 'まだきろくがないよ', en: 'No records yet' },
 
+  // Starting over, on the parent-only progress screen (F-12).
+  restartTitle: { ja: 'はじめから', en: 'Start over' },
+  restartAbout: { ja: '学習の記録をすべて消して、最初の状態に戻します。', en: 'Clears every learning record and goes back to the very beginning.' },
+  restartQuestion: { ja: '本当に消しますか？ 元には戻せません。', en: 'Clear everything? This cannot be undone.' },
+  restartCancel: { ja: 'やめる', en: 'Cancel' },
+  restartConfirm: { ja: '消して はじめる', en: 'Clear and start over' },
+
   // Diagnostics on the parent-only progress screen (F-12) — kanji allowed here.
   diagTitle: { ja: '診断', en: 'Diagnostics' },
   diagVersion: { ja: '版: {version}（{built} ビルド）', en: 'Version: {version} (built {built})' },

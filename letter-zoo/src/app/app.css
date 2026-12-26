@@ -100,6 +100,64 @@
   font-size: 11px;
 }
 
+/* Quiet, for the parents, but legible on the picture. */
+.start-restart {
+  min-height: 60px;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 16px;
+  -webkit-text-stroke: 5px #fff;
+  paint-order: stroke fill;
+}
+
+/* A panel brought forward over the screen. */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(255, 236, 246, 0.82);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 380px);
+  padding: 20px 16px;
+  border-radius: 32px;
+  background: var(--card);
+  box-shadow: 0 8px 0 var(--shadow);
+}
+
+.panel p {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.panel .big {
+  font-size: 28px;
+  color: var(--pink-deep);
+}
+
+.panel .big-button {
+  width: 220px;
+}
+
+.panel .main {
+  min-height: 68px;
+  background: var(--pink-deep);
+  color: #fff;
+  font-size: 24px;
+}
+
 .error {
   justify-content: center;
   gap: 24px;

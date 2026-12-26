@@ -5,6 +5,7 @@ import { CakeBase, PrincessArt } from '../view/art'
 import { IconArt } from '../view/IconArt'
 import { loadPictures, roomStyle } from '../view/pictures'
 import { S } from '../view/strings'
+import { Restart } from './Restart'
 import type { Place } from '../view/TeaParty'
 import { loadVoice } from '../view/voice'
 
@@ -28,6 +29,7 @@ export function StartScreen({ onOpen }: { onOpen: (place: Place) => void }) {
       <BigButton className="start-shelf" label={S.shelf} onClick={() => onOpen('shelf')}>
         <CakeBase color="pink" />
       </BigButton>
+      <Restart onStart={() => onOpen('party')} />
       <small className="start-credit">{S.voiceCredit}</small>
     </div>
   )

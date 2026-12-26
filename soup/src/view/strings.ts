@@ -1,7 +1,7 @@
 import type { Ingredient } from '../rules/ingredients'
 import type { Species } from '../rules/friends'
 
-/** Except for the names on the start screen, these are only read out by VoiceOver: the kitchen and
+/** Except for the words on the start screen, these are only read out by VoiceOver: the kitchen and
  * the castle have no words on screen, because the child cannot read yet. */
 export const S = {
   app: 'まほうの スープやさん',
@@ -18,6 +18,11 @@ export const S = {
   wish: 'あいたいな',
   seat: 'が すきな こ',
   emptySeat: 'クッション',
+  restart: 'はじめから',
+  restartQuestion: 'はじめから あそぶ？',
+  restartWarning: 'おしろの おともだちも みんな いなくなるよ。 もとには\u00a0もどせないよ。',
+  restartCancel: 'やめる',
+  restartConfirm: 'けして はじめる',
 }
 
 export const INGREDIENT_NAMES: Record<Ingredient, string> = {

@@ -1,7 +1,7 @@
 import { ANIMALS, SPECIALS, seatOf, type Friend, type Species } from '../rules/friends'
 import { INGREDIENTS, POT_SIZE, availableIngredients, fits, isFinery, isTreat, shelfOf, type Ingredient } from '../rules/ingredients'
 import type { Wish } from '../rules/wish'
-import { readJson, writeJson } from '../lib/storage'
+import { readJson, removeKey, writeJson } from '../lib/storage'
 
 export const SAVE_KEY = 'magic-soup:save:v1'
 
@@ -25,6 +25,11 @@ export function emptySave(): Save {
 
 export function writeSave(save: Save): void {
   writeJson(SAVE_KEY, save)
+}
+
+/** Forgets everything but the sound setting: the next visit is like the very first. */
+export function eraseSave(): void {
+  removeKey(SAVE_KEY)
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null

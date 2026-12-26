@@ -1,4 +1,4 @@
-import { readJson, writeJson } from '../lib/storage'
+import { readJson, removeKey, writeJson } from '../lib/storage'
 import { EMPTY_TABLE, setTable, type Table } from '../rules/bell'
 import { CAKES_MAX, CAKE_COLORS, TOPPINGS, TOPPINGS_MAX, fromCake, type Cake, type CakeColor, type Topping, type ToppingId } from '../rules/cake'
 import { GUESTS, RECENT_MAX, type Guest } from '../rules/guests'
@@ -38,6 +38,11 @@ export function emptySave(): Save {
 
 export function writeSave(save: Save): void {
   writeJson(SAVE_KEY, save)
+}
+
+/** Forgets everything but the sound setting: the next visit is like the very first. */
+export function eraseSave(): void {
+  removeKey(SAVE_KEY)
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null

@@ -1,83 +1,25 @@
 #!/usr/bin/env python3
-"""Turns the drawings in art/ (see picture_prompts.py) and the animals of the soup shop into the
-pictures the game uses (public/images/), and into the icon for the home screen.
+"""Turns the drawings in art/ (see picture_prompts.py) into the pictures the game uses
+(public/images/), and into the icon for the home screen.
 
-Usage: python3 letter-zoo/scripts/prepare_pictures.py [folder with the drawings]
+Usage: python3 letter-zoo/scripts/prepare_pictures.py [folder with new drawings]
+With a folder, only the drawings in it are finished, after a copy is kept in art/ as WebP (a
+hundred PNGs would weigh 40 MB); without one, everything in art/ is.
 Requires Pillow, numpy and scipy.
 """
 import sys
+from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as nd
-from scipy.spatial import ConvexHull
 
 APP = Path(__file__).resolve().parent.parent
+ART = APP / 'art'
 OUT = APP / 'public' / 'images'
-SOUP = APP.parent / 'soup' / 'public' / 'images'
-PLACES = ['garden', 'farm', 'forest', 'water', 'savanna']
-# Width of the head in the drawing, without ears and horns: it is made the same for all.
-HEADS = {'pig': 424, 'cow': 350, 'fox': 400, 'bee': 406, 'hen': 380, 'duck': 414, 'deer': 320, 'goat': 312, 'seal': 430,
-         'crab': 420, 'panda': 446, 'koala': 326, 'tiger': 410, 'zebra': 344, 'frog': 430}
-HEAD = 258
-# From the soup shop, in the colours they wear at the tea party: limbs, body, belly.
-FROM_SOUP = {
-    'cat': ('kitten', '#f7b36b', '#ffe6c4', '#fffaf0'), 'dog': ('puppy', '#b98a63', '#f8e6cf', '#fffaf2'),
-    'rabbit': ('rabbit', '#ff9dc0', '#ffd3e2', '#fff6f8'), 'chick': ('chick', '#ffce3d', '#fff0a0', '#fffbe0'),
-    'sheep': ('sheep', '#ffb6cd', '#fffaf4', '#fff0f4'), 'bear': ('bear', '#d09a68', '#edc9a0', '#fff0dc'),
-    'owl': ('owl', '#a98be0', '#ddcff8', '#f7f1ff'), 'penguin': ('penguin', '#6fb7e6', '#bfe2f7', '#ffffff'),
-    'lion': ('lion', '#f2a03d', '#ffe09a', '#fff6da'),
-}
-
-# Drawn without the whites of the eyes (or with a line of their own), these get the eyes of the
-# pig: middle of the left and of the right eye, radii of what has to go, size of the new ones,
-# and a spot with the colour to put behind them where the skin around is not all of one.
-EYES = {
-    'koala': ((199, 326), (368, 325), (38, 41), 0.84, None),
-    'frog': ((151, 174), (419, 168), (54, 52), 1.0, None),
-    'panda': ((188, 278), (388, 278), (38, 41), 0.8, (165, 312)),
-    'seal': ((160, 268), (391, 268), (60, 62), 1.1, None),
-}
-
-
-def eyes_of(image):
-    """The middle of each eye, and its shape with lashes and white. Works where nothing else in
-    the drawing is as dark."""
-    a = np.asarray(image.convert('RGB')).astype(float)
-    dark = nd.binary_opening(a.sum(-1) < 200, iterations=5)
-    parts, count = nd.label(dark)
-    largest = 1 + np.argsort(nd.sum(dark, parts, range(1, count + 1)))[-2:]
-    found = []
-    for down, across in (nd.find_objects(parts)[i - 1] for i in largest):
-        near = np.zeros(dark.shape, bool)
-        near[down.start - 22:down.stop + 16, across.start - 30:across.stop + 30] = True
-        strokes, _ = nd.label(nd.binary_dilation(a.sum(-1) < 440, iterations=2) & near)
-        ys, xs = np.where((strokes == np.bincount(strokes[down, across].ravel())[1:].argmax() + 1) & (a.sum(-1) < 440))
-        points = np.stack([xs, ys], 1)
-        shape = Image.new('L', image.size)
-        ImageDraw.Draw(shape).polygon([tuple(map(int, points[i])) for i in ConvexHull(points).vertices], fill=255)
-        found.append((((across.start + across.stop) / 2, (down.start + down.stop) / 2), nd.binary_dilation(np.asarray(shape) > 0, iterations=1)))
-    return sorted(found, key=lambda eye: eye[0][0])
-
-
-def with_eyes(image, donor, places):
-    left, right, (rx, ry), scale, spot = places
-    result = np.asarray(image.convert('RGB')).astype(float)
-    ys, xs = np.mgrid[:result.shape[0], :result.shape[1]]
-    for (x, y), ((u, v), shape) in zip((left, right), eyes_of(donor)):
-        old = ((xs - x) / rx) ** 2 + ((ys - y) / ry) ** 2 < 1
-        nearest = nd.distance_transform_edt(nd.binary_dilation(old, iterations=3), return_distances=False, return_indices=True)
-        skin = nd.gaussian_filter(result[tuple(nearest)], (3, 3, 0))
-        result = np.where(old[..., None], result[spot[1], spot[0]] if spot else skin, result)
-        place = (1 / scale, 0, u - x / scale, 0, 1 / scale, v - y / scale)
-        eye = np.asarray(donor.convert('RGB').transform(image.size, Image.AFFINE, place, Image.BICUBIC)).astype(float)
-        mask = np.asarray(Image.fromarray((nd.gaussian_filter(shape.astype(float), 0.8) * 255).astype(np.uint8)).transform(image.size, Image.AFFINE, place, Image.BILINEAR)) / 255
-        # The pig's own skin between the lashes stays behind.
-        pink = np.clip((eye[..., 0] - eye[..., 1] - 8) / 14, 0, 1) * np.clip((eye.min(-1) - 150) / 30, 0, 1)
-        mask = mask * (1 - pink)
-        result = result * (1 - mask[..., None]) + eye * mask[..., None]
-    return Image.fromarray(result.round().astype(np.uint8))
+# The longer side of an animal.
+SIDE = 380
 
 
 def cut_out(image):
@@ -118,19 +60,6 @@ def scaled(image, scale):
     return image.convert('RGBa').resize([max(1, round(n * scale)) for n in image.size], Image.LANCZOS).convert('RGBA')
 
 
-def painted(name, colors):
-    """The areas hold three masks side by side: the whole animal, its body, its belly."""
-    lines = Image.open(SOUP / f'friend-{name}.webp').convert('RGBA')
-    areas = Image.open(SOUP / f'friend-{name}-areas.webp').convert('RGBA').getchannel('A')
-    picture = Image.new('RGBA', lines.size)
-    for i, color in enumerate(colors):
-        layer = Image.new('RGBA', lines.size, color)
-        layer.putalpha(areas.crop((i * lines.width, 0, (i + 1) * lines.width, lines.height)))
-        picture.alpha_composite(layer)
-    picture.alpha_composite(lines)
-    return picture
-
-
 def save(image, name, quality):
     path = OUT / f'{name}.webp'
     image.save(path, quality=quality, method=6)
@@ -145,8 +74,8 @@ def home_icon():
     ground = np.array([205, 236, 252]) * (1 - ramp) + np.array([200, 236, 205]) * ramp
     icon = Image.fromarray(np.broadcast_to(ground, (size, size, 3)).round().astype(np.uint8)).convert('RGBA')
     cat = Image.open(OUT / 'animal-cat.webp').convert('RGBA')
-    cat = scaled(cat, 700 / cat.width)
-    icon.alpha_composite(cat.crop((0, 0, cat.width, min(cat.height, 880))), ((size - cat.width) // 2, 130))
+    cat = scaled(cat, 860 / cat.width)
+    icon.alpha_composite(cat.crop((0, 0, cat.width, min(cat.height, 910))), ((size - cat.width) // 2, 110))
     font = ImageFont.truetype('/System/Library/Fonts/ヒラギノ丸ゴ ProN W4.ttc', 220)
     draw = ImageDraw.Draw(icon)
     for letter, left in (('も', 232), ('じ', 522)):
@@ -155,25 +84,28 @@ def home_icon():
     icon.convert('RGB').resize((512, 512), Image.LANCZOS).quantize(256).save(APP / 'public' / 'icon.png', optimize=True)
 
 
+def finish(path):
+    kind, name = path.stem.split('-', 1)
+    drawing = Image.open(path).convert('RGB')
+    if kind == 'p':
+        save(drawing, f'place-{name}', 76)
+    else:
+        animal = trimmed(cut_out(drawing))
+        save(scaled(animal, SIDE / max(animal.size)), f'animal-{name}', 82)
+
+
 def main():
-    folder = Path(sys.argv[1]) if len(sys.argv) > 1 else APP / 'art'
+    ART.mkdir(exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, (friend, *colors) in FROM_SOUP.items():
-        save(trimmed(painted(friend, colors)), f'animal-{name}', 82)
-    drawings = {p.stem: p for p in folder.iterdir() if p.suffix in ('.png', '.webp')}
-    for name, head in HEADS.items():
-        if f'a-{name}' in drawings:
-            drawing = Image.open(drawings[f'a-{name}'])
-            if name in EYES:
-                drawing = with_eyes(drawing, Image.open(drawings['a-pig']), EYES[name])
-            save(scaled(trimmed(cut_out(drawing)), HEAD / head), f'animal-{name}', 82)
-        else:
-            print(f'a-{name} is missing')
-    for name in PLACES:
-        if f'p-{name}' in drawings:
-            save(Image.open(drawings[f'p-{name}']).convert('RGB'), f'place-{name}', 76)
-        else:
-            print(f'p-{name} is missing')
+    if len(sys.argv) > 1:
+        todo = []
+        for path in sorted(Path(sys.argv[1]).glob('[ap]-*.png')):
+            todo.append(ART / f'{path.stem}.webp')
+            Image.open(path).convert('RGB').save(todo[-1], quality=93, method=6)
+    else:
+        todo = sorted(ART.glob('*.webp'))
+    with Pool(4) as pool:
+        pool.map(finish, todo)
     home_icon()
 
 

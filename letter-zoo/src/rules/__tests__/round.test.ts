@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { seeded } from '../../lib/__tests__/seeded'
-import { ANIMALS, AREAS, animalsIn, isOpen, nameOf, type Finds } from '../animals'
+import { ANIMALS, AREAS, COMING, LANGS, animalsIn, doClash, isOpen, nameOf, type Finds } from '../animals'
 import { isClear } from '../board'
 import { kindAfter, makeRound, shownLetters } from '../round'
 
@@ -40,8 +40,8 @@ it('has friends visit an area where hardly anybody lives', () => {
 })
 
 it('goes on having special rounds, both kinds, for good', () => {
-  for (let from = 4; from < 60; from += 6) {
-    const kinds = Array.from({ length: 6 }, (_, i) => kindAfter(from + i))
+  for (let from = 4; from < 60; from += 12) {
+    const kinds = Array.from({ length: 12 }, (_, i) => kindAfter(from + i))
     expect(kinds).toContain('secret')
     expect(kinds).toContain('mixed')
   }
@@ -62,4 +62,27 @@ it('opens an area when three live in the one before', () => {
   expect(isOpen({ [a]: home, [b]: home }, 'farm')).toBe(false)
   expect(isOpen({ [a]: home, [b]: home, [c]: home }, 'farm')).toBe(true)
   expect(isOpen({ [a]: home, [b]: home, [c]: home }, 'forest')).toBe(false)
+})
+
+it('has a hundred animals, whose names can be read letter by letter', () => {
+  expect(ANIMALS).toHaveLength(100 - COMING.length)
+  for (const area of AREAS) expect(animalsIn(area).length).toBeLessThanOrEqual(10)
+  for (const lang of LANGS) expect(new Set(ANIMALS.map((a) => nameOf(a, lang))).size).toBe(ANIMALS.length)
+  for (const animal of ANIMALS) expect(nameOf(animal, 'ja') + nameOf(animal, 'en')).not.toMatch(/[ーぁぃぅぇぉっゃゅょァィゥェォッャュョ ]/)
+})
+
+it('never hides a name together with one that contains it', () => {
+  expect(doClash('horse', 'zebra')).toBe(true)
+  expect(doClash('crocodile', 'hen')).toBe(true)
+  expect(doClash('cat', 'dog')).toBe(false)
+  for (let seed = 0; seed < 60; seed++) {
+    const animals = makeRound('savanna', all(1), 8, seeded(seed)).boards.flatMap((b) => b.words.map((w) => w.animal))
+    for (const a of animals) for (const b of animals) if (a !== b) expect(doClash(a, b)).toBe(false)
+  }
+})
+
+it('never closes an area where somebody lives', () => {
+  const home = { ja: 1, en: 1 }
+  expect(isOpen({ lion: home }, 'savanna')).toBe(true)
+  expect(isOpen({ lion: home }, 'farm')).toBe(false)
 })

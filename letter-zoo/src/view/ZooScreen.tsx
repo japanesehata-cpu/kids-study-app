@@ -26,10 +26,11 @@ interface Props {
 export function ZooScreen({ finds, start, arrival, onPlay, onHome }: Props) {
   const [area, setArea] = useState(start)
   const [fresh, setFresh] = useState(arrival)
-  const at = AREAS.indexOf(area)
-  const after = AREAS[at + 1]
-  const more = after !== undefined && isOpen(finds, after)
-  const isNew = fresh !== null && more && !animalsIn(after).some((a) => isHome(finds, a))
+  const open = AREAS.filter((a) => isOpen(finds, a))
+  const at = open.indexOf(area)
+  const before: Area | undefined = open[at - 1]
+  const after: Area | undefined = open[at + 1]
+  const isNew = fresh !== null && after !== undefined && !animalsIn(after).some((a) => isHome(finds, a))
   useEffect(() => {
     if (arrival) playArrival()
   }, [arrival])
@@ -43,17 +44,17 @@ export function ZooScreen({ finds, start, arrival, onPlay, onHome }: Props) {
       <ZooHeader onHome={onHome}>
         <h1 className="area-name">{AREA_NAMES[area]}</h1>
       </ZooHeader>
-      <ul className="residents" key={`${area}-list`} data-count={animalsIn(area).length}>
+      <ul className="residents" key={`${area}-list`}>
         {animalsIn(area).map((animal) => (
           <Resident key={animal} animal={animal} finds={finds} turn={fresh ? fresh.animals.indexOf(animal) : -1} />
         ))}
       </ul>
       <div className="zoo-buttons">
-        <BigButton className={`icon${at === 0 ? ' gone' : ''}`} label={S.previousArea} onClick={() => go(AREAS[at - 1])}>
+        <BigButton className={`icon${before ? '' : ' gone'}`} label={S.previousArea} onClick={() => before && go(before)}>
           <IconArt icon="arrow" back />
         </BigButton>
         <BigButton className="main" label={S.play} onClick={() => onPlay(area)}>{S.play}</BigButton>
-        <BigButton className={`icon${more ? '' : ' gone'}${isNew ? ' new-area' : ''}`} label={S.nextArea} onClick={() => go(after)}>
+        <BigButton className={`icon${after ? '' : ' gone'}${isNew ? ' new-area' : ''}`} label={S.nextArea} onClick={() => after && go(after)}>
           <IconArt icon="arrow" />
         </BigButton>
       </div>

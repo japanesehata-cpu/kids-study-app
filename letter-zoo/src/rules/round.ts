@@ -1,4 +1,4 @@
-import { ANIMALS, animalsIn, findsOf, isHome, isKnown, nameOf, type Animal, type Area, type Finds, type Lang } from './animals'
+import { ANIMALS, animalsIn, doClash, findsOf, isHome, isKnown, nameOf, type Animal, type Area, type Finds, type Lang } from './animals'
 import { LETTERS_MAX, countLetters, makeBoard, type Board, type Name } from './board'
 import { shuffled, type Random } from './random'
 
@@ -18,6 +18,9 @@ const NEW_MAX = 2
 const ENGLISH_MAX = 3
 const FIRST_SPECIAL = 4
 const SPECIAL_EVERY = 3
+/** Not simply in turn: the first round in a new area is always plain, and every other special
+ * round can fall on one. */
+const SPECIALS: Kind[] = ['secret', 'mixed', 'mixed', 'secret']
 
 /** After so many finished rounds (docs/functional-design.md 3.6). */
 export function easeAfter(rounds: number) {
@@ -32,17 +35,17 @@ export function easeAfter(rounds: number) {
 export function kindAfter(rounds: number): Kind {
   const since = rounds - FIRST_SPECIAL
   if (since < 0 || since % SPECIAL_EVERY !== 0) return 'plain'
-  return (since / SPECIAL_EVERY) % 2 === 0 ? 'secret' : 'mixed'
+  return SPECIALS[(since / SPECIAL_EVERY) % SPECIALS.length]
 }
 
 const names = (animals: Animal[], lang: Lang): Name[] => animals.map((animal) => ({ animal, lang }))
 
-/** Takes from the list, in order, whatever still fits. */
+/** Takes from the list, in order, whatever still fits and does not clash. */
 function fitting(from: Animal[], count: number, letters: number, langs: Lang[]): Animal[] {
   const taken: Animal[] = []
   for (const animal of from) {
     const size = countLetters(langs.flatMap((lang) => names([...taken, animal], lang)))
-    if (taken.length < count && size <= letters) taken.push(animal)
+    if (taken.length < count && size <= letters && !taken.some((other) => doClash(other, animal))) taken.push(animal)
   }
   return taken
 }

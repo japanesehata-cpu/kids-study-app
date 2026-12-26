@@ -19,4 +19,7 @@ export const S = {
   restartConfirm: 'けして はじめる',
 }
 
-export const AREA_NAMES: Record<Area, string> = { garden: 'おにわ', farm: 'まきば', forest: 'もり', water: 'みずべ', savanna: 'そうげん' }
+export const AREA_NAMES: Record<Area, string> = {
+  garden: 'おにわ', farm: 'まきば', forest: 'もり', water: 'みずべ', bugs: 'くさむら',
+  sea: 'うみ', savanna: 'そうげん', jungle: 'ジャングル', mountain: 'やま', ice: 'こおりのくに',
+}

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from '../../app/App'
 import { stubStorage } from '../../lib/__tests__/memoryStorage'
+import { animalsIn } from '../../rules/animals'
 import type { Board, Word } from '../../rules/board'
 import { SAVE_KEY, emptySave, loadSave } from '../../state/save'
 import { HELP_AFTER_MS } from '../useHelp'
@@ -60,7 +61,7 @@ it('goes from the first tap to the zoo by tapping alone, in both languages', () 
   }
   expect(screen.getByText('おにわ')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'ねこ' }).textContent).toBe('ねこcat')
-  expect(document.querySelectorAll('.resident.hiding')).toHaveLength(3)
+  expect(document.querySelectorAll('.resident.hiding')).toHaveLength(animalsIn('garden').length - 2)
   expect(document.querySelector('.confetti')).not.toBeNull()
   press('あそぶ')
   expect(loadSave()).toMatchObject({ rounds: 1, round: { area: 'garden', at: 0 } })

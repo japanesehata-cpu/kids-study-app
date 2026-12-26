@@ -4,13 +4,13 @@ import type { Animal, Lang } from '../animals'
 import { extend, isClear, judgeTrace, makeBoard, neighbours, pathsOf, press, type Board } from '../board'
 
 const names = (lang: Lang, ...animals: Animal[]) => animals.map((animal) => ({ animal, lang }))
-/** ね こ い / う さ ぬ / - ぎ - */
+/** ね こ ぶ / う さ た / - ぎ - */
 const board: Board = {
   cols: 3, rows: 3,
-  cells: ['ね', 'こ', 'い', 'う', 'さ', 'ぬ', null, 'ぎ', null],
+  cells: ['ね', 'こ', 'ぶ', 'う', 'さ', 'た', null, 'ぎ', null],
   words: [
     { animal: 'cat', lang: 'ja', path: [0, 1], found: false },
-    { animal: 'dog', lang: 'ja', path: [2, 5], found: false },
+    { animal: 'pig', lang: 'ja', path: [2, 5], found: false },
     { animal: 'rabbit', lang: 'ja', path: [3, 4, 7], found: false },
   ],
 }
@@ -58,6 +58,15 @@ it('refuses a board where a name can be traced twice or a stranger hides', () =>
   expect(isClear({ ...board, words: board.words.slice(1) })).toBe(false)
 })
 
+it('lets a short name show inside a longer one, but nowhere else', () => {
+  // Down the right side, and back along the top: both within しまうま.
+  const zebra: Board = { cols: 3, rows: 2, cells: ['し', 'ま', 'う', null, null, 'ま'], words: [{ animal: 'zebra', lang: 'ja', path: [0, 1, 2, 5], found: false }] }
+  expect(pathsOf(zebra, 'うま')).toHaveLength(2)
+  expect(isClear(zebra)).toBe(true)
+  expect(isClear({ ...zebra, cols: 4, rows: 1, cells: ['し', 'ま', 'う', 'ま'], words: [{ ...zebra.words[0], path: [0, 1, 2, 3] }] })).toBe(true)
+  expect(isClear({ ...zebra, cols: 4, rows: 2, cells: ['し', 'ま', 'う', 'ま', null, null, 'ま', null], words: [{ ...zebra.words[0], path: [0, 1, 2, 3] }] })).toBe(false)
+})
+
 describe('makeBoard', () => {
   it.each([
     [names('ja', 'cat', 'dog')],
@@ -65,6 +74,9 @@ describe('makeBoard', () => {
     [names('ja', 'tiger', 'zebra', 'lion', 'koala')],
     [[...names('ja', 'penguin'), ...names('en', 'penguin')]],
     [names('en', 'lion', 'tiger', 'koala')],
+    [names('ja', 'horse', 'donkey', 'mole')],
+    [names('ja', 'zebra', 'elephant', 'giraffe')],
+    [names('en', 'bear', 'elephant')],
   ])('hides %j in exactly one way, with and without decoys', (list) => {
     for (let seed = 0; seed < 30; seed++) {
       for (const ease of [{ gentle: true, decoys: false }, { gentle: false, decoys: true }]) {

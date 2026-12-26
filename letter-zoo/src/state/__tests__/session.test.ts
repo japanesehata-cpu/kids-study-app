@@ -18,9 +18,11 @@ it('fills the whole zoo, in both languages, by playing on and on', () => {
     const random = seeded(seed)
     let save = emptySave()
     let area: Parameters<typeof explore>[1]
+    const kinds: string[] = []
     while (!ANIMALS.every((a) => isKnown(save.finds, a))) {
-      expect(save.rounds).toBeLessThan(40)
+      expect(save.rounds).toBeLessThan(110)
       save = explore(save, area, random)
+      kinds.push(save.round!.kind)
       for (;;) {
         const next = advance(findAll(save))
         save = next.save
@@ -30,6 +32,7 @@ it('fills the whole zoo, in both languages, by playing on and on', () => {
         }
       }
     }
+    for (const kind of ['secret', 'mixed']) expect(kinds.filter((k) => k === kind).length).toBeGreaterThan(2)
   }
 })
 

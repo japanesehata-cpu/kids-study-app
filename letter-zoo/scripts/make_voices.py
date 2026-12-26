@@ -32,6 +32,22 @@ ACCENTS = {
     'bear': "クマ'", 'deer': "シカ'", 'fox': "キツネ'", 'owl': "フク'ロオ", 'panda': "パ'ンダ",
     'crab': "カニ'", 'duck': "アヒル'", 'frog': "カエル'", 'seal': "アザ'ラシ", 'penguin': "ペンギン'",
     'tiger': "トラ'", 'zebra': "シマウマ'", 'lion': "ライオン'", 'koala': "コ'アラ",
+    'ant': "アリ'", 'ladybug': "テント'オムシ", 'mouse': "ネズミ'", 'sparrow': "スズメ'", 'swallow': "ツバメ'",
+    'horse': "ウマ'", 'donkey': "ロ'バ", 'alpaca': "アルパカ'", 'mole': "モグラ'", 'crow': "カ'ラス",
+    'squirrel': "リ'ス", 'raccoon': "アライ'グマ", 'wolf': "オ'オカミ", 'boar': "イノシ'シ", 'bat': "コ'オモリ",
+    'turtle': "カ'メ", 'otter': "カワウソ'", 'crane': "ツ'ル", 'flamingo': "フラミ'ンゴ", 'pelican': "ペリカン'",
+    'carp': "コ'イ", 'platypus': "カモノ'ハシ", 'beetle': "カブト'ムシ", 'mantis': "カ'マキリ", 'cricket': "コ'オロギ",
+    'dragonfly': "トンボ'", 'firefly': "ホ'タル", 'spider': "ク'モ", 'cicada': "セミ'", 'snail': "カタツ'ムリ",
+    'lizard': "トカゲ'", 'snake': "ヘ'ビ", 'dolphin': "イルカ'", 'whale': "クジラ'", 'shark': "サメ'",
+    'octopus': "タ'コ", 'squid': "イカ'", 'starfish': "ヒトデ'", 'jellyfish': "クラゲ'", 'shrimp': "エビ'",
+    'tuna': "マグロ'", 'eel': "ウナギ'", 'elephant': "ゾ'オ", 'giraffe': "キリン'", 'hippo': "カ'バ",
+    'rhino': "サ'イ", 'camel': "ラクダ'", 'hyena': "ハイエナ'", 'gazelle': "ガ'ゼル", 'armadillo': "アルマジロ'",
+    'monkey': "サ'ル", 'gorilla': "ゴ'リラ", 'crocodile': "ワ'ニ", 'parrot': "オオム'", 'toucan': "オオハシ'",
+    'sloth': "ナマケモノ'", 'chameleon': "カメレ'オン", 'tapir': "バ'ク", 'eagle': "ワシ'", 'hawk': "タカ'",
+    'pigeon': "ハ'ト", 'quail': "ウズラ'", 'badger': "アナグマ'", 'weasel': "イタチ'", 'skunk': "スカ'ンク",
+    'porcupine': "ヤマア'ラシ", 'llama': "ラ'マ", 'chinchilla': "チンチラ'", 'walrus': "セエウチ'", 'reindeer': "トナ'カイ",
+    'moose': "ヘラジカ'", 'yak': "ヤ'ク", 'seagull': "カモメ'", 'bison': "バ'イソン", 'lynx': "オオヤマネコ'",
+    'beluga': "シロイ'ルカ",
 }
 
 
@@ -54,16 +70,20 @@ def katakana(letter):
     return chr(ord(letter) + 0x60) if 'ぁ' <= letter <= 'ゖ' else letter
 
 
-def japanese(kana):
+# Said as fast as the others, these were taken for other words.
+SLOW = {'squirrel', 'pelican', 'starfish', 'shrimp', 'hyena', 'gazelle', 'pigeon', 'llama', 'chinchilla'}
+
+
+def japanese(kana, speed=0.95):
     query = json.loads(post('audio_query', speaker=SPEAKER, text='ア'))
     query['accent_phrases'] = json.loads(post('accent_phrases', speaker=SPEAKER, text=kana, is_kana='true'))
-    query |= {'speedScale': 0.95, 'outputSamplingRate': RATE, 'outputStereo': False}
+    query |= {'speedScale': speed, 'outputSamplingRate': RATE, 'outputStereo': False}
     return sf.read(io.BytesIO(post('synthesis', query, speaker=SPEAKER)))[0]
 
 
 _pipeline = None
-# Said twice, these came out as "bay" and "J".
-SENTENCES = {'bee': 'It is a bee.', 'G': 'The letter G.'}
+# Said twice, these came out as "bay", "Tuck", "blinks" and "J".
+SENTENCES = {'bee': 'It is a bee.', 'hawk': 'It is a hawk.', 'lynx': 'It is a lynx.', 'G': 'The letter G.'}
 
 
 def english(word, speed):
@@ -87,7 +107,9 @@ def finished(audio):
     """Without the silence around it, and as loud as all the others."""
     audio = np.asarray(audio, dtype=np.float64)
     loud = np.flatnonzero(np.abs(audio) > np.abs(audio).max() * 0.02)
-    audio = audio[max(0, loud[0] - RATE // 60):loud[-1] + RATE // 14].copy()
+    # A soft "h" or "f" begins well before it gets that loud.
+    first = np.flatnonzero(np.abs(audio) > np.abs(audio).max() * 0.004)[0]
+    audio = audio[max(0, first - RATE // 40, loud[0] - RATE // 8):loud[-1] + RATE // 14].copy()
     fade = RATE // 100
     audio[:fade // 2] *= np.linspace(0, 1, fade // 2)
     audio[-fade * 3:] *= np.linspace(1, 0, fade * 3)
@@ -111,7 +133,7 @@ def main():
     table = animals()
     makers = {}
     for animal, ja, en in table:
-        makers[f'ja-{animal}'] = lambda animal=animal: japanese(ACCENTS[animal])
+        makers[f'ja-{animal}'] = lambda animal=animal: japanese(ACCENTS[animal], 0.8 if animal in SLOW else 0.95)
         makers[f'en-{animal}'] = lambda en=en: english(en, 0.85)
         for letter in ja:
             makers[f'ja-{ord(letter):x}'] = lambda letter=letter: japanese(f"{katakana(letter)}'")

@@ -53,13 +53,24 @@ export function pathsOf(board: Pick<Board, 'cols' | 'rows' | 'cells'>, name: str
   return found
 }
 
-/** Each hidden name can be traced in exactly one way, and no other animal can be at all: a
- * letter spent on the wrong word would leave the rest without a solution. */
+const liesInside = (path: number[], whole: number[]): boolean => {
+  const at = whole.indexOf(path[0])
+  const step = path.length > 1 ? whole.indexOf(path[1]) - at : 1
+  return at >= 0 && Math.abs(step) === 1 && path.every((cell, i) => whole[at + i * step] === cell)
+}
+
+/** Each hidden name can be traced in exactly one way, and no other animal can be, except inside
+ * a longer name (うま in しまうま): a letter spent on the wrong word would leave the rest without
+ * a solution. */
 export function isClear(board: Board): boolean {
+  const letters = new Set(board.cells)
   return ANIMALS.every((animal) =>
     LANGS.every((lang) => {
+      const name = nameOf(animal, lang)
       const hidden = board.words.some((w) => w.animal === animal && w.lang === lang)
-      return pathsOf(board, nameOf(animal, lang)).length === (hidden ? 1 : 0)
+      if (!hidden && [...name].some((letter) => !letters.has(letter))) return true
+      const paths = pathsOf(board, name)
+      return hidden ? paths.length === 1 : paths.every((path) => board.words.some((w) => liesInside(path, w.path)))
     }),
   )
 }

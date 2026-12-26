@@ -309,7 +309,7 @@
 }
 
 .dancer {
-  width: min(34vw, 20dvh, 150px);
+  width: min(34vw, 16dvh, 150px);
 }
 
 .sum {
@@ -334,18 +334,20 @@
 }
 
 .bouquet {
+  width: 100%;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
 }
 
-.bouquet span {
-  width: 42px;
+/* Eight to a row, however narrow the panel. */
+.bouquet > span {
+  width: min(42px, 12.5%);
 }
 
 .visitor-news span {
   display: block;
-  width: 92px;
+  width: min(92px, 11dvh);
   margin: 0 auto;
 }
 
@@ -465,10 +467,6 @@
 @media (max-height: 640px) {
   .dancer {
     width: 14dvh;
-  }
-
-  .bouquet span {
-    width: 36px;
   }
 
   .visitor-news span {

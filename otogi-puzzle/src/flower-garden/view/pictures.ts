@@ -2,6 +2,9 @@ import { useSyncExternalStore } from 'react'
 
 const NAMES = [
   'lulu',
+  'coco',
+  'coco__cue',
+  'coco__joy',
   'bud__face',
   'flower__face',
   'star__face',

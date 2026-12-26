@@ -1,5 +1,6 @@
 import { createBoard, playTurn, rescue, statusOf, type Turn } from '../rules/board'
 import { fieldAfter, pickTarget, pickTwists } from '../rules/fields'
+import { earnsDance } from '../rules/golden'
 import { plant, visitorCount } from '../rules/garden'
 import type { Board, Direction, FieldId, Rng } from '../rules/types'
 import type { GuideId, Save } from './save'
@@ -8,6 +9,8 @@ export interface Finished {
   field: FieldId
   /** Index of a visitor the child has not been told about yet, if any. */
   visitor: number | null
+  /** Nearly every flower was golden. */
+  dance: boolean
 }
 
 export interface Session {
@@ -46,7 +49,7 @@ export function swipe(session: Session, dir: Direction, rng: Rng): { session: Se
   const { field } = board
   const save: Save = {
     ...session.save,
-    garden: plant(session.save.garden, board.target, turn.blooms),
+    garden: plant(session.save.garden, board.target, turn.gilded),
     boards: { ...session.save.boards, [field]: board },
   }
   if (statusOf(board) !== 'complete') return { turn, session: { ...session, save, board } }
@@ -57,7 +60,7 @@ export function swipe(session: Session, dir: Direction, rng: Rng): { session: Se
   const visitors = visitorCount(save.garden.total)
   const visitor = visitors > save.greetedVisitors ? visitors - 1 : null
   save.greetedVisitors = visitors
-  return { turn, session: { ...session, save, board, finished: { field, visitor } } }
+  return { turn, session: { ...session, save, board, finished: { field, visitor, dance: earnsDance(board) } } }
 }
 
 export function rescuePieces(session: Session, chosen: number[]): Session | null {

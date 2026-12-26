@@ -14,6 +14,9 @@ export interface ShownTurn {
   plan: MovePlan
   /** The piece that came in at the end of the turn. */
   enteredId: number | null
+  /** For each flower that opened, whether it is golden. */
+  gilded?: boolean[]
+  lap?: boolean
 }
 
 /** The pieces the butterflies have just taken off the board. */
@@ -32,6 +35,8 @@ interface Props {
   /** When set, tapping a piece chooses it. */
   onPick?: (cell: number) => void
   picked?: number[]
+  /** Called with what a finger touched without swiping. */
+  onTap?: (touched: Element) => void
   /** Shows a finger drawing this direction over the board. */
   hint?: Direction | null
   above: ReactNode
@@ -40,7 +45,7 @@ interface Props {
 }
 
 /** The whole play screen: the board in the middle, and the full screen as the swipe area. */
-export function PlayArea({ cells, target, turn, rescued, swipeEnabled, onSwipe, onPick, picked = [], hint, above, below, children }: Props) {
+export function PlayArea({ cells, target, turn, rescued, swipeEnabled, onSwipe, onPick, picked = [], onTap, hint, above, below, children }: Props) {
   const boardRef = useRef<HTMLDivElement>(null)
   const [unit, setUnit] = useState(80)
   const drag = useMotionValue(0)
@@ -63,6 +68,7 @@ export function PlayArea({ cells, target, turn, rescued, swipeEnabled, onSwipe, 
 
   const swipe = useSwipe({
     enabled: swipeEnabled,
+    onTap,
     step: () => unit,
     onDrag(dir, progress) {
       dragCount.current++
@@ -122,7 +128,7 @@ export function PlayArea({ cells, target, turn, rescued, swipeEnabled, onSwipe, 
                 />
               ),
           )}
-          {turn && <TurnEffects key={turn.key} turnKey={turn.key} plan={turn.plan} target={target} unit={unit} />}
+          {turn && <TurnEffects key={turn.key} turnKey={turn.key} plan={turn.plan} gilded={turn.gilded} lap={turn.lap} target={target} unit={unit} />}
           {rescued && <RescueEffects leaving={rescued.leaving} unit={unit} />}
           {onPick && (
             <div className="pickers">

@@ -5,9 +5,9 @@ import { readJson, removeKey, writeJson } from '../../shared/storage'
 
 export const SAVE_KEY = 'puzzle-games:flower-garden:v1'
 
-export type GuideId = 'basic' | 'butterfly' | Twist
+export type GuideId = 'basic' | 'butterfly' | 'coco' | Twist
 const TWISTS = Object.keys(TWIST_VALUES) as Twist[]
-const GUIDES: GuideId[] = ['basic', 'butterfly', ...TWISTS]
+const GUIDES: GuideId[] = ['basic', 'butterfly', 'coco', ...TWISTS]
 
 export interface Save {
   version: 1
@@ -33,7 +33,7 @@ export function emptySave(): Save {
     seenGuides: [],
     greetedVisitors: 0,
     boards: {},
-    garden: { total: 0, recent: [] },
+    garden: { total: 0, recent: [], golden: [] },
   }
 }
 
@@ -49,7 +49,7 @@ export function writeSave(save: Save): void {
   const boards = Object.fromEntries(
     Object.entries(save.boards).map(([field, b]) => [
       field,
-      { field: b.field, target: b.target, twists: b.twists, cells: b.cells.map((p) => p && strip(p)), next: strip(b.next), bloomed: b.bloomed },
+      { field: b.field, target: b.target, twists: b.twists, cells: b.cells.map((p) => p && strip(p)), next: strip(b.next), bloomed: b.bloomed, golden: b.golden, missed: b.missed },
     ]),
   )
   writeJson(SAVE_KEY, { ...save, boards })
@@ -78,6 +78,9 @@ function twistsOf(field: FieldId, raw: unknown): Twist[] {
   return field === 'caterpillar' ? ['caterpillar'] : []
 }
 
+/** Flowers from before golden ones existed are ordinary. */
+const isGolden = (raw: unknown, i: number): boolean => Array.isArray(raw) && raw[i] === true
+
 function readBoard(field: FieldId, raw: unknown): Board | null {
   if (!isRecord(raw) || !Array.isArray(raw.cells) || raw.cells.length !== CELL_COUNT) return null
   const target = raw.target as number
@@ -90,7 +93,8 @@ function readBoard(field: FieldId, raw: unknown): Board | null {
   }
   const next = readPiece(raw.next, target, CELL_COUNT + 1)
   if (!next || cells.every((p) => !p)) return null
-  return { field, target, twists: twistsOf(field, raw.twists), cells, next, bloomed: raw.bloomed, nextId: CELL_COUNT + 2 }
+  const golden = Array.from({ length: raw.bloomed }, (_, i) => isGolden(raw.golden, i))
+  return { field, target, twists: twistsOf(field, raw.twists), cells, next, bloomed: raw.bloomed, golden, missed: raw.missed === true, nextId: CELL_COUNT + 2 }
 }
 
 /** Reads the save piece by piece: a damaged part goes back to its initial state without
@@ -111,9 +115,12 @@ export function loadSave(): Save {
   }
   save.lastTwists = readTwists(raw.lastTwists) ?? save.boards.various?.twists ?? []
   if (isRecord(raw.garden)) {
-    const recent = Array.isArray(raw.garden.recent) ? raw.garden.recent.filter(isTarget).slice(-PLANTED_MAX) : []
+    const stored = Array.isArray(raw.garden.recent) ? raw.garden.recent : []
+    const { golden } = raw.garden
+    const flowers = stored.flatMap((flower, i) => (isTarget(flower) ? [{ flower, golden: isGolden(golden, i) }] : [])).slice(-PLANTED_MAX)
+    const recent = flowers.map((f) => f.flower)
     const total = isCount(raw.garden.total) ? raw.garden.total : 0
-    save.garden = { total: Math.max(total, recent.length), recent }
+    save.garden = { total: Math.max(total, recent.length), recent, golden: flowers.map((f) => f.golden) }
   }
   // Saves from before this was recorded: everyone already there counts as told.
   const here = visitorCount(save.garden.total)

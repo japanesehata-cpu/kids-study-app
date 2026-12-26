@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createBoard, playTurn, statusOf } from '../board'
+import { canBeRescued, createBoard, playTurn, rescue, statusOf } from '../board'
 import { CELL_COUNT, FIELDS, FIELD_ORDER, SIZE, TWIST_SETS, drawPetals, maxPetals, pickTwists, targetsFor } from '../fields'
-import { combine, flowersOf, planMove } from '../move'
-import type { Board, Cells, Direction, FieldId, Twist } from '../types'
+import { earnsDance } from '../golden'
+import { DIRECTIONS, combine, flowersOf, planMove } from '../move'
+import type { Board, Cells, Direction, FieldId, Rng, Twist } from '../types'
 import { seeded } from './helpers'
 
 /* Guards the difficulty of docs/functional-design.md 3.7: swiping without looking must not
@@ -11,7 +12,7 @@ import { seeded } from './helpers'
 const GAMES = 300
 const ORDER: Direction[] = ['left', 'down', 'right', 'up']
 
-type Player = (board: Board) => Direction
+type Player = (board: Board, rng: Rng) => Direction
 
 /** Keeps swiping one way and only tries another when nothing moves. */
 const blind: Player = ({ cells, target }) => ORDER.find((dir) => planMove(cells, target, dir).moved)!
@@ -50,10 +51,35 @@ function unaided(player: Player, field: FieldId, twists: Twist[], target: number
   for (let seed = 1; seed <= GAMES; seed++) {
     const rng = seeded(seed)
     let board = createBoard(field, target, twists, rng)
-    while (statusOf(board) === 'playing') board = playTurn(board, player(board), rng)!.board
+    while (statusOf(board) === 'playing') board = playTurn(board, player(board, rng), rng)!.board
     if (statusOf(board) === 'complete') finished++
   }
   return finished / GAMES
+}
+
+/** Swipes anywhere, whatever the board looks like. */
+const random: Player = ({ cells, target }, rng) => {
+  const possible = DIRECTIONS.filter((dir) => planMove(cells, target, dir).moved)
+  return possible[Math.floor(rng() * possible.length)]
+}
+
+/** Takes every flower there is to take, and otherwise swipes anywhere. */
+const noticing: Player = (board, rng) =>
+  DIRECTIONS.find((dir) => flowersOf(planMove(board.cells, board.target, dir)) > 0) ?? random(board, rng)
+
+/** The share of games, helped by the butterflies where needed, that end in the golden dance. */
+function dances(player: Player, field: FieldId, twists: Twist[], target: number): number {
+  let danced = 0
+  for (let seed = 1; seed <= GAMES; seed++) {
+    const rng = seeded(seed)
+    let board = createBoard(field, target, twists, rng)
+    while (statusOf(board) !== 'complete') {
+      if (statusOf(board) === 'playing') board = playTurn(board, player(board, rng), rng)!.board
+      else board = rescue(board, board.cells.flatMap((piece, cell) => (canBeRescued(piece) ? [cell] : [])).slice(0, 2))!
+    }
+    if (earnsDance(board)) danced++
+  }
+  return danced / GAMES
 }
 
 /** Every combination, with its smallest and largest magic number: the hardest and longest. */
@@ -71,6 +97,12 @@ describe.each(CASES)('%s with %j and magic number %i', (field, twists, target) =
 
   it('lets a child who picks partners finish without help', () => {
     expect(unaided(choosing, field, [...twists], target)).toBeGreaterThan(0.7)
+  })
+
+  it('ends in the golden dance for a child who notices the flowers, seldom for one who does not look', () => {
+    expect(dances(noticing, field, [...twists], target)).toBe(1)
+    expect(dances(random, field, [...twists], target)).toBeLessThan(0.35)
+    expect(dances(blind, field, [...twists], target)).toBeLessThan(0.35)
   })
 })
 

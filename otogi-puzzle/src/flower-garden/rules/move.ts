@@ -106,6 +106,11 @@ export function flowersOf({ merges, wakes }: MovePlan): number {
   return merges.filter((m) => m.kind === 'bloom').length + wakes.length
 }
 
+/** Whether some swipe would open a flower right now. */
+export function canBloom(cells: Cells, target: number): boolean {
+  return DIRECTIONS.some((dir) => flowersOf(planMove(cells, target, dir)) > 0)
+}
+
 export function canMove(cells: Cells, target: number): boolean {
   return DIRECTIONS.some((dir) => planMove(cells, target, dir).moved)
 }

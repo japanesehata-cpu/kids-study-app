@@ -13,12 +13,15 @@ interface Options {
   onDrag: (direction: SwipeDirection | null, progress: number) => void
   onSwipe: (direction: SwipeDirection) => void
   onCancel: () => void
+  /** Called with what was touched when the finger never went anywhere. A tappable thing uses
+   * this and not a button, so that swipes can start on it too. */
+  onTap?: (touched: Element) => void
 }
 
 /** Reads one-finger swipes anywhere on the element it is attached to. Bringing the finger
  * back before letting go cancels, so a child can look first and decide after. */
-export function useSwipe({ enabled, step, onDrag, onSwipe, onCancel }: Options) {
-  const drag = useRef<{ id: number; x: number; y: number; horizontal: boolean | null } | null>(null)
+export function useSwipe({ enabled, step, onDrag, onSwipe, onCancel, onTap }: Options) {
+  const drag = useRef<{ id: number; x: number; y: number; horizontal: boolean | null; touched: Element | null } | null>(null)
 
   const read = (e: PointerEvent) => {
     const d = drag.current!
@@ -28,6 +31,7 @@ export function useSwipe({ enabled, step, onDrag, onSwipe, onCancel }: Options) 
       d.horizontal = null
       return { direction: null, distance: 0 }
     }
+    d.touched = null
     // Once chosen, the axis stays until the finger returns: a wobbly drag must not flip it.
     d.horizontal ??= Math.abs(dx) >= Math.abs(dy)
     const along = d.horizontal ? dx : dy
@@ -38,7 +42,7 @@ export function useSwipe({ enabled, step, onDrag, onSwipe, onCancel }: Options) 
   return {
     onPointerDown(e: PointerEvent<HTMLElement>) {
       if (!enabled || drag.current || (e.target as Element).closest('button')) return
-      drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, horizontal: null }
+      drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, horizontal: null, touched: e.target as Element }
       e.currentTarget.setPointerCapture?.(e.pointerId)
     },
     onPointerMove(e: PointerEvent<HTMLElement>) {
@@ -49,9 +53,13 @@ export function useSwipe({ enabled, step, onDrag, onSwipe, onCancel }: Options) 
     onPointerUp(e: PointerEvent<HTMLElement>) {
       if (drag.current?.id !== e.pointerId) return
       const { direction, distance } = read(e)
+      const { touched } = drag.current
       drag.current = null
       if (enabled && direction && distance >= Math.min(step() * 0.3, 28)) onSwipe(direction)
-      else onCancel()
+      else {
+        onCancel()
+        if (touched) onTap?.(touched)
+      }
     },
     onPointerCancel(e: PointerEvent<HTMLElement>) {
       if (drag.current?.id !== e.pointerId) return

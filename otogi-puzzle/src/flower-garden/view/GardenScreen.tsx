@@ -47,7 +47,7 @@ export function GardenScreen({ garden, onHome, onPlay }: { garden: Garden; onHom
       <div className="meadow">
         {garden.recent.map((petals, i) => (
           <span key={i} className="planted" style={spot(i)}>
-            <FlowerArt petals={petals} stem />
+            <FlowerArt petals={petals} stem golden={garden.golden[i]} />
           </span>
         ))}
         {VISITORS.slice(0, visitorCount(garden.total)).map(({ picture }, i) => (

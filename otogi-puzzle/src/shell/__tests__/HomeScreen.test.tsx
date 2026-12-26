@@ -12,7 +12,7 @@ let stored: Map<string, string>
 beforeEach(() => {
   stored = stubStorage()
   for (const [key, value] of Object.entries(OTHERS)) stored.set(key, value)
-  writeSave({ ...emptySave(), lastField: 'ten', clearedFields: ['first'], seenGuides: ['basic'], garden: { total: 31, recent: [7, 10] } })
+  writeSave({ ...emptySave(), lastField: 'ten', clearedFields: ['first'], seenGuides: ['basic'], garden: { total: 31, recent: [7, 10], golden: [] } })
   render(<App />)
 })
 afterEach(cleanup)
@@ -33,6 +33,6 @@ it('starts over from the first field, touching nothing but the record of this ga
   press('はじめから')
   press('けして はじめる')
   await screen.findByText(S.guide[0])
-  expect(loadSave()).toMatchObject({ lastField: 'first', clearedFields: [], seenGuides: [], garden: { total: 0, recent: [] } })
+  expect(loadSave()).toMatchObject({ lastField: 'first', clearedFields: [], seenGuides: [], garden: { total: 0, recent: [], golden: [] } })
   for (const [key, value] of Object.entries(OTHERS)) expect(stored.get(key)).toBe(value)
 })

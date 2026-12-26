@@ -1,4 +1,5 @@
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
+import { SIZE } from '../rules/fields'
 import { flowersOf } from '../rules/move'
 import type { Merge, MovePlan, Piece } from '../rules/types'
 import { FlowerArt } from './FlowerArt'
@@ -12,6 +13,8 @@ interface Props {
   plan: MovePlan
   target: number
   unit: number
+  gilded?: boolean[]
+  lap?: boolean
 }
 
 /** The flower next door opens first; a sleeping bud follows it. */
@@ -19,17 +22,19 @@ const WAKE_DELAY = 0.2
 
 /** What is left to see of a finished turn: the board already shows the result, so none of
  * this can hold up the next swipe. Everything ends invisible and is replaced next turn. */
-export function TurnEffects({ turnKey, plan, target, unit }: Props) {
+export function TurnEffects({ turnKey, plan, target, unit, gilded = [], lap = false }: Props) {
   const place = (cell: number) => ({ x: column(cell) * unit, y: row(cell) * unit })
   const blooms = plan.merges.filter((m) => m.kind === 'bloom')
   const many = flowersOf(plan) > 1
+  const golden = gilded.includes(true)
+  const reducedMotion = useReducedMotion()
   return (
     <div className="effects" aria-hidden="true">
       {plan.merges.map((merge) => (
         <div key={merge.at}>
           <Leaving merge={merge} unit={unit} place={place} />
           {merge.kind === 'merge' && <Burst {...place(merge.at)} unit={unit} count={5} reach={0.75} shape="heart" />}
-          {merge.kind === 'bloom' && <Bloom {...place(merge.at)} unit={unit} target={target} rainbow={many} />}
+          {merge.kind === 'bloom' && <Bloom {...place(merge.at)} unit={unit} target={target} rainbow={many} golden={gilded[0] === true} />}
           {merge.kind === 'double' && <Burst {...place(merge.at)} unit={unit} count={8} reach={1} shape="petal" />}
           {merge.kind === 'eat' && <FlyAway {...place(merge.at)} unit={unit} />}
         </div>
@@ -39,17 +44,19 @@ export function TurnEffects({ turnKey, plan, target, unit }: Props) {
           <motion.div className="effect" style={{ width: unit, height: unit, ...place(cell) }} initial={{ opacity: 1 }} animate={{ scale: [1, 1.15, 1.15], opacity: [1, 1, 0] }} transition={{ duration: 0.4 }}>
             <PieceArt piece={piece} />
           </motion.div>
-          <Bloom {...place(cell)} unit={unit} target={target} rainbow delay={WAKE_DELAY} />
+          <Bloom {...place(cell)} unit={unit} target={target} rainbow golden={gilded.at(-1) === true} delay={WAKE_DELAY} />
         </div>
       ))}
       {blooms.length > 0 && (
         <Praise
-          text={many ? S.bigPraise : S.praise[turnKey % S.praise.length]}
+          text={many ? S.bigPraise : golden ? S.goldenPraise : S.praise[turnKey % S.praise.length]}
           cell={blooms[0].at}
           unit={unit}
           big={many}
+          golden={golden}
         />
       )}
+      {lap && !reducedMotion && <StarLap unit={unit} />}
     </div>
   )
 }
@@ -109,14 +116,19 @@ function Leaving({ merge, unit, place }: { merge: Merge; unit: number; place: (c
   )
 }
 
-function Bloom({ x, y, unit, target, rainbow, delay: wait = 0 }: Spot & { target: number; rainbow: boolean; delay?: number }) {
+/** Where ココ stands, in cells from the top left of the board: roughly right on every phone. */
+const COCO = { x: 0.2, y: SIZE + 1.1 }
+
+function Bloom({ x, y, unit, target, rainbow, golden, delay: wait = 0 }: Spot & { target: number; rainbow: boolean; golden: boolean; delay?: number }) {
   const size = { width: unit, height: unit }
+  // An ordinary flower floats up to the row of buds, a golden one goes to ココ.
+  const end = golden ? { x: COCO.x * unit, y: COCO.y * unit, scale: 0.35, opacity: 0.6 } : { x, y: y - unit * 0.6, scale: 0.7, opacity: 0 }
   return (
     <>
       {(rainbow ? [0, 0.12, 0.24] : [0, 0.14]).map((delay) => (
         <motion.div
           key={delay}
-          className={`effect ring${rainbow ? ' rainbow' : ''}`}
+          className={`effect ring${rainbow ? ' rainbow' : golden ? ' golden' : ''}`}
           style={{ ...size, x, y }}
           initial={{ scale: 0.2, opacity: 0.9 }}
           animate={{ scale: 2.3, opacity: 0 }}
@@ -125,20 +137,20 @@ function Bloom({ x, y, unit, target, rainbow, delay: wait = 0 }: Spot & { target
       ))}
       <motion.div
         className="effect"
-        style={{ ...size, x }}
-        initial={{ y, scale: 0, rotate: -90, opacity: 1 }}
-        animate={{ y: [y, y, y, y - unit * 0.6], scale: [0, 1.6, 1.4, 0.7], rotate: [-90, 12, 0, 0], opacity: [1, 1, 1, 0] }}
+        style={size}
+        initial={{ x, y, scale: 0, rotate: -90, opacity: 1 }}
+        animate={{ x: [x, x, x, end.x], y: [y, y, y, end.y], scale: [0, 1.6, 1.4, end.scale], rotate: [-90, 12, 0, 0], opacity: [1, 1, 1, end.opacity], transitionEnd: { opacity: 0 } }}
         transition={{ duration: 1.25, times: [0, 0.28, 0.7, 1], delay: wait + 0.08 }}
       >
-        <FlowerArt petals={target} />
+        <FlowerArt petals={target} golden={golden} />
       </motion.div>
-      <Burst x={x} y={y} unit={unit} count={12} reach={1.5} shape="petal" />
+      <Burst x={x} y={y} unit={unit} count={12} reach={1.5} shape={golden ? 'star' : 'petal'} />
     </>
   )
 }
 
 /** Little shapes flying outwards from the middle of a cell. */
-function Burst({ x, y, unit, count, reach, shape }: Spot & { count: number; reach: number; shape: 'heart' | 'petal' }) {
+function Burst({ x, y, unit, count, reach, shape }: Spot & { count: number; reach: number; shape: 'heart' | 'petal' | 'star' }) {
   const centre = { x: x + unit / 2 - 8, y: y + unit / 2 - 8 }
   return (
     <>
@@ -148,15 +160,29 @@ function Burst({ x, y, unit, count, reach, shape }: Spot & { count: number; reac
         return (
           <motion.div
             key={i}
-            className={`effect ${shape} c${i % 4}`}
+            className={`effect ${shape}${shape === 'star' ? '' : ` c${i % 4}`}`}
             initial={{ ...centre, scale: 0, opacity: 1 }}
-            animate={{ x: centre.x + Math.cos(angle) * far, y: centre.y + Math.sin(angle) * far + unit * 0.2, scale: [0, 1.1, 0.7], rotate: shape === 'petal' ? 220 : 0, opacity: [1, 1, 0] }}
-            transition={{ duration: shape === 'petal' ? 1 : 0.55, delay: shape === 'petal' ? 0.2 : 0.08, ease: 'easeOut' }}
+            animate={{ x: centre.x + Math.cos(angle) * far, y: centre.y + Math.sin(angle) * far + unit * 0.2, scale: [0, 1.1, 0.7], rotate: shape === 'heart' ? 0 : 220, opacity: [1, 1, 0] }}
+            transition={{ duration: shape === 'heart' ? 0.55 : 1, delay: shape === 'heart' ? 0.08 : 0.2, ease: 'easeOut' }}
           />
         )
       })}
     </>
   )
+}
+
+/** Stars chasing each other once around the board. */
+function StarLap({ unit }: { unit: number }) {
+  const [start, end] = [-10, SIZE * unit - 14]
+  return Array.from({ length: 6 }, (_, i) => (
+    <motion.div
+      key={i}
+      className="effect star"
+      initial={{ x: start, y: start, opacity: 0 }}
+      animate={{ x: [start, end, end, start, start], y: [start, start, end, end, start], scale: 1.6 - i * 0.2, rotate: 360, opacity: [0, 1, 1, 1, 0] }}
+      transition={{ duration: 1.1, delay: 0.3 + i * 0.05, ease: 'linear' }}
+    />
+  ))
 }
 
 function FlyAway({ x, y, unit }: Spot) {
@@ -173,13 +199,13 @@ function FlyAway({ x, y, unit }: Spot) {
   )
 }
 
-function Praise({ text, cell, unit, big }: { text: string; cell: number; unit: number; big: boolean }) {
+function Praise({ text, cell, unit, big, golden }: { text: string; cell: number; unit: number; big: boolean; golden: boolean }) {
   // Kept inside the board: centred over the flower's column, but never beyond the edges.
-  const centre = Math.min(Math.max((column(cell) + 0.5) * unit, unit * 1.05), unit * 2.95)
+  const centre = Math.min(Math.max((column(cell) + 0.5) * unit, unit * 1.35), unit * 2.65)
   const top = Math.max(row(cell) * unit - unit * 0.35, 0)
   return (
     <motion.div
-      className={`effect praise${big ? ' big' : ''}`}
+      className={`effect praise${big ? ' big' : ''}${golden ? ' golden' : ''}`}
       style={{ width: unit * 2.4, x: centre - unit * 1.2 }}
       initial={{ y: top + unit * 0.4, scale: 0, opacity: 1 }}
       animate={{ y: [top + unit * 0.4, top, top, top - unit * 0.3], scale: [0, 1.2, 1, 1], opacity: [1, 1, 1, 0] }}

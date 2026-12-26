@@ -3,6 +3,9 @@ import { hushBgm } from '../../shared/bgm'
 import { flowersOf } from '../rules/move'
 import type { MovePlan } from '../rules/types'
 
+/** Seconds from one step of the golden dance to the next. */
+export const DANCE_BEAT = 0.5
+
 /** The longest field; past this the notes would get shrill. */
 const MOST_FLOWERS = 10
 
@@ -32,6 +35,16 @@ export function playTurnSounds(plan: MovePlan, target: number, bloomed: number):
   if (blooms > 1) playTones([10, 12, 13, 15, 17, 20].map((n, i) => bell(n, 0.5 + i * 0.06, 0.6, 0.06)))
 }
 
+/** Over the flower's own chord: bells climbing up, higher still when a run is completed. */
+export function playGolden(lap: boolean): void {
+  playTones([12, 14, 15, 17, 19, ...(lap ? [20, 22, 24] : [])].map((n, i) => bell(n, 0.4 + i * 0.07, 0.5, 0.05)))
+}
+
+/** ココ raises her finger. */
+export function playCue(): void {
+  playTones([bell(14, 0, 0.4, 0.045), bell(17, 0.09, 0.5, 0.035)])
+}
+
 export function playStart(): void {
   playTones([0, 2, 4, 7].map((n, i) => bell(5 + n, i * 0.08, 0.45, 0.08)))
 }
@@ -44,6 +57,17 @@ export function playComplete(): void {
   playTones(tune.map(([n, at, length]) => bell(n, 0.7 + at, length, 0.12)))
   playTones([0, 5, 7, 9].map((n) => bell(n, 1.82, 1.8, 0.07)))
   playTones([15, 17, 19, 20].map((n, i) => bell(n, 2.0 + i * 0.08, 0.6, 0.03)))
+}
+
+/** A longer and livelier fanfare, on the beat the two dance to. */
+export function playDance(): void {
+  hushBgm(5.6)
+  const tune = [5, 7, 9, 10, 9, 12, 10, 12, 14, 12, 14, 15]
+  playTones(tune.map((n, i) => bell(n, 0.7 + i * (DANCE_BEAT / 2), 0.45, 0.12)))
+  for (let beat = 0; beat < 6; beat++) playTones([0, 4].map((n) => bell(n - (beat % 2 ? 1 : 0), 0.7 + beat * DANCE_BEAT, 0.5, 0.06)))
+  const end = 0.7 + 6 * DANCE_BEAT
+  playTones([5, 9, 12, 15, 17].map((n) => bell(n, end, 2, 0.07)))
+  playTones([15, 17, 19, 20, 22, 24].map((n, i) => bell(n, end + 0.15 + i * 0.08, 0.7, 0.03)))
 }
 
 export function playVisitor(): void {

@@ -8,7 +8,7 @@ import { FieldsScreen } from './FieldsScreen'
 import { GardenScreen } from './GardenScreen'
 import type { ShownRescue, ShownTurn } from './PlayArea'
 import { PlayScreen } from './PlayScreen'
-import { playComplete, playStart, playTurnSounds, playVisitor } from './sounds'
+import { playComplete, playDance, playGolden, playStart, playTurnSounds, playVisitor } from './sounds'
 import './flower-garden.css'
 
 type View = 'play' | 'fields' | 'garden'
@@ -51,12 +51,15 @@ export default function FlowerGarden({ start, onHome }: GameProps) {
     const enteredId = latest.current.board.next.id
     const result = swipe(latest.current, dir, random)
     if (!result) return false
+    const { plan, gilded, lap } = result.turn
+    const { finished } = result.session
     update(result.session)
     setRescued(null)
-    setTurn({ key: ++turnKey.current, plan: result.turn.plan, enteredId })
-    playTurnSounds(result.turn.plan, result.session.board.target, result.session.board.bloomed)
-    if (result.session.finished) playComplete()
-    if (result.session.finished?.visitor != null) playVisitor()
+    setTurn({ key: ++turnKey.current, plan, enteredId, gilded, lap })
+    playTurnSounds(plan, result.session.board.target, result.session.board.bloomed)
+    if (gilded.includes(true)) playGolden(lap)
+    if (finished) (finished.dance ? playDance : playComplete)()
+    if (finished?.visitor != null) playVisitor()
     return true
   }
 

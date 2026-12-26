@@ -7,12 +7,13 @@ import { S } from './strings'
 interface Props {
   target: number
   bloomed: number
+  golden?: boolean[]
   goal: number
   onHome: () => void
   onFields: () => void
 }
 
-export function PlayHeader({ target, bloomed, goal, onHome, onFields }: Props) {
+export function PlayHeader({ target, bloomed, golden = [], goal, onHome, onFields }: Props) {
   const sound = useSoundOn()
   return (
     <header className="play-header">
@@ -42,7 +43,7 @@ export function PlayHeader({ target, bloomed, goal, onHome, onFields }: Props) {
         {Array.from({ length: goal }, (_, i) =>
           i < bloomed ? (
             <motion.span key={`f${i}`} className="bud" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', delay: 0.7 }}>
-              <FlowerArt petals={target} />
+              <FlowerArt petals={target} golden={golden[i]} />
             </motion.span>
           ) : (
             <span key={`b${i}`} className={`bud empty${bloomed === goal - 1 ? ' last' : ''}`} />

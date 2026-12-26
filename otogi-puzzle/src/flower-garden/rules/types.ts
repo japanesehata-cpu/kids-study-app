@@ -23,6 +23,10 @@ export interface Board {
   cells: Cells
   next: Piece
   bloomed: number
+  /** For each flower that has bloomed, in order, whether it is a golden one. */
+  golden: boolean[]
+  /** A flower could have opened since the last one did, but the swipe went elsewhere. */
+  missed: boolean
   nextId: number
 }
 

@@ -1,4 +1,5 @@
 import { CELL_COUNT, FIELDS, MAX_PER_TWIST, RESCUE_PICKS, TWIST_CHANCE, TWIST_VALUES, drawPetals, flowerGoal } from './fields'
+import { completesLap, gild, misses } from './golden'
 import { canMove, flowersOf, planMove } from './move'
 import type { Board, Cells, Direction, FieldId, MovePlan, Piece, Rng, Twist } from './types'
 
@@ -37,13 +38,17 @@ export function createBoard(field: FieldId, target: number, twists: Twist[], rng
   for (const twist of twists) cells[pick(emptyCells(cells), rng)] = newTwist(twist, id++, rng)
   id = unlock(cells, field, target, id, rng)
   const next = drawNext({ field, target, twists }, cells, id++, rng)
-  return { field, target, twists, cells, next, bloomed: 0, nextId: id }
+  return { field, target, twists, cells, next, bloomed: 0, golden: [], missed: false, nextId: id }
 }
 
 export interface Turn {
   board: Board
   plan: MovePlan
   blooms: number
+  /** For each flower of this turn, whether it is golden (see `gild` for the order). */
+  gilded: boolean[]
+  /** They complete a run of golden flowers. */
+  lap: boolean
 }
 
 /** Plays one swipe, or returns null when nothing can go that way. */
@@ -54,15 +59,21 @@ export function playTurn(board: Board, dir: Direction, rng: Rng): Turn | null {
   cells[pick(plan.entries, rng)] = board.next
   const id = unlock(cells, board.field, board.target, board.nextId, rng)
   const blooms = flowersOf(plan)
+  const gilded = gild(board, plan)
+  const golden = [...board.golden, ...gilded]
   return {
     plan,
     blooms,
+    gilded,
+    lap: completesLap(board.golden, golden),
     board: {
       ...board,
       cells,
       next: drawNext(board, cells, id, rng),
       nextId: id + 1,
       bloomed: board.bloomed + blooms,
+      golden,
+      missed: misses(board, plan),
     },
   }
 }
@@ -82,5 +93,5 @@ export const canBeRescued = (piece: Piece | null): boolean => piece !== null && 
 export function rescue(board: Board, chosen: number[]): Board | null {
   const valid = new Set(chosen.filter((cell) => canBeRescued(board.cells[cell])))
   if (valid.size !== RESCUE_PICKS || chosen.length !== RESCUE_PICKS) return null
-  return { ...board, cells: board.cells.map((p, cell) => (valid.has(cell) ? null : p)) }
+  return { ...board, cells: board.cells.map((p, cell) => (valid.has(cell) ? null : p)), missed: false }
 }

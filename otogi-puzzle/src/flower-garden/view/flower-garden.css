@@ -175,7 +175,8 @@
 }
 
 .petal,
-.heart {
+.heart,
+.star {
   width: 16px;
   height: 16px;
   color: var(--pink);
@@ -193,6 +194,19 @@
   line-height: 16px;
 }
 
+.star {
+  color: #ffb91f;
+}
+
+.star::before {
+  content: '★';
+  display: block;
+  font-size: 20px;
+  line-height: 16px;
+  -webkit-text-stroke: 3px var(--white);
+  paint-order: stroke fill;
+}
+
 .c1 {
   color: var(--blue);
 }
@@ -208,6 +222,10 @@
 .ring {
   border-radius: 50%;
   border: 6px solid var(--yellow-pale);
+}
+
+.ring.golden {
+  border: 9px solid var(--yellow);
 }
 
 .ring.rainbow {
@@ -232,6 +250,10 @@
   color: var(--purple-deep);
 }
 
+.praise.golden {
+  color: #e08a00;
+}
+
 .rain {
   position: absolute;
   inset: 0;
@@ -239,9 +261,17 @@
   pointer-events: none;
 }
 
-.rain .petal {
+.rain > span {
   position: absolute;
   top: 0;
+}
+
+.rain.golden .petal {
+  color: var(--yellow);
+}
+
+.overlay.dance {
+  background: linear-gradient(180deg, rgba(255, 246, 209, 0.94), rgba(255, 221, 130, 0.94));
 }
 
 .pickers {
@@ -284,6 +314,112 @@
   font-weight: 700;
 }
 
+.next {
+  position: relative;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 480px;
+  padding-right: 14px;
+}
+
+.next-text > span {
+  display: block;
+}
+
+/* From the waist up: her frame ends where the hedge covers it. */
+.coco {
+  position: absolute;
+  left: 6px;
+  bottom: 0;
+  width: min(36vw, 17dvh, 150px);
+  /* Taller where the screen leaves room under the board. */
+  height: calc(100% + clamp(24px, 24px + (100dvh - 680px) * 0.2, 52px));
+}
+
+.coco-frame {
+  position: absolute;
+  /* Room above her to hop into. */
+  inset: -40px -20px 0;
+  padding: 40px 20px 0;
+  overflow: hidden;
+}
+
+.coco-body {
+  transform-origin: 50% 90%;
+  animation: coco-sway 2.6s ease-in-out infinite alternate;
+}
+
+.coco.cue .coco-body {
+  animation: coco-cue 0.42s ease-in-out infinite alternate;
+}
+
+.coco svg {
+  display: block;
+  width: 100%;
+}
+
+@keyframes coco-sway {
+  from {
+    transform: rotate(-1.6deg);
+  }
+  to {
+    transform: rotate(1.6deg);
+  }
+}
+
+@keyframes coco-cue {
+  from {
+    transform: translateY(3px);
+  }
+  to {
+    transform: translateY(-5px);
+  }
+}
+
+.coco .hedge {
+  position: absolute;
+  left: -3%;
+  bottom: -4px;
+  width: 106%;
+  height: 24px;
+}
+
+.given {
+  position: absolute;
+  width: 22px;
+  margin-left: -11px;
+}
+
+.coco-star {
+  position: absolute;
+  left: 92%;
+  top: 4%;
+  animation: coco-star 0.5s ease-in-out infinite alternate;
+}
+
+.coco-star:nth-of-type(2) {
+  left: 78%;
+  top: -10%;
+  animation-delay: -0.2s;
+}
+
+.coco-star:nth-of-type(3) {
+  left: 104%;
+  top: 22%;
+  animation-delay: -0.35s;
+}
+
+@keyframes coco-star {
+  from {
+    transform: scale(0.6);
+    opacity: 0.3;
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 1;
+  }
+}
+
 .next-piece {
   width: clamp(72px, calc(14dvh - 14px), 104px);
 }
@@ -308,8 +444,25 @@
   width: 64px;
 }
 
+.dancers {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+}
+
 .dancer {
-  width: min(34vw, 16dvh, 150px);
+  width: min(28vw, 13dvh, 122px);
+}
+
+.dancer svg {
+  display: block;
+  width: 100%;
+}
+
+/* As tall as the fairy alone would be, so the panel still fits with a visitor's news. */
+.coco-dancer {
+  width: min(25vw, 11.6dvh, 109px);
 }
 
 .sum {
@@ -322,6 +475,10 @@
 .sum svg {
   display: block;
   width: 72px;
+}
+
+.coco-sum > svg {
+  width: 96px;
 }
 
 .walk {
@@ -466,7 +623,11 @@
 /* Short phones: the finished panel has to fit with a visitor's news in it. */
 @media (max-height: 640px) {
   .dancer {
-    width: 14dvh;
+    width: 11.4dvh;
+  }
+
+  .coco-dancer {
+    width: 10.1dvh;
   }
 
   .visitor-news span {

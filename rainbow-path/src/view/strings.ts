@@ -13,6 +13,7 @@ export const S = {
   piece: 'にじの かけら',
   cell: 'みち',
   go: 'いくよ',
+  wish: 'あつめる ほし',
   friend: 'おともだち',
   restart: 'はじめから',
   restartQuestion: 'はじめから あそぶ？',

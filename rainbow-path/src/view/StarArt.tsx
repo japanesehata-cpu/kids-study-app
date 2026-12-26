@@ -1,6 +1,6 @@
 import { PictureArt } from './PictureArt'
 
-export const IconStar = () => <PictureArt name="star" emoji="⭐" />
+export const IconStar = ({ className }: { className?: string }) => <PictureArt name="star" emoji="⭐" className={className} />
 
 /** A star that is worth `count`: as a number, and as dots to count. */
 export function StarArt({ count }: { count: number }) {
@@ -20,7 +20,10 @@ export function StarRack({ target, sum, judged }: { target: number; sum: number;
     <div className={`star-rack${judged && sum < target ? ' short' : ''}`} data-rows={Math.ceil(target / 5)}>
       <span className="rack-board" aria-hidden="true" />
       {Array.from({ length: target }, (_, i) => (
-        <span key={i} className={`hollow${i < sum ? ' full' : ''}`}>{i < sum && <IconStar />}</span>
+        <span key={i} className={`hollow${i < sum ? ' full' : ''}`}>
+          <IconStar className="empty" />
+          {i < sum && <IconStar />}
+        </span>
       ))}
       {/* More than fit: they fly back up into the sky. */}
       {Array.from({ length: over }, (_, i) => (

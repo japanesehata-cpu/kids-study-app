@@ -7,6 +7,7 @@ import { Runner } from './Runner'
 import { StarBoard } from './StarBoard'
 import { StarRack } from './StarArt'
 import { TurnBoard } from './TurnBoard'
+import { Wish } from './Wish'
 import { ABOVE, BELOW, middleOf, stagePlace, startSpot } from './geometry'
 import { MANES, skyStyle } from './pictures'
 import { playDraw, playFidget, playTurn, playWithdraw } from './sounds'
@@ -81,6 +82,7 @@ export function RoadScreen({ round, rounds, onTurn, onDraw, onLaunch, onArrive, 
               <PictureArt name={running?.phase === 'enter' ? 'castle-open' : 'castle'} emoji="🏰" />
             </span>
           ))}
+          {round.kind === 'stars' && <Wish target={round.target} running={running !== null} />}
           {round.kind === 'stars' && <StarRack target={round.target} sum={passed > 0 ? running!.run.sums[passed - 1] : 0} judged={judged} />}
           <div className="board-place" style={{ ...stagePlace(round, { x: 0, y: 0 }), height: `${(round.rows / (round.rows + ABOVE + BELOW)) * 100}%` }}>
             {round.kind === 'stars' ? <StarBoard round={round} hint={hint} passed={passed} onDraw={draw} /> : <TurnBoard round={round} hint={hint} onTurn={turn} />}

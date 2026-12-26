@@ -4,14 +4,14 @@ import { stubStorage } from '../../lib/__tests__/memoryStorage'
 import { seeded } from '../../lib/__tests__/seeded'
 import { ANIMAL_OF, SPECIALS, pick, seatOf, type Friend } from '../../rules/friends'
 import { fits, type Finery, type Ingredient, type Treat } from '../../rules/ingredients'
-import { isGranted, type Wish } from '../../rules/wish'
+import { cluesFor, isGranted, type Wish } from '../../rules/wish'
 import { SAVE_KEY, emptySave, loadSave, writeSave, type Save } from '../save'
 import { addIngredient, placeFriend, serve, startSoup } from '../session'
 
 beforeEach(() => void stubStorage())
 
 const cook = (save: Save, soup: Ingredient[]) => serve(soup.reduce(addIngredient, save))!
-const WISH: Wish = { wanted: ['carrot', 'crown'], misses: 0 }
+const WISH: Wish = { wanted: ['carrot', 'crown', 'crown'], misses: 0 }
 
 describe('cooking', () => {
   it('needs a treat and two pieces of finery, and takes no fourth', () => {
@@ -79,7 +79,7 @@ describe('wishes', () => {
   })
 
   it('bring the customer into the castle when granted', () => {
-    const { save, served } = cook({ ...emptySave(), totalFriends: 8, wish: WISH }, ['carrot', 'star', 'crown'])
+    const { save, served } = cook({ ...emptySave(), totalFriends: 8, wish: WISH }, ['carrot', 'crown', 'crown'])
     expect(served).toMatchObject({ granted: true, friend: { species: 'rabbit' } })
     expect(save).toMatchObject({ wish: null, soupsSinceWish: 0, totalFriends: 9 })
     expect(save.friends.map((f) => f.species)).toEqual(['rabbit', 'smallPrincess'])
@@ -97,7 +97,23 @@ it('never gets stuck in 2,000 random soups', () => {
     expect(new Set(save.friends.map((f) => f.species)).size).toBe(save.friends.length)
   }
   expect(save.totalFriends).toBe(2000)
-  // Even by chance, everybody has moved in.
+})
+
+it('brings everybody into the castle when the child follows what sways on the shelf', () => {
+  const random = seeded(7)
+  let save = emptySave()
+  let longest = 0
+  for (let i = 0; i < 400; i++) {
+    save = startSoup(save, random)
+    while (save.pot.length < 3) {
+      const fitting = save.shelf.filter((i) => fits(save.pot, i))
+      save = addIngredient(save, cluesFor(save.wish, save.pot)[0] ?? pick(fitting, random))
+    }
+    save = serve(save)!.save
+    longest = Math.max(longest, save.wish?.misses ?? 0)
+  }
+  // Two soups without the whole clue, and the third one grants it.
+  expect(longest).toBe(2)
   expect(save.friends).toHaveLength(24)
   expect(SPECIALS.every((s) => save.friends.some((f) => f.species === s))).toBe(true)
 })
@@ -139,6 +155,12 @@ describe('save', () => {
   it('starts fresh from unreadable data', () => {
     localStorage.setItem(SAVE_KEY, '{oops')
     expect(loadSave()).toEqual(emptySave())
+  })
+
+  it('completes a wish from when one piece of finery was enough', () => {
+    const save = { ...emptySave(), totalFriends: 4 }
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...save, wish: { wanted: ['carrot', 'drop'], misses: 2 } }))
+    expect(loadSave().wish).toEqual({ wanted: ['carrot', 'drop', 'drop'], misses: 2 })
   })
 
   it('drops only what is damaged', () => {

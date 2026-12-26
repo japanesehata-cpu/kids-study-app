@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from '../../lib/__tests__/seeded'
 import { ANIMAL_OF, SPECIALS, SPECIAL_OF, moveIn, type Friend } from '../friends'
-import { FINERY, POT_SIZE, TREATS, availableIngredients, isFinery, isTreat, shelfOf, type Ingredient } from '../ingredients'
+import { FINERY, TREATS, availableIngredients, isFinery, isTreat, shelfOf, type Ingredient } from '../ingredients'
+import { lookOf } from '../look'
 import { animalOf, cluesFor, customerOf, isGranted, makeWish, matchedIn, type Wish } from '../wish'
 
 const castle = (...ingredients: Ingredient[]) =>
@@ -15,12 +16,26 @@ describe('wishes', () => {
       for (const friends of [castle(...shelf.filter(isTreat)), castle(...shelf)]) {
         for (let i = 0; i < 300; i++) {
           const wish = makeWish(friends, shelf, random)!
-          const [, ...finery] = wish.wanted
+          const [, loved, other] = wish.wanted
           expect(wish.wanted.every((w) => shelf.includes(w))).toBe(true)
-          expect(new Set(finery.map(shelfOf)).size).toBe(finery.length)
-          const spare = shelf.find(isFinery)!
-          expect(isGranted(wish, [...wish.wanted, spare].slice(0, POT_SIZE))).toBe(true)
+          expect(loved === other || shelfOf(loved) !== shelfOf(other)).toBe(true)
+          expect(isGranted(wish, wish.wanted)).toBe(true)
         }
+      }
+    }
+  })
+
+  it('are granted by the friend of the picture, and by no other', () => {
+    for (const loved of FINERY) {
+      for (const other of FINERY.filter((i) => i === loved || shelfOf(i) !== shelfOf(loved))) {
+        const wish: Wish = { wanted: ['carrot', loved, other], misses: 0 }
+        for (const one of FINERY) {
+          for (const two of FINERY) {
+            const alike = JSON.stringify(lookOf(['carrot', one, two])) === JSON.stringify(lookOf(wish.wanted))
+            expect(isGranted(wish, ['carrot', one, two])).toBe(alike)
+          }
+        }
+        expect(isGranted(wish, ['egg', loved, other])).toBe(false)
       }
     }
   })
@@ -31,13 +46,13 @@ describe('wishes', () => {
     for (let i = 0; i < 50; i++) {
       const wish = makeWish(without, [...TREATS, ...FINERY], random)!
       expect(customerOf(wish)).toBe('smallPrincess')
-      expect(wish.wanted).toEqual([expect.anything(), 'crown'])
+      expect(wish.wanted).toEqual([expect.anything(), 'crown', 'crown'])
     }
     const everybody = castle('carrot', 'egg', ...FINERY)
     const last = everybody.at(-1)!.species
     const customers = new Set(Array.from({ length: 300 }, () => {
       const wish = makeWish(everybody, [...TREATS, ...FINERY], random)!
-      expect(wish.wanted).toHaveLength(3)
+      expect(wish.wanted[1]).not.toBe(wish.wanted[2])
       return customerOf(wish)
     }))
     expect(customers).toEqual(new Set(SPECIALS.filter((s) => s !== last)))
@@ -55,29 +70,32 @@ describe('wishes', () => {
     expect(makeWish(castle('crown'), shelf, random)).toBeNull()
   })
 
-  const wish: Wish = { wanted: ['carrot', 'crown'], misses: 0 }
+  const blue: Wish = { wanted: ['carrot', 'drop', 'drop'], misses: 0 }
+  const mixed: Wish = { wanted: ['carrot', 'crown', 'star'], misses: 0 }
 
-  it('need the right animal and everything asked for; more in the soup does no harm', () => {
-    expect(isGranted(wish, ['carrot', 'star', 'crown'])).toBe(true)
-    expect(isGranted(wish, ['carrot', 'crown', 'crown'])).toBe(true)
-    expect(isGranted(wish, ['egg', 'star', 'crown'])).toBe(false)
-    expect(isGranted(wish, ['carrot', 'star', 'drop'])).toBe(false)
-  })
-
-  it('know which finery was right', () => {
-    expect(matchedIn(wish, ['egg', 'star', 'crown'])).toEqual(['crown'])
-    expect(matchedIn(wish, ['carrot', 'star', 'drop'])).toEqual([])
+  it('know which parts look just like the picture', () => {
+    expect(matchedIn(blue, ['egg', 'drop', 'drop'])).toEqual(['color'])
+    // Blue, but paler; or blue in the ears only.
+    expect(matchedIn(blue, ['carrot', 'drop', 'star'])).toEqual([])
+    expect(matchedIn(blue, ['carrot', 'strawberry', 'drop'])).toEqual([])
+    expect(matchedIn(mixed, ['carrot', 'star', 'crown'])).toEqual(['pattern', 'accessory'])
+    expect(matchedIn(mixed, ['carrot', 'crown', 'drop'])).toEqual(['accessory'])
+    expect(matchedIn(mixed, ['carrot', 'crown', 'crown'])).toEqual([])
   })
 
   it('give more away with every miss, in the order that works', () => {
     expect(cluesFor(null, [])).toEqual([])
-    expect(cluesFor(wish, [])).toEqual([])
-    expect(cluesFor({ ...wish, misses: 1 }, [])).toEqual(['carrot'])
-    expect(cluesFor({ ...wish, misses: 1 }, ['carrot'])).toEqual([])
-    expect(cluesFor({ ...wish, misses: 2 }, [])).toEqual(['carrot'])
-    expect(cluesFor({ ...wish, misses: 2 }, ['carrot'])).toEqual(['crown'])
-    expect(cluesFor({ ...wish, misses: 5 }, ['carrot', 'crown'])).toEqual([])
+    expect(cluesFor(mixed, [])).toEqual([])
+    expect(cluesFor({ ...mixed, misses: 1 }, [])).toEqual(['carrot'])
+    expect(cluesFor({ ...mixed, misses: 1 }, ['carrot'])).toEqual([])
+    expect(cluesFor({ ...mixed, misses: 2 }, [])).toEqual(['carrot'])
+    expect(cluesFor({ ...mixed, misses: 2 }, ['carrot'])).toEqual(['crown', 'star'])
+    expect(cluesFor({ ...mixed, misses: 2 }, ['carrot', 'star'])).toEqual(['crown'])
+    expect(cluesFor({ ...mixed, misses: 5 }, ['carrot', 'crown', 'star'])).toEqual([])
+    // The same once more.
+    expect(cluesFor({ ...blue, misses: 2 }, ['carrot', 'drop'])).toEqual(['drop'])
     // It cannot be granted any more, so nothing may suggest that it can.
-    expect(cluesFor({ ...wish, misses: 5 }, ['egg'])).toEqual([])
+    expect(cluesFor({ ...mixed, misses: 5 }, ['egg'])).toEqual([])
+    expect(cluesFor({ ...blue, misses: 5 }, ['carrot', 'star'])).toEqual([])
   })
 })

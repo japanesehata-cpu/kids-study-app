@@ -41,13 +41,14 @@ function readFriend(raw: unknown): Friend[] {
 
 function readWish(raw: unknown, shelf: Ingredient[]): Wish | null {
   if (!isRecord(raw) || !Array.isArray(raw.wanted) || raw.wanted.length === 0) return null
-  // A wish for something that is not on the shelf, or for two things of one shelf, could
+  // A wish for something that is not on the shelf, or for two different things of one shelf, could
   // never have been made here; one without a treat or without finery is from before customers.
   if (!raw.wanted.every((i) => shelf.includes(i))) return null
-  const [treat, loved, ...more] = raw.wanted as Ingredient[]
-  if (!isTreat(treat) || !loved || !isFinery(loved) || !more.every(isFinery)) return null
-  if (new Set([loved, ...more].map(shelfOf)).size !== raw.wanted.length - 1) return null
-  return { wanted: [treat, loved, ...more], misses: isCount(raw.misses) ? raw.misses : 0 }
+  // Once, a wish could be for a single piece of finery, which no soup can be made of.
+  const [treat, loved, other = loved] = raw.wanted as Ingredient[]
+  if (raw.wanted.length > POT_SIZE || !isTreat(treat) || !loved || !isFinery(loved) || !isFinery(other)) return null
+  if (loved !== other && shelfOf(loved) === shelfOf(other)) return null
+  return { wanted: [treat, loved, other], misses: isCount(raw.misses) ? raw.misses : 0 }
 }
 
 /** Reads the save piece by piece: a damaged part goes back to its initial state without

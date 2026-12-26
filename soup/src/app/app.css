@@ -1,13 +1,18 @@
 .start {
   justify-content: space-evenly;
+  background-position: 50% 30%;
+  background-size: cover;
 }
 
 .start h1 {
   margin: 0;
-  font-size: min(9vw, 40px);
+  font-size: min(8.2vw, 40px);
   text-align: center;
   color: var(--pink-deep);
-  text-shadow: 0 3px 0 #fff, 0 6px 12px var(--shadow);
+  /* Legible in front of the window too. */
+  -webkit-text-stroke: 8px #fff;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 4px 5px var(--shadow));
 }
 
 .start-character {

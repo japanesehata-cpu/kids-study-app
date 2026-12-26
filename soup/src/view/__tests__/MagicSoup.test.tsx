@@ -228,12 +228,12 @@ it('celebrates a room in which everybody has come', () => {
 
 it('lets a customer wait for an animal in the finery she loves, and move into the castle', () => {
   const rabbit = { ...resident, species: 'rabbit' as const, ingredients: ['carrot', 'star', 'drop'] as Ingredient[] }
-  const wish: Save['wish'] = { wanted: ['carrot', 'crown'], misses: 0 }
+  const wish: Save['wish'] = { wanted: ['carrot', 'crown', 'crown'], misses: 0 }
   stored.set(SAVE_KEY, JSON.stringify({ ...emptySave(), friends: [rabbit], totalFriends: 4, wish }))
   render(<MagicSoup onHome={() => {}} />)
   expect(button('おひめさま')).toBeTruthy()
-  expect(screen.getByRole('img', { name: 'あいたいな：うさぎ（にんじん・かんむり）' })).toBeTruthy()
-  for (const name of ['にんじん', 'かんむり', 'ほし']) tap(button(name))
+  expect(screen.getByRole('img', { name: 'あいたいな：うさぎ（にんじん・かんむり・かんむり）' })).toBeTruthy()
+  for (const name of ['にんじん', 'かんむり', 'かんむり']) tap(button(name))
   times(5, () => tap(button('おなべ')))
   expect(saved()).toMatchObject({ wish: null, friends: [{ species: 'rabbit' }, { species: 'smallPrincess' }] })
   // She is still there to celebrate.

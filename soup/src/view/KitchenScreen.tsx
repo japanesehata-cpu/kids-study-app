@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BigButton } from '../lib/BigButton'
 import { SLIP, usePress } from '../lib/usePress'
 import { ANIMAL_OF, type Special } from '../rules/friends'
-import { POT_SIZE, SHELF_ORDER, SHELVES, TREAT_ROWS, fits, isFinery, isTreat, shelfOf, type Ingredient } from '../rules/ingredients'
+import { POT_SIZE, SHELF_ORDER, SHELVES, TREAT_ROWS, fits, isFinery, isTreat, type Ingredient } from '../rules/ingredients'
 import { lookOf } from '../rules/look'
 import { animalOf, cluesFor, customerOf, matchedIn, type Wish } from '../rules/wish'
 import type { Save } from '../state/save'
@@ -27,6 +27,8 @@ import { createTouches, useCarry, type Touches } from './useCarry'
 const POT_REACH = 36
 /** The friend has fully arrived; before this, the last stirring taps would skip the reveal. */
 const REVEAL_MS = 1500
+/** The wish is answered when the friend can be compared with it (magic-soup.css, .granted). */
+const HEART_AFTER_S = 1.1
 /** A finger still tapping the treat must not add the finery that takes its place. */
 const SHELF_CLOSED_MS = 400
 const FINERY_ROWS = SHELF_ORDER.map((shelf) => SHELVES[shelf])
@@ -131,6 +133,7 @@ export function KitchenScreen({ save, served, fresh, onAdd, onServe, onNext, onH
         </motion.div>
         <AnimatePresence>
           {wish && <WishBubble key="wish" wish={wish} served={served} />}
+          {customer && <Stool key="stool" />}
           {customer && <Customer key={customer} species={customer} happy={served?.granted ?? false} />}
         </AnimatePresence>
         {/* The number of this soup: a friend counts as soon as it is served. */}
@@ -289,6 +292,16 @@ function Princess({ pose }: { pose: Pose }) {
   )
 }
 
+/** What the customer stands on: anybody on the floor would be hidden behind the pot. */
+function Stool() {
+  return (
+    <motion.span className="soup-stool" initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} exit={{ scaleY: 0, transition: { delay: 0.3 } }} transition={{ duration: 0.25 }}>
+      <i />
+      <i />
+    </motion.span>
+  )
+}
+
 /** Walks in from the right and waits beside the pot. Once the wish is granted, moves to the castle,
  * the way of the button at the top. */
 function Customer({ species, happy }: { species: Special; happy: boolean }) {
@@ -333,6 +346,20 @@ function Arrival({ served }: { served: Served }) {
           transition={{ duration: 1.1, delay: 0.1 + Math.abs(side) * 0.1 }}
         />
       ))}
+      {/* Behind the friend: nothing may cover the face. */}
+      {granted &&
+        [0, 1, 2, 3, 4, 5, 6].map((i) => (
+          <motion.span
+            key={i}
+            className="soup-heart"
+            style={{ left: `${8 + i * 13}%` }}
+            initial={{ y: 130, opacity: 0, scale: 0.4 }}
+            animate={{ y: -150, opacity: [0, 1, 1, 0], scale: 1 }}
+            transition={{ duration: 1.8, delay: 1.1 + (i % 4) * 0.22, repeat: 1 }}
+          >
+            <IconArt icon={i % 2 ? 'heart' : 'sparkle'} />
+          </motion.span>
+        ))}
       <motion.div
         className="soup-arrival-jump"
         initial={{ y: 120, scale: 0.2 }}
@@ -361,19 +388,6 @@ function Arrival({ served }: { served: Served }) {
           </motion.span>
         ))}
       </div>
-      {granted &&
-        [0, 1, 2, 3, 4, 5, 6].map((i) => (
-          <motion.span
-            key={i}
-            className="soup-heart"
-            style={{ left: `${8 + i * 13}%` }}
-            initial={{ y: 130, opacity: 0, scale: 0.4 }}
-            animate={{ y: -150, opacity: [0, 1, 1, 0], scale: 1 }}
-            transition={{ duration: 1.8, delay: 1.1 + (i % 4) * 0.22, repeat: 1 }}
-          >
-            <IconArt icon={i % 2 ? 'heart' : 'sparkle'} />
-          </motion.span>
-        ))}
     </div>
   )
 }
@@ -382,7 +396,7 @@ const labelOf = (ingredients: Ingredient[]) => ingredients.map((i) => INGREDIENT
 
 function WishBubble({ wish, served }: { wish: Wish; served: Served | null }) {
   const animal = animalOf(wish)
-  const matched = served ? matchedIn(wish, served.friend.ingredients).map(shelfOf) : []
+  const matched = served ? matchedIn(wish, served.friend.ingredients) : []
   const glow = served?.friend.species === animal ? (['animal', ...matched] as const) : matched
   return (
     <motion.div
@@ -395,9 +409,13 @@ function WishBubble({ wish, served }: { wish: Wish; served: Served | null }) {
       transition={{ type: 'spring', stiffness: 220, damping: 15 }}
     >
       <FriendArt species={animal} look={lookOf(wish.wanted)} glow={[...glow]} />
-      <span className="soup-wish-heart">
+      <motion.span
+        className={`soup-wish-heart${served?.granted ? ' granted' : ''}`}
+        animate={{ scale: served?.granted ? [1, 1.9, 1.5] : 1 }}
+        transition={{ duration: 0.6, delay: served?.granted ? HEART_AFTER_S : 0 }}
+      >
         <IconArt icon="heart" />
-      </span>
+      </motion.span>
     </motion.div>
   )
 }

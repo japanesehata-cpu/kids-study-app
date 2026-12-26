@@ -12,6 +12,7 @@
 | もじもじ どうぶつえん | `letter-zoo/` | 文字をつないで、隠れている動物を日本語と英語で見つけるゲーム | https://japanesehata-cpu.github.io/kids-study-app/letter-zoo/ | [docs](letter-zoo/docs/product-requirements.md) |
 | にじの みちづくり | `rainbow-path/` | 虹の道をつないで、ユニコーンをお城まで走らせるパズル | https://japanesehata-cpu.github.io/kids-study-app/rainbow-path/ | [docs](rainbow-path/docs/product-requirements.md) |
 | もりの かくれんぼ | `hide-and-seek/` | 小さな子ども向けの、耳やしっぽから隠れている子を当てるゲーム | https://japanesehata-cpu.github.io/kids-study-app/hide-and-seek/ | [docs](hide-and-seek/docs/product-requirements.md) |
+| こねこの おつかい まほう | `cat-errand/` | 小さな子ども向けの、カードを並べてこねこを歩かせるゲーム | https://japanesehata-cpu.github.io/kids-study-app/cat-errand/ | [docs](cat-errand/docs/product-requirements.md) |
 
 各アプリの仕様・設計は、そのフォルダーの `docs/` の6ファイルが正です。実装より先にこちらを読んでください。
 
@@ -25,6 +26,7 @@ kids-study-app/
 ├── letter-zoo/            # アプリ
 ├── rainbow-path/          # アプリ
 ├── hide-and-seek/         # アプリ
+├── cat-errand/            # アプリ
 ├── scripts/build.mjs      # 全アプリのビルド
 ├── package.json           # 依存パッケージと npm スクリプト（全アプリ共用）
 ├── vitest.config.ts       # テスト（全アプリ共用）
@@ -44,6 +46,7 @@ npm run dev:tea-party     # プリンセスの おちゃかい http://localhost:
 npm run dev:letter-zoo    # もじもじ どうぶつえん http://localhost:5178/kids-study-app/letter-zoo/
 npm run dev:rainbow-path  # にじの みちづくり http://localhost:5179/kids-study-app/rainbow-path/
 npm run dev:hide-and-seek # もりの かくれんぼ http://localhost:5180/kids-study-app/hide-and-seek/
+npm run dev:cat-errand    # こねこの おつかい まほう http://localhost:5181/kids-study-app/cat-errand/
 
 # 全アプリをまとめて確かめる
 npm run lint
@@ -59,7 +62,7 @@ npm run build
 - **まなびフレンズの Service Worker は、自分のページだけを受け持つ。** `manabi-friends/vite.config.ts` の `navigateFallbackAllowlist` で、`/kids-study-app/` そのものだけを対象にする。広げると、ほかのアプリを開いてもまなびフレンズが表示される。
 - **`cleanupOutdatedCaches` は `false` のままにする。** `true` にすると、まなびフレンズを更新するたびに、ほかのアプリのオフライン用ファイルが消える。副作用として、Workbox がキャッシュの名前の付け方を変えたときに古いキャッシュが残るため、Workbox の版を大きく上げるときに確認する。
 - **まなびフレンズを最初にビルドする。** 後にすると `dist/` の中のほかのアプリが消え、先にほかのアプリがあると、まなびフレンズがそのファイルまで保存してしまう。`scripts/build.mjs` がこの順番を守る。
-- **保存領域は全アプリで共有される。** localStorage のキーとキャッシュの名前は、アプリごとに決めた文字で始め、ほかのアプリのものを読み書き・削除しない。使用中の文字：`manabi-friends:`、`puzzle-games:`（おとぎパズル）、`magic-soup:`（スープやさん）、`tea-party:`（おちゃかい）、`letter-zoo:`（どうぶつえん）、`rainbow-path:`（にじの みちづくり）、`hide-and-seek:`（かくれんぼ）。記録が消えるため、アプリやフォルダーの名前を変えてもキーは変えない。
+- **保存領域は全アプリで共有される。** localStorage のキーとキャッシュの名前は、アプリごとに決めた文字で始め、ほかのアプリのものを読み書き・削除しない。使用中の文字：`manabi-friends:`、`puzzle-games:`（おとぎパズル）、`magic-soup:`（スープやさん）、`tea-party:`（おちゃかい）、`letter-zoo:`（どうぶつえん）、`rainbow-path:`（にじの みちづくり）、`hide-and-seek:`（かくれんぼ）、`cat-errand:`（おつかい まほう）。記録が消えるため、アプリやフォルダーの名前を変えてもキーは変えない。
 - **どのアプリにも「はじめから」を置く。** 遊びの記録を消して、初めて開いたときの状態に戻す。必ず確認してから消し、自分の記録のキーだけを消す。ゲームでは、はじめの画面（ホーム）に置く。まなびフレンズでは、子どもが学習記録を消せないよう、保護者用の「すすみぐあい」の画面に置く。
 - **容量は合計1GBまで**（GitHub Pages の上限）。まなびフレンズが約860MBを使っている。画像や音声を大きく足す前に、`dist/` の合計を確認する。
 

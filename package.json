@@ -14,6 +14,7 @@
     "dev:letter-zoo": "vite letter-zoo",
     "dev:rainbow-path": "vite rainbow-path",
     "dev:hide-and-seek": "vite hide-and-seek",
+    "dev:cat-errand": "vite cat-errand",
     "build": "node scripts/build.mjs",
     "lint": "oxlint",
     "preview": "vite preview manabi-friends",

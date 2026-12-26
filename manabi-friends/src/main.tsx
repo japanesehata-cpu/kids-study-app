@@ -6,7 +6,7 @@ import { initBgm } from './lib/bgm'
 import { initTapEffects } from './lib/tapEffects'
 import { clearRetiredData } from './lib/storage'
 import { initErrorLog } from './lib/errorLog'
-import { markUpdateReady } from './lib/appUpdate'
+import { lookForUpdate, markUpdateReady } from './lib/appUpdate'
 import './lib/pointer'
 
 initErrorLog()
@@ -30,6 +30,7 @@ document.addEventListener('touchstart', () => {}, { passive: true })
 // progress is never cut off.
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', markUpdateReady)
+  document.addEventListener('visibilitychange', lookForUpdate)
 }
 
 createRoot(document.getElementById('root')!).render(

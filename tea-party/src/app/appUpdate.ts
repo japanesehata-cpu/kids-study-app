@@ -15,8 +15,17 @@ export function setOnStart(next: boolean): void {
   reloadIfPossible()
 }
 
+/** An app on the home screen is seldom closed, only left and returned to, and the browser looks
+ * for a new version just when a page is loaded. */
+function lookForUpdate(): void {
+  if (document.visibilityState !== 'visible') return
+  // Offline there is nothing to find, and the next return asks again.
+  navigator.serviceWorker.getRegistration().then((found) => found?.update()).catch(() => {})
+}
+
 export function watchForUpdates(): void {
   if (!('serviceWorker' in navigator)) return
+  document.addEventListener('visibilitychange', lookForUpdate)
   // The very first install also changes the controller, but there is nothing newer to load.
   let hadController = navigator.serviceWorker.controller !== null
   navigator.serviceWorker.addEventListener('controllerchange', () => {

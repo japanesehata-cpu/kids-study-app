@@ -15,7 +15,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       // Small enough to store everything up front, so one visit is enough to play offline.
-      workbox: { globPatterns: ['**/*.{js,css,html,png,webp,m4a}'] },
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
+      injectManifest: { globPatterns: ['**/*.{js,css,html,png,webp,m4a}'] },
       manifest: {
         id: BASE,
         start_url: BASE,

@@ -26,6 +26,14 @@ export function setAtSafePoint(next: boolean): void {
   reloadIfReady()
 }
 
+/** An app on the home screen is seldom closed, only left and returned to, and the browser looks
+ * for a new version just when a page is loaded. */
+export function lookForUpdate(): void {
+  if (document.visibilityState !== 'visible') return
+  // Offline there is nothing to find, and the next return asks again.
+  navigator.serviceWorker.getRegistration().then((found) => found?.update()).catch(() => {})
+}
+
 /** Test hook. */
 export function resetAppUpdateForTest(reload: () => void): void {
   updateReady = false

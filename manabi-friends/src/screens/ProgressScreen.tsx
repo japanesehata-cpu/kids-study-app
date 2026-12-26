@@ -1,6 +1,8 @@
+import { Fragment } from 'react'
 import type { ProgressState } from '../domain/types'
 import { CATEGORY_META } from '../domain/categoryMeta'
 import { useI18n } from '../i18n/I18nContext'
+import { VOICE_CREDITS } from '../components/characters/characterThemes'
 import { ScreenTopBar } from '../components/ScreenTopBar'
 import { DiagnosticsPanel } from '../components/DiagnosticsPanel'
 import { RestartPanel } from '../components/RestartPanel'
@@ -63,6 +65,15 @@ export function ProgressScreen({ progress, onBack, onRestart }: ProgressScreenPr
       <div className="card-panel credits-panel">
         <h2 className="credits-title">{t('creditsTitle')}</h2>
         <p>{t('traceStrokeCredit')}</p>
+        <p>
+          {t('voiceCredit')}
+          {VOICE_CREDITS.map((credit) => (
+            <Fragment key={credit}>
+              {' '}
+              <span className="unbroken">{credit}</span>
+            </Fragment>
+          ))}
+        </p>
       </div>
     </div>
   )

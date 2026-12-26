@@ -403,6 +403,7 @@ export const dictionary = {
   progressTitle: { ja: 'すすみぐあい', en: 'Progress' },
   progressLevel: { ja: 'レベル {level}', en: 'Level {level}' },
   progressAccuracy: { ja: 'ちょくきん せいかいりつ', en: 'Recent accuracy' },
+  voiceCredit: { ja: '音声:', en: 'Japanese voices:' },
   creditsTitle: { ja: 'クレジット', en: 'Credits' },
   progressNoData: { ja: 'まだきろくがないよ', en: 'No records yet' },
 

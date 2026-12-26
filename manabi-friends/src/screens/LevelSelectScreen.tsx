@@ -152,7 +152,7 @@ export function LevelSelectScreen({
                 }
               >
                 {category === 'logic' ? (
-                  <span className="level-number">{t(LOGIC_KIND_LABEL_KEY[level])}</span>
+                  <span className="level-number level-number--name">{t(LOGIC_KIND_LABEL_KEY[level])}</span>
                 ) : (
                   <>
                     <span className="level-number">{level}</span>

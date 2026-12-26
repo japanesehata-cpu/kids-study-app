@@ -364,3 +364,17 @@ const BASE_THEMES: Record<Exclude<Category, 'kanji2'>, CharacterTheme> = {
 // Grade-2 kanji is the same subject with the same mascot and voice — only its ★/progress
 // track is separate (see types.ts's 'kanji2').
 export const characterThemes: Record<Category, CharacterTheme> = { ...BASE_THEMES, kanji2: BASE_THEMES.kanji }
+
+/** How each voice must be credited, by its own terms (the policy.md files shipped with
+ * VOICEVOX): "VOICEVOX:<name>" for all but this one, whose voice actor must be named too. */
+const SPECIAL_VOICE_CREDITS: Record<string, string> = { もち子さん: 'もち子(cv 明日葉よもぎ)' }
+
+/** Every Japanese voice in the published recordings, once. ずけい is hidden and has none yet. */
+export const VOICE_CREDITS: string[] = [
+  ...new Set(
+    Object.entries(characterThemes)
+      .filter(([category]) => category !== 'shapes')
+      .flatMap(([, { voiceProfile }]) => voiceProfile.voicevoxSpeaker?.name ?? [])
+      .map((name) => `VOICEVOX:${SPECIAL_VOICE_CREDITS[name] ?? name}`),
+  ),
+]

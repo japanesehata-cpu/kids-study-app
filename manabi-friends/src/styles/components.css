@@ -61,7 +61,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  /* One row always: the category tag gives way (ellipsis) rather than dropping to a second
+  /* One row always: the category tag gives way (smaller letters) rather than dropping to a second
      line and pushing the whole screen down on a narrow phone. */
   flex-wrap: nowrap;
   gap: clamp(6px, 1.2vh, 12px);
@@ -149,12 +149,26 @@
 }
 
 .category-header-label {
-  font-size: clamp(14px, 2.6vh, 18px);
+  /* A long name gets smaller instead of being cut off: what is left of the row beside the
+     screen's padding, the two buttons, the tag's own padding and its symbol, shared among
+     the letters (--ems comes from CategoryHeader). Where that would be too small to read, it
+     takes two lines. */
+  font-size: clamp(
+    12px,
+    calc(
+      (100vw - 2 * clamp(12px, 4vw, 24px) - 2 * clamp(48px, 7vh, 56px) - 2 * clamp(12px, 4vw, 22px) - 64px) /
+        var(--ems, 1)
+    ),
+    clamp(14px, 2.6vh, 18px)
+  );
+  line-height: 1.2;
   font-weight: 800;
   min-width: 0;
+  text-wrap: balance;
+}
+
+.unbroken {
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .app-title {
@@ -841,6 +855,11 @@
   color: var(--color-text);
 }
 
+/* A name (ろんり) instead of a number: six letters have to fit into half the screen. */
+.level-number--name {
+  font-size: min(clamp(20px, 3.6vh, 28px), 6.2vw);
+}
+
 .level-stars {
   font-size: clamp(11px, 1.8vh, 14px);
   color: var(--color-accent);
@@ -1026,24 +1045,45 @@
 
 .spot-scene-item {
   position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* What is touched lies over the pictures, so that it can be larger than they are. A
+ * difference reaches at least 50px each way however thin its picture (44px where the whole
+ * screen is scaled down to fit a small phone), stays inside the panel, and wins over whatever else is there; anything else is only as large as its picture. */
+.spot-hit {
+  position: absolute;
+  z-index: 1;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  transform: translate(-50%, -50%);
   border: none;
   background: transparent;
   padding: 0;
   cursor: pointer;
 }
 
-/* The objects get small at ★4/★5 — the tappable area reaches a bit beyond each picture. */
-.spot-scene-item::before {
-  content: '';
-  position: absolute;
-  inset: -20%;
+.spot-hit--difference {
+  z-index: 3;
+  left: clamp(25px, var(--x), calc(100% - 25px));
+  top: clamp(25px, var(--y), calc(100% - 25px));
+  width: max(var(--w) * 1.4, 50px);
+  height: max(var(--h) * 1.4, 50px);
 }
 
-.spot-scene-item:disabled {
+/* A found one makes way for another that lies under it. */
+.spot-hit--found {
+  z-index: 2;
+}
+
+.spot-hit:disabled {
   cursor: default;
 }
 
-/* Separate element from the button's own centering transform so the shake keyframe
+/* Separate from the element that centers it so the shake keyframe
  * doesn't wipe that positioning out. */
 .spot-scene-item-inner {
   display: block;
@@ -1063,23 +1103,15 @@
   animation: spot-shake 0.35s ease;
 }
 
-/* Found: a ring around the spot in both pictures — including where something is missing. */
-/* The tappable box over a changed area of the background (see SpotDifferenceBoard). */
-.spot-bg-area {
-  position: absolute;
-  border: none;
-  background: transparent;
-  padding: 0;
-  cursor: pointer;
-}
-
-.spot-bg-area:disabled {
-  cursor: default;
-}
-
+/* Found: a ring around the spot in both pictures — including where something is missing.
+ * Large enough to be seen around the thinnest of them. */
 .spot-found-ring {
   position: absolute;
-  inset: -14%;
+  left: 50%;
+  top: 50%;
+  width: max(128%, 34px);
+  height: max(128%, 34px);
+  transform: translate(-50%, -50%);
   border: 3px solid var(--color-success);
   border-radius: 50%;
   box-shadow: 0 0 0 2px white;

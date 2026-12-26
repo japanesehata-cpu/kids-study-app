@@ -1,0 +1,170 @@
+:root {
+  --bg-top: #dff3fb;
+  --bg-bottom: #e2f5d6;
+  --card: #ffffff;
+  --text: #6b4a63;
+  --text-soft: #9a7a92;
+  --pink: #ff8fb8;
+  --pink-deep: #e0588d;
+  --pink-pale: #ffe0ec;
+  --blue: #7cc8f5;
+  --blue-pale: #d9f1fd;
+  --board: #cdeaf8;
+  --cell: #eaf7fd;
+  --shadow: rgba(150, 100, 140, 0.22);
+  --font: ui-rounded, 'Hiragino Maru Gothic ProN', 'Hiragino Sans', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* No bounce: iOS rubber-bands any page it could scroll, and overscroll-behavior alone does
+   not stop it, so the page itself is pinned to the screen (see also lockPage.ts). */
+html,
+body,
+#root {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+/* Nothing here is meant to be copied. A long press that selects a word or opens a menu only
+   pulls the child out of the game. */
+body,
+body * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+img,
+svg {
+  pointer-events: none;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--text);
+  background: linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+  /* Break lines only at the spaces between words. */
+  word-break: keep-all;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 8px);
+}
+
+.big-button {
+  min-width: 60px;
+  min-height: 60px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--text);
+  font: 700 18px var(--font);
+  box-shadow: 0 4px 0 var(--shadow);
+  cursor: pointer;
+  transition: transform 0.08s;
+}
+
+.big-button:active {
+  transform: translateY(3px) scale(0.97);
+}
+
+.big-button.main {
+  background: var(--pink-deep);
+  color: #fff;
+  font-size: 24px;
+  padding: 0 30px;
+  min-height: 68px;
+}
+
+.big-button.icon {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 28px;
+}
+
+.icon-art {
+  display: block;
+  width: 1.5em;
+  height: 1.5em;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.icon-art.back {
+  transform: scaleX(-1);
+}
+
+.gone {
+  visibility: hidden;
+}
+
+/* Buttons that look like what they show. */
+.plain-button {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* Pictures shared by all the screens. */
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.princess-art {
+  position: relative;
+  display: block;
+  aspect-ratio: 670 / 1012;
+}
+
+.princess-art > span {
+  position: absolute;
+  inset: 0;
+}
+
+/* A friend stands on the lower edge of the frame, 460 x 575 points for everybody. */
+.friend-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 460 / 575;
+}
+
+.friend-art > * {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.friend-art.shadow {
+  filter: brightness(0);
+}
+
+.friend-art > .friend-emoji {
+  display: grid;
+  place-items: center;
+  font-size: 48px;
+}

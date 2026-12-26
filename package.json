@@ -13,6 +13,7 @@
     "dev:tea-party": "vite tea-party",
     "dev:letter-zoo": "vite letter-zoo",
     "dev:rainbow-path": "vite rainbow-path",
+    "dev:hide-and-seek": "vite hide-and-seek",
     "build": "node scripts/build.mjs",
     "lint": "oxlint",
     "preview": "vite preview manabi-friends",

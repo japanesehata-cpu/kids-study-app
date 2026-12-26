@@ -1,0 +1,407 @@
+.seek {
+  background: #e9f7df 50% 100% / cover no-repeat;
+  gap: 6px;
+}
+
+/* The same forest after dark: not so dark that it frightens. */
+.seek::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #3f4d94, #6f7cbd);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity 0.7s;
+  pointer-events: none;
+}
+
+.seek.night::before {
+  opacity: 0.82;
+}
+
+.seek-header {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  max-width: 480px;
+  z-index: 3;
+}
+
+.faces {
+  display: flex;
+  gap: 5px;
+}
+
+.face {
+  position: relative;
+  width: min(38px, 10vw);
+  aspect-ratio: 1;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  overflow: hidden;
+}
+
+/* The head only. */
+.face .friend-art {
+  position: absolute;
+  left: -12%;
+  top: -22%;
+  width: 124%;
+}
+
+/* The forest. */
+.scene {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  max-width: 480px;
+  min-height: 0;
+  container-type: size;
+}
+
+.place {
+  position: absolute;
+  width: var(--place);
+  height: var(--place);
+  transform: translateX(-50%);
+}
+
+.scene[data-places='1'] {
+  --place: min(80cqw, 60cqh);
+}
+
+.scene[data-places='2'] {
+  --place: min(47cqw, 52cqh);
+}
+
+.scene[data-places='3'] {
+  --place: min(46cqw, 35cqh);
+}
+
+.scene[data-places='4'] {
+  --place: min(46cqw, 35cqh);
+}
+
+.scene[data-places='5'] {
+  --place: min(42cqw, 27cqh);
+}
+
+/* What reaches below the ground is cut off. */
+.behind {
+  position: absolute;
+  inset: 0;
+  /* The covers are ragged at the bottom. */
+  clip-path: inset(-120% -60% 12% -60%);
+  pointer-events: none;
+}
+
+.behind.tail-out {
+  clip-path: inset(-120% -60% 1.5% -60%);
+}
+
+.behind.in-front {
+  z-index: 3;
+  clip-path: none;
+  pointer-events: auto;
+}
+
+.hider {
+  position: absolute;
+  left: 10%;
+  bottom: 0;
+  width: 80%;
+  transform-origin: 50% 100%;
+}
+
+.cover {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  cursor: pointer;
+}
+
+.cover-body {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+}
+
+.cloth {
+  position: absolute;
+  left: -9%;
+  bottom: 0;
+  width: 118%;
+  aspect-ratio: 1;
+  cursor: pointer;
+}
+
+.cast {
+  position: absolute;
+  left: 25%;
+  bottom: 9.5%;
+  width: 50%;
+  aspect-ratio: 460 / 575;
+}
+
+.cast > span {
+  position: absolute;
+  inset: 0;
+}
+
+.snack {
+  position: absolute;
+  left: 62%;
+  bottom: -5%;
+  z-index: 2;
+  width: 32%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 3px rgba(80, 110, 60, 0.35));
+}
+
+.hider-mark {
+  position: absolute;
+  left: 50%;
+  bottom: 30%;
+  pointer-events: none;
+}
+
+.visitor,
+.visitor-body,
+.card-body {
+  display: block;
+  width: 100%;
+}
+
+/* ココ and what she asks. */
+.panel-row {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  width: 100%;
+  max-width: 480px;
+}
+
+.seeker {
+  flex: none;
+  width: clamp(52px, 26vw - 32px, 96px);
+}
+
+.bubble {
+  position: relative;
+  flex: 1;
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  min-width: 0;
+  height: 128px;
+  margin-bottom: 8px;
+  padding: 6px 4px;
+  border-radius: 30px;
+  background: var(--card);
+  box-shadow: 0 4px 0 var(--shadow);
+}
+
+/* She has nothing to ask yet. */
+.bubble:empty {
+  visibility: hidden;
+}
+
+.bubble::before {
+  content: '';
+  position: absolute;
+  left: -13px;
+  top: 34px;
+  border: 9px solid transparent;
+  border-right-color: var(--card);
+  border-left-width: 0;
+  border-right-width: 15px;
+}
+
+.card {
+  flex: 1 1 0;
+  min-width: 56px;
+  max-width: 90px;
+  padding: 2px;
+  cursor: pointer;
+}
+
+.card:active {
+  transform: scale(0.93);
+}
+
+.wanted {
+  width: 88px;
+}
+
+.next {
+  width: 96px;
+  height: 80px;
+  background: var(--pink-pale);
+  font-size: 38px;
+}
+
+.petals {
+  position: absolute;
+  width: var(--place);
+  height: var(--place);
+  transform: translateX(-50%);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.petals > span {
+  position: absolute;
+  font-size: 26px;
+}
+
+.petals > .petal {
+  width: 34px;
+  height: 34px;
+  margin: -17px;
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti > span {
+  position: absolute;
+  top: 0;
+  width: 11px;
+  height: 14px;
+}
+
+/* Its fingertip is on the spot. */
+.guide-hand {
+  position: fixed;
+  left: -27px;
+  top: -2px;
+  z-index: 20;
+  width: 80px;
+  height: 80px;
+  font-size: 53px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 5px var(--shadow));
+}
+
+/* もりの ひろば */
+.meadow {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  width: 100%;
+  max-width: 480px;
+  min-height: 0;
+}
+
+.seat {
+  position: relative;
+  min-height: 0;
+  container-type: size;
+}
+
+.seat .visitor {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(100cqw, 80cqh);
+  transform: translateX(-50%);
+}
+
+.stranger {
+  opacity: 0.28;
+}
+
+.plaza-buttons {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  max-width: 420px;
+}
+
+.plaza-play {
+  width: 120px;
+  height: 104px;
+  overflow: hidden;
+}
+
+.plaza-play .princess-art {
+  width: 62px;
+  margin: 0 auto;
+}
+
+/* The edge of the forest, which cover would cut off in wide windows. */
+@media (orientation: landscape) {
+  .seek,
+  .start {
+    background-position: 50% 46%;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .seek {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) min(48vw, 400px);
+    column-gap: 14px;
+    padding-left: calc(env(safe-area-inset-left) + 12px);
+    padding-right: calc(env(safe-area-inset-right) + 12px);
+  }
+
+  .seek-header {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+
+  .scene {
+    height: 100%;
+    max-width: none;
+  }
+
+  .panel-row {
+    align-self: end;
+  }
+
+  .seeker {
+    width: min(84px, 10vw);
+  }
+
+  .meadow {
+    grid-column: 1 / -1;
+    height: 100%;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    max-width: none;
+  }
+
+  .seek.plaza {
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+
+  .plaza-buttons {
+    justify-self: center;
+  }
+
+  .plaza-play {
+    height: 64px;
+  }
+
+  .plaza-play .princess-art {
+    width: 38px;
+  }
+}

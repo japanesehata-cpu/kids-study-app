@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { seeded } from '../../lib/__tests__/seeded'
-import { ANIMALS, AREAS, COMING, LANGS, animalsIn, doClash, isOpen, nameOf, type Finds } from '../animals'
+import { ANIMALS, AREAS, LANGS, animalsIn, doClash, isOpen, nameOf, type Finds } from '../animals'
 import { isClear } from '../board'
 import { kindAfter, makeRound, shownLetters } from '../round'
 
@@ -65,8 +65,8 @@ it('opens an area when three live in the one before', () => {
 })
 
 it('has a hundred animals, whose names can be read letter by letter', () => {
-  expect(ANIMALS).toHaveLength(100 - COMING.length)
-  for (const area of AREAS) expect(animalsIn(area).length).toBeLessThanOrEqual(10)
+  expect(ANIMALS).toHaveLength(100)
+  for (const area of AREAS) expect(animalsIn(area)).toHaveLength(10)
   for (const lang of LANGS) expect(new Set(ANIMALS.map((a) => nameOf(a, lang))).size).toBe(ANIMALS.length)
   for (const animal of ANIMALS) expect(nameOf(animal, 'ja') + nameOf(animal, 'en')).not.toMatch(/[ーぁぃぅぇぉっゃゅょァィゥェォッャュョ ]/)
 })

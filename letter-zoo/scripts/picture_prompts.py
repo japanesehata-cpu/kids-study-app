@@ -28,6 +28,7 @@ GROUNDS = {'green': '#00FF00', 'magenta': '#FF00FF'}
 GROUND = (" The whole animal is visible, centered with margin, on a flat solid pure {0} {1} background, no {0} on the animal, no ground, no plants, no shadow on the ground, no text.")
 # Green themselves, so they stand in front of magenta.
 GREEN_ONES = {'frog', 'mantis', 'chameleon', 'crocodile', 'turtle', 'lizard', 'snake'}
+# The snail came with eyes on its face as well: in art/ they are moved to the tips of the stalks.
 ANIMALS = {
  "cat": "an orange tabby cat sitting on its haunches, seen from the front at a slight angle, front paws together on the floor, the long tail curled around the side, pointed ears, whiskers, cream-white chest.",
  "dog": "a brown and white puppy sitting on its haunches, seen from the front at a slight angle, floppy brown ears, a dark brown nose, cream-white muzzle and chest, front paws together on the floor, a short tail visible at the side.",
@@ -110,7 +111,7 @@ ANIMALS = {
  "chameleon": "a green chameleon walking on four legs with pincer-like feet, seen from the side, a tall flat body, a pointed crest on the head, one cone-shaped turret eye with a small pupil, a tail rolled up in a tight spiral, yellow stripes.",
  "tapir": "a Malayan tapir standing on all four short legs, seen from the side, the front half and the legs black, the back half of the body like a white saddle, a short flexible hanging trunk-like nose, round ears with white tips.",
  "eagle": "a brown golden eagle perched upright, seen from the side at a slight angle, a strong sharply hooked yellow and grey beak, a golden-brown neck, large folded dark brown wings, feathered legs, big yellow feet with long black claws.",
- "hawk": "a hawk flying, seen from slightly below, broad wings spread wide with banded feathers, a grey-brown back, a white breast with fine brown bars, a small hooked beak, a long fan-shaped banded tail, yellow feet tucked in.",
+ "hawk": "a hawk flying, seen exactly from the side, a sharp eagle-like profile with a small flat head, a strong hooked yellow and grey beak and one round eye visible, a slate-brown back, a white breast with fine brown bars, two long broad pointed wings with banded feathers raised up behind the body, a long banded tail stretched out behind, yellow feet with claws tucked under the body. Not an owl, no round face disc.",
  "pigeon": "a grey pigeon standing on two pink legs, seen from the side, a small round head, a shiny green and purple neck, a short thin dark beak with a white bump, folded light grey wings with two dark bars, a plump chest.",
  "quail": "a small very round brown quail standing on two short legs, seen from the side, speckled brown and cream streaked feathers, a cream stripe above the eye, a tiny beak, almost no tail.",
  "badger": "a stocky brown-grey badger standing on all four short legs, seen from the side at a slight angle, a long narrow head with a white face and one dark stripe through each eye, small round ears, long digging claws, a short bushy tail.",

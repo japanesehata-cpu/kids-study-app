@@ -1,5 +1,5 @@
-const ALL_AREAS = ['garden', 'farm', 'forest', 'water', 'bugs', 'sea', 'savanna', 'jungle', 'mountain', 'ice'] as const
-export type Area = (typeof ALL_AREAS)[number]
+export const AREAS = ['garden', 'farm', 'forest', 'water', 'bugs', 'sea', 'savanna', 'jungle', 'mountain', 'ice'] as const
+export type Area = (typeof AREAS)[number]
 
 export const LANGS = ['ja', 'en'] as const
 export type Lang = (typeof LANGS)[number]
@@ -110,20 +110,11 @@ const TABLE = {
 } as const satisfies Record<string, readonly [Area, string, string]>
 
 export type Animal = keyof typeof TABLE
-
-/** Their pictures are not ready: they move in later. */
-export const COMING: readonly Animal[] = [
-  'ant', 'ladybug', 'shrimp',
-  'beetle', 'mantis', 'cricket', 'dragonfly', 'firefly', 'spider', 'cicada', 'snail', 'lizard', 'snake',
-  'eagle', 'hawk', 'pigeon', 'quail', 'badger', 'weasel', 'skunk', 'porcupine', 'llama', 'chinchilla',
-  'walrus', 'reindeer', 'moose', 'yak', 'seagull', 'bison', 'lynx', 'beluga',
-]
-export const ANIMALS = (Object.keys(TABLE) as Animal[]).filter((animal) => !COMING.includes(animal))
+export const ANIMALS = Object.keys(TABLE) as Animal[]
 
 export const areaOf = (animal: Animal): Area => TABLE[animal][0]
 export const nameOf = (animal: Animal, lang: Lang): string => TABLE[animal][lang === 'ja' ? 1 : 2]
 export const animalsIn = (area: Area): Animal[] => ANIMALS.filter((a) => areaOf(a) === area)
-export const AREAS: readonly Area[] = ALL_AREAS.filter((area) => animalsIn(area).length > 0)
 
 /** How often each animal has been found, by its Japanese and by its English name. */
 export type Finds = Partial<Record<Animal, Record<Lang, number>>>

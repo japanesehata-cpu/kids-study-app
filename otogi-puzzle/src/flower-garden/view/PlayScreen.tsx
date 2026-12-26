@@ -7,15 +7,16 @@ import { canBloom, flowersOf } from '../rules/move'
 import type { Direction, Twist } from '../rules/types'
 import type { GuideId } from '../state/save'
 import type { Session } from '../state/session'
+import { Dancers, PetalRain } from './Celebration'
 import { Coco } from './Coco'
 import { CocoArt } from './CocoArt'
 import { FlowerArt } from './FlowerArt'
 import { GuideScreen } from './GuideScreen'
-import { ButterflyArt, GuideFairyArt, PieceArt } from './PieceArt'
+import { ButterflyArt, PieceArt } from './PieceArt'
 import { PlayArea, type ShownRescue, type ShownTurn } from './PlayArea'
 import { PlayHeader } from './PlayHeader'
 import { S } from './strings'
-import { DANCE_BEAT, playFlutter, playPick } from './sounds'
+import { playFlutter, playPick } from './sounds'
 import { CarriedOff } from './TurnEffects'
 import { useActive } from './useActive'
 import { VisitorArt } from './VisitorArt'
@@ -154,15 +155,15 @@ export function PlayScreen({ session, turn, rescued, onSwipe, onRescue, onGuideS
         // Waits for the last flower to open before covering the board. Until it can be seen it
         // must not be touched either: a child still swiping would skip the whole celebration.
         <motion.div
-          className={`overlay${finished.dance ? ' dance' : ''}`}
+          className={`overlay${finished.guest ? ' dance' : ''}`}
           initial={{ opacity: 0, pointerEvents: 'none' }}
           animate={{ opacity: 1, transitionEnd: { pointerEvents: 'auto' } }}
           transition={{ delay: 1.1, duration: 0.3 }}
         >
-          {!reducedMotion && <PetalRain golden={finished.dance} />}
+          {!reducedMotion && <PetalRain guest={finished.guest} />}
           <div className="panel">
-            <Dancers golden={finished.dance} still={reducedMotion === true} />
-            <p className="big">{finished.dance ? S.dance : S.complete}</p>
+            <Dancers guest={finished.guest} still={reducedMotion === true} />
+            <p className={`big${finished.guest ? ' one-line' : ''}`}>{finished.guest ? S.danceWith(S.guests[finished.guest]) : S.complete}</p>
             <div className="bouquet">
               {Array.from({ length: goal }, (_, i) => (
                 <motion.span key={i} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.3 + i * 0.08, type: 'spring' }}>
@@ -224,46 +225,6 @@ function Meeting({ text, onOk, children }: { text: string; onOk: () => void; chi
           {S.ok}
         </BigButton>
       </motion.div>
-    </div>
-  )
-}
-
-/** ルル and ココ, happy together; for the golden dance they take turns hopping, on the beat. */
-function Dancers({ golden, still }: { golden: boolean; still: boolean }) {
-  const dance = (side: 1 | -1) => {
-    if (!golden) return { animate: { rotate: [-6 * side, 6 * side, -6 * side], y: [0, -8, 0] }, transition: { duration: 1.1, repeat: Infinity } }
-    const turnAround = still ? {} : { rotateY: [0, 0, 0, 0, 360] }
-    return {
-      animate: { y: [0, -16, 0, -16, 0], rotate: [0, 9 * side, 0, -9 * side, 0], x: [0, 6 * side, 0, 6 * side, 0], ...turnAround },
-      transition: { duration: DANCE_BEAT * 4, repeat: Infinity, delay: side === 1 ? 0 : DANCE_BEAT / 2 },
-    }
-  }
-  return (
-    <div className="dancers">
-      <motion.div className="dancer" {...dance(1)}>
-        <GuideFairyArt />
-      </motion.div>
-      <motion.div className="dancer coco-dancer" {...dance(-1)}>
-        <CocoArt pose="joy" />
-      </motion.div>
-    </div>
-  )
-}
-
-/** Petals falling over the whole screen, behind the panel; golden ones with stars among them. */
-function PetalRain({ golden }: { golden: boolean }) {
-  return (
-    <div className={`rain${golden ? ' golden' : ''}`} aria-hidden="true">
-      {Array.from({ length: 26 }, (_, i) => (
-        <motion.span
-          key={i}
-          className={golden && i % 2 ? 'star' : `petal c${i % 4}`}
-          style={{ left: `${(i * 37) % 100}%` }}
-          initial={{ y: '-10dvh', rotate: i * 40, opacity: 1 }}
-          animate={{ y: '108dvh', x: [0, i % 2 ? 26 : -26, 0], rotate: i * 40 + 360 }}
-          transition={{ duration: 3 + (i % 5) * 0.5, delay: (i % 9) * 0.35, repeat: 2, ease: 'linear' }}
-        />
-      ))}
     </div>
   )
 }

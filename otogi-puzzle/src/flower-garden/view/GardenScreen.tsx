@@ -1,8 +1,10 @@
-import { motion, useAnimationControls } from 'framer-motion'
-import type { CSSProperties } from 'react'
+import { motion, useAnimationControls, type AnimationDefinition } from 'framer-motion'
+import type { CSSProperties, ReactNode } from 'react'
 import { BigButton } from '../../shared/BigButton'
 import { visitorCount, type Garden } from '../rules/garden'
+import type { GuestId } from '../rules/guests'
 import { FlowerArt } from './FlowerArt'
+import { GuestArt } from './GuestArt'
 import { playPick } from './sounds'
 import { S } from './strings'
 import { VisitorArt } from './VisitorArt'
@@ -32,7 +34,18 @@ const VISITOR_SPOTS = [
   { left: '44%', top: '3%' },
 ]
 
-export function GardenScreen({ garden, onHome, onPlay }: { garden: Garden; onHome: () => void; onPlay: () => void }) {
+/** At the sides, between the animals above and below: as tall as fits there on any phone. */
+const GUEST_SPOTS: Record<GuestId, CSSProperties> = {
+  smallPrincess: { left: '1%', top: '25.5%' },
+  rainbowQueen: { right: '1%', top: '26%' },
+  mermaid: { left: '1%', top: '51%' },
+  ballerina: { right: '1%', top: '51.5%' },
+}
+
+const HOP: AnimationDefinition = { y: [0, -34, 0, -16, 0], rotate: [0, -10, 10, -6, 0], transition: { duration: 0.8 } }
+const TWIRL: AnimationDefinition = { y: [0, -14, 0], rotateY: [0, 360], transition: { duration: 0.8 }, transitionEnd: { rotateY: 0 } }
+
+export function GardenScreen({ garden, guests, onHome, onPlay }: { garden: Garden; guests: GuestId[]; onHome: () => void; onPlay: () => void }) {
   return (
     <div className="screen garden">
       <header className="title-row">
@@ -51,7 +64,14 @@ export function GardenScreen({ garden, onHome, onPlay }: { garden: Garden; onHom
           </span>
         ))}
         {VISITORS.slice(0, visitorCount(garden.total)).map(({ picture }, i) => (
-          <Visitor key={picture} index={i} name={S.visitors[i]} style={VISITOR_SPOTS[i]} />
+          <Friend key={picture} className="visitor" name={S.visitors[i]} style={VISITOR_SPOTS[i]} answer={HOP}>
+            <VisitorArt index={i} />
+          </Friend>
+        ))}
+        {guests.map((guest) => (
+          <Friend key={guest} className="visitor guest" name={S.guests[guest]} style={GUEST_SPOTS[guest]} answer={TWIRL}>
+            <GuestArt guest={guest} />
+          </Friend>
         ))}
       </div>
       <BigButton className="main" onClick={onPlay}>
@@ -61,21 +81,30 @@ export function GardenScreen({ garden, onHome, onPlay }: { garden: Garden; onHom
   )
 }
 
-function Visitor({ index, name, style }: { index: number; name: string; style: CSSProperties }) {
-  const hop = useAnimationControls()
+interface FriendProps {
+  className: string
+  name: string
+  style: CSSProperties
+  /** What they do when tapped. */
+  answer: AnimationDefinition
+  children: ReactNode
+}
+
+function Friend({ className, name, style, answer, children }: FriendProps) {
+  const body = useAnimationControls()
   return (
     <motion.button
       type="button"
-      className="visitor"
+      className={className}
       style={style}
       aria-label={name}
-      animate={hop}
+      animate={body}
       onClick={() => {
         playPick()
-        void hop.start({ y: [0, -34, 0, -16, 0], rotate: [0, -10, 10, -6, 0], transition: { duration: 0.8 } })
+        void body.start(answer)
       }}
     >
-      <VisitorArt index={index} />
+      {children}
     </motion.button>
   )
 }

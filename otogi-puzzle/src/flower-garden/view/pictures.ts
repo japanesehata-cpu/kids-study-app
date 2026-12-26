@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { GUESTS } from '../rules/guests'
 
 const NAMES = [
   'lulu',
@@ -19,6 +20,7 @@ const NAMES = [
   'squirrel',
   'fawn',
   'unicorn',
+  ...GUESTS,
 ] as const
 export type PictureName = (typeof NAMES)[number]
 

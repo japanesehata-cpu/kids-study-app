@@ -86,7 +86,7 @@ describe('session', () => {
   it('plants the flower and moves on to the next field when complete', () => {
     const start = withBoard(openField(emptySave(), 'ten', seeded(1)), [3, 7, ...Array(14).fill(0)], 9)
     const { session } = swipe(start, 'left', seeded(1))!
-    expect(session.finished).toEqual({ field: 'ten', visitor: null, dance: false })
+    expect(session.finished).toEqual({ field: 'ten', visitor: null, guest: null })
     expect(session.save.garden).toEqual({ total: 1, recent: [10], golden: [true] })
     expect(session.save).toMatchObject({ lastField: 'caterpillar', clearedFields: ['ten'] })
     expect(session.save.boards.ten).toBeUndefined()
@@ -120,6 +120,28 @@ describe('session', () => {
 
     const next = withBoard(openField(session.save, 'ten', seeded(3)), [3, 7, ...Array(14).fill(0)], 9)
     expect(swipe(next, 'left', seeded(1))!.session.finished?.visitor).toBeNull()
+  })
+
+  it('invites a new guest to every golden dance, and remembers her', () => {
+    let save = emptySave()
+    for (let i = 1; i <= 4; i++) {
+      const start = withBoard(openField(save, 'ten', seeded(i)), [3, 7, ...Array(14).fill(0)], 9)
+      const { session } = swipe({ ...start, board: { ...start.board, golden: Array(9).fill(true) } }, 'left', seeded(i))!
+      expect(session.save.metGuests).toHaveLength(i)
+      expect(session.finished?.guest).toBe(session.save.metGuests.at(-1))
+      writeSave(session.save)
+      save = loadSave()
+      expect(save.metGuests).toEqual(session.save.metGuests)
+      expect(save.lastGuest).toBe(session.finished?.guest)
+    }
+  })
+
+  it('reads saves from before guests came, and drops guests it does not know', () => {
+    const { metGuests: _met, lastGuest: _last, ...old } = emptySave()
+    localStorage.setItem(SAVE_KEY, JSON.stringify(old))
+    expect(loadSave()).toEqual(emptySave())
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...old, metGuests: ['mermaid', 'nobody', 'mermaid'], lastGuest: 'nobody' }))
+    expect(loadSave()).toMatchObject({ metGuests: ['mermaid'], lastGuest: null })
   })
 
   it('only rescues when stuck', () => {

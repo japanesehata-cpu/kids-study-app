@@ -1,5 +1,6 @@
 import { CELL_COUNT, FIELDS, FIELD_ORDER, TWIST_SETS, TWIST_VALUES } from '../rules/fields'
 import { PLANTED_MAX, visitorCount, type Garden } from '../rules/garden'
+import { GUESTS, type GuestId } from '../rules/guests'
 import type { Board, Cells, FieldId, Piece, Twist } from '../rules/types'
 import { readJson, removeKey, writeJson } from '../../shared/storage'
 
@@ -19,6 +20,9 @@ export interface Save {
   seenGuides: GuideId[]
   /** How many garden visitors the child has already been told about. */
   greetedVisitors: number
+  /** The princesses who have come to a golden dance, in the order they were met. */
+  metGuests: GuestId[]
+  lastGuest: GuestId | null
   boards: Partial<Record<FieldId, Board>>
   garden: Garden
 }
@@ -32,6 +36,8 @@ export function emptySave(): Save {
     clearedFields: [],
     seenGuides: [],
     greetedVisitors: 0,
+    metGuests: [],
+    lastGuest: null,
     boards: {},
     garden: { total: 0, recent: [], golden: [] },
   }
@@ -58,6 +64,7 @@ export function writeSave(save: Save): void {
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0
 const isField = (v: unknown): v is FieldId => FIELD_ORDER.includes(v as FieldId)
+const isGuest = (v: unknown): v is GuestId => GUESTS.includes(v as GuestId)
 const isTarget = (v: unknown): v is number => Object.values(FIELDS).some((f) => f.targets.includes(v as number))
 
 function readPiece(raw: unknown, target: number, id: number): Piece | null {
@@ -107,6 +114,8 @@ export function loadSave(): Save {
   if (isTarget(raw.lastTarget)) save.lastTarget = raw.lastTarget
   if (Array.isArray(raw.clearedFields)) save.clearedFields = FIELD_ORDER.filter((f) => (raw.clearedFields as unknown[]).includes(f))
   if (Array.isArray(raw.seenGuides)) save.seenGuides = GUIDES.filter((g) => (raw.seenGuides as unknown[]).includes(g))
+  if (Array.isArray(raw.metGuests)) save.metGuests = [...new Set(raw.metGuests.filter(isGuest))]
+  if (isGuest(raw.lastGuest)) save.lastGuest = raw.lastGuest
   if (isRecord(raw.boards)) {
     for (const field of FIELD_ORDER) {
       const board = readBoard(field, raw.boards[field])

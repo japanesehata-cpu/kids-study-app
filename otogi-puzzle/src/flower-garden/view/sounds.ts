@@ -1,5 +1,6 @@
-import { bell, playTones } from '../../shared/audio'
+import { bell, playTones, type Tone } from '../../shared/audio'
 import { hushBgm } from '../../shared/bgm'
+import type { GuestId } from '../rules/guests'
 import { flowersOf } from '../rules/move'
 import type { MovePlan } from '../rules/types'
 
@@ -59,8 +60,19 @@ export function playComplete(): void {
   playTones([15, 17, 19, 20].map((n, i) => bell(n, 2.0 + i * 0.08, 0.6, 0.03)))
 }
 
-/** A longer and livelier fanfare, on the beat the two dance to. */
-export function playDance(): void {
+/** What each guest brings to the fanfare as she glides in. */
+const GUEST_TONES: Record<GuestId, Tone[]> = {
+  smallPrincess: [14, 17, 19, 17, 21].map((n, i) => bell(n, i * 0.12, 0.6, 0.06)),
+  rainbowQueen: Array.from({ length: 14 }, (_, i) => bell(5 + i, i * 0.055, 0.45, 0.05)),
+  mermaid: [420, 560, 480, 700, 620, 860].map((freq, i) => ({ freq, to: freq * 2, at: i * 0.13, length: 0.09, volume: 0.08 })),
+  ballerina: [12, 15, 12, 17, 15, 19].map((n, i) => bell(n, i * 0.14, 0.14, 0.08)),
+}
+/** Seconds after the last flower: together with her coming in (Celebration.tsx). */
+const GUEST_ENTERS = 1.4
+
+/** A longer and livelier fanfare, on the beat they dance to. */
+export function playDance(guest: GuestId): void {
+  playTones(GUEST_TONES[guest].map((tone) => ({ ...tone, at: GUEST_ENTERS + (tone.at ?? 0) })))
   hushBgm(5.6)
   const tune = [5, 7, 9, 10, 9, 12, 10, 12, 14, 12, 14, 15]
   playTones(tune.map((n, i) => bell(n, 0.7 + i * (DANCE_BEAT / 2), 0.45, 0.12)))

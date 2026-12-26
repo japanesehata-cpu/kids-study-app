@@ -261,6 +261,46 @@
   pointer-events: none;
 }
 
+.star.pink {
+  color: #ff8dbb;
+}
+
+.ball,
+.bubble {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  background: var(--pink);
+}
+
+.ball.k1 {
+  background: var(--blue);
+}
+
+.ball.k2 {
+  background: var(--yellow);
+}
+
+.ball.k3 {
+  background: var(--purple);
+}
+
+.ball.k4 {
+  background: #9be08f;
+}
+
+.bubble {
+  border-color: #7cc8f5;
+  background: radial-gradient(circle at 32% 30%, var(--white) 0 18%, rgba(190, 232, 255, 0.55) 24%);
+}
+
+.bubble.k1,
+.bubble.k3 {
+  width: 26px;
+  height: 26px;
+}
+
 .rain > span {
   position: absolute;
   top: 0;
@@ -477,6 +517,42 @@
   width: 72px;
 }
 
+.dancers.three {
+  gap: 4px;
+}
+
+/* As tall as ココ beside her: 109px, 11.6dvh or 25vw wide make her this high. */
+.guest-dancer {
+  position: relative;
+}
+
+/* The other two stay in front of the queen's rainbow. */
+.dancers.three .dancer {
+  position: relative;
+  z-index: 1;
+}
+
+.guest-dancer svg {
+  display: block;
+  width: auto;
+  height: min(37vw, 17dvh, 160px);
+}
+
+.guest-dancer .rainbow {
+  position: absolute;
+  left: -32%;
+  bottom: 28%;
+  width: 164%;
+  height: auto;
+  transform-origin: 50% 100%;
+}
+
+/* The longest guest's name has to fit beside the narrowest panel's edges. */
+.panel .big.one-line {
+  font-size: min(26px, 6.1vw);
+  white-space: nowrap;
+}
+
 .coco-sum > svg {
   width: 96px;
 }
@@ -506,6 +582,16 @@
   display: block;
   width: min(92px, 11dvh);
   margin: 0 auto;
+}
+
+.visitor.guest {
+  width: auto;
+  height: min(24%, 118px);
+}
+
+.visitor.guest svg {
+  width: auto;
+  height: 100%;
 }
 
 .visitor svg,
@@ -628,6 +714,10 @@
 
   .coco-dancer {
     width: 10.1dvh;
+  }
+
+  .guest-dancer svg {
+    height: 14.8dvh;
   }
 
   .visitor-news span {

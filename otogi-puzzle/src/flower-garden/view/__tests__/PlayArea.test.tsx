@@ -170,7 +170,10 @@ it('introduces ココ’s sign once, the first time she makes it', () => {
 it('finishes with the golden dance when nearly every flower is golden', () => {
   storeTen([3, 7], { bloomed: 9, golden: [...Array(7).fill(true), false, false] })
   finger(...LEFT)
-  expect(screen.getByText(S.dance)).toBeTruthy()
+  const [guest] = JSON.parse(stored.get(SAVE_KEY)!).metGuests as (keyof typeof S.guests)[]
+  expect(screen.getByText(S.danceWith(S.guests[guest]))).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: S.seeGarden }))
+  expect(screen.getByRole('button', { name: S.guests[guest] })).toBeTruthy()
   cleanup()
   storeTen([3, 7], { bloomed: 9, golden: [...Array(6).fill(true), false, false, false] })
   finger(...LEFT)

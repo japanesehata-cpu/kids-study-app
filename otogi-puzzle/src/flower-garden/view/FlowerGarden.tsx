@@ -58,7 +58,8 @@ export default function FlowerGarden({ start, onHome }: GameProps) {
     setTurn({ key: ++turnKey.current, plan, enteredId, gilded, lap })
     playTurnSounds(plan, result.session.board.target, result.session.board.bloomed)
     if (gilded.includes(true)) playGolden(lap)
-    if (finished) (finished.dance ? playDance : playComplete)()
+    if (finished?.guest) playDance(finished.guest)
+    else if (finished) playComplete()
     if (finished?.visitor != null) playVisitor()
     return true
   }
@@ -66,7 +67,7 @@ export default function FlowerGarden({ start, onHome }: GameProps) {
   const continueField = () => open(latest.current.save.lastField)
 
   if (view === 'fields') return <FieldsScreen save={session.save} onChoose={open} onHome={onHome} />
-  if (view === 'garden') return <GardenScreen garden={session.save.garden} onHome={onHome} onPlay={continueField} />
+  if (view === 'garden') return <GardenScreen garden={session.save.garden} guests={session.save.metGuests} onHome={onHome} onPlay={continueField} />
   return (
     <PlayScreen
       key={round}

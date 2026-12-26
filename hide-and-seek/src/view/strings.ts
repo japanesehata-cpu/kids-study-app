@@ -3,7 +3,7 @@ import type { Friend } from '../rules/friends'
 /** Except for the start screen, these are only read out by VoiceOver: the child cannot read yet. */
 export const S = {
   app: 'もりの かくれんぼ',
-  voiceCredit: 'こえ VOICEVOX:四国めたん',
+  voiceCredit: 'こえ ElevenLabs（elevenlabs.io）',
   play: 'あそぶ',
   plaza: 'もりの ひろば',
   home: 'おうち',

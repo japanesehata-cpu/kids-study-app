@@ -11,7 +11,7 @@ afterEach(cleanup)
 
 it('names the voice on the start screen', () => {
   render(<App />)
-  expect(screen.getByText(/VOICEVOX:四国めたん/)).toBeTruthy()
+  expect(screen.getByText(/ElevenLabs（elevenlabs\.io）/)).toBeTruthy()
 })
 
 it('offers the way home after a crash', () => {

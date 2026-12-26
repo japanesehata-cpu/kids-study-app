@@ -16,12 +16,14 @@ import { playCry, playFound, playHide, playPeek, playRustle, playWonder } from '
 import { FRIEND_NAMES, S } from './strings'
 import { useDelay } from './useDelay'
 import { useIdleHint } from './useIdleHint'
-import { say } from './voice'
+import { callOf, say } from './voice'
 
 /** docs/functional-design.md 3.2「始まり方」 */
 const MEET_MS = 3000
-const LONG_COUNT_MS = 2700
-const SHORT_COUNT_MS = 1100
+/** As long as the calls: ready lasts 2.5 s, hidden 2.4 s without its echo. */
+const ANSWER_AFTER_MS = 2750
+const LONG_COUNT_MS = 5000
+const SHORT_COUNT_MS = 2150
 const NEXT_AFTER_MS = 1700
 const BOO_MS = 1100
 const FIRST_HINT_MS = 1800
@@ -59,7 +61,7 @@ export function RoundScene({ round, opening, teaching, found, onGuess, onNext }:
     const length = opening ? LONG_COUNT_MS : SHORT_COUNT_MS
     const timers = [
       ...(opening ? [setTimeout(() => say('ready'), 150)] : []),
-      setTimeout(() => say('hidden'), length - 1000),
+      setTimeout(() => say(callOf(target, 'hidden')), opening ? ANSWER_AFTER_MS : 50),
       setTimeout(playHide, 200),
       setTimeout(() => {
         setPhase('seek')
@@ -67,7 +69,7 @@ export function RoundScene({ round, opening, teaching, found, onGuess, onNext }:
       }, length),
     ]
     return () => timers.forEach(clearTimeout)
-  }, [phase, opening])
+  }, [phase, opening, target])
 
   useEffect(() => {
     if (phase !== 'seek') return

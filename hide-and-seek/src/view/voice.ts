@@ -2,10 +2,17 @@ import { getContext } from '../lib/audio'
 import { isSoundOn } from '../lib/settings'
 import { FRIENDS, type Friend } from '../rules/friends'
 
-/** もういいかい、もういいよ、だれかな、どこかな、みいつけた、ばあ, and the names. */
-const CALLS = ['ready', 'hidden', 'who', 'where', 'found', 'boo'] as const
+/** ココ says もういいかい、だれかな、どこかな、みいつけた and the names; もういいよ and ばあ come from the friends. */
+const CALLS = ['ready', 'who', 'where', 'found', 'hidden-low', 'hidden-high', 'boo-low', 'boo-high'] as const
 export type Word = (typeof CALLS)[number] | Friend
 const WORDS: readonly Word[] = [...CALLS, ...FRIENDS]
+
+/** The smaller ones have the higher voice. */
+const HIGH: readonly Friend[] = [
+  'rabbit', 'chick', 'kitten', 'puppy', 'squirrel', 'penguin',
+  'strawberryFairy', 'flowerFairy', 'sunFairy', 'bubbleFairy', 'smallPrincess', 'shoemaker',
+]
+export const callOf = (friend: Friend, call: 'hidden' | 'boo') => `${call}-${HIGH.includes(friend) ? 'high' : 'low'}` as const
 
 const files = new Map<Word, Promise<ArrayBuffer | null>>()
 const words = new Map<Word, AudioBuffer>()

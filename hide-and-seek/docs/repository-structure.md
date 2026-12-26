@@ -14,7 +14,8 @@ kids-study-app/
     ├── public/images/           # ココ、おともだち、隠れる物、森、食べ物、ボタンの画像
     ├── public/voice/            # 呼び声と名前の声、クレジット
     ├── art/                     # Gemini からダウンロードした元の画像
-    ├── scripts/                 # 絵の指示文と、絵と声を作る道具
+    ├── voice/                   # ElevenLabs からダウンロードした元の音声
+    ├── scripts/                 # 絵と声の指示文と、絵と声を仕上げる道具
     └── src/
         ├── main.tsx             # 起動処理
         ├── app/                 # 入れ物：はじめの画面、画面の切替、エラー時の画面、更新
@@ -31,6 +32,7 @@ kids-study-app/
 | `public/images/` | 加工を終えた画像（WebP） | 加工前の画像 |
 | `public/voice/` | 声（m4a）と、その出どころ | 使わない言葉の声 |
 | `art/` | Gemini からダウンロードしたままの画像。ファイル名は `scripts/picture-prompts.md` の見出しの名前にする | 仕上げた画像 |
+| `voice/` | ElevenLabs からダウンロードしたままの音声。ファイル名は `scripts/voice-prompts.md` の見出しの名前にする | 仕上げた声 |
 | `scripts/` | 素材を作るときだけ使う道具 | アプリが実行時に使うもの |
 | `src/app/` | アプリの入れ物 | 遊びのルールや画面 |
 | `src/rules/` | 純粋な関数、型、数値の表 | React、ブラウザの API、音、保存、時刻 |

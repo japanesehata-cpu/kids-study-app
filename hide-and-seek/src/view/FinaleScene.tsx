@@ -12,15 +12,18 @@ import { playDone, playHide, playPop } from './sounds'
 import { S } from './strings'
 import { useDelay } from './useDelay'
 import { useIdleHint } from './useIdleHint'
-import { say } from './voice'
+import { callOf, say } from './voice'
 
-const COUNT_MS = 2700
+/** As in RoundScene. */
+const ANSWER_AFTER_MS = 2750
+const COUNT_MS = 5000
 const HINT_MS = 4000
 
 /** ばあ！ Everybody hides once more, and every touch is right. */
 export function FinaleScene({ party, games, onNext }: { party: Friend[]; games: number; onNext: () => void }) {
   const [hidden, setHidden] = useState(false)
   const [out, setOut] = useState<Friend[]>([])
+  const first = party[0]
   const everybody = out.length === party.length
   const cheering = useDelay(everybody, 700)
   const canGoOn = useDelay(everybody, 2600)
@@ -30,11 +33,11 @@ export function FinaleScene({ party, games, onNext }: { party: Friend[]; games: 
     const timers = [
       setTimeout(playHide, 200),
       setTimeout(() => say('ready'), 150),
-      setTimeout(() => say('hidden'), COUNT_MS - 1000),
+      setTimeout(() => say(callOf(first, 'hidden')), ANSWER_AFTER_MS),
       setTimeout(() => setHidden(true), COUNT_MS),
     ]
     return () => timers.forEach(clearTimeout)
-  }, [])
+  }, [first])
   useEffect(() => {
     if (cheering) playDone()
   }, [cheering])
@@ -50,7 +53,7 @@ export function FinaleScene({ party, games, onNext }: { party: Friend[]; games: 
             onTouch={() => {
               if (!hidden || out.includes(friend)) return
               playPop(out.length, friend)
-              say('boo')
+              say(callOf(friend, 'boo'))
               setOut([...out, friend])
             }}
           >

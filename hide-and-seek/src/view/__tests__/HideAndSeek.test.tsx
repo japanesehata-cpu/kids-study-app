@@ -24,7 +24,7 @@ const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
 /** Until everybody has hidden, one phase after the other. */
 const untilHidden = () => {
   wait(3100)
-  wait(3100)
+  wait(5100)
 }
 const scene = () => document.querySelector<HTMLElement>('.scene')!.dataset
 const start = (save: object) => {
@@ -114,10 +114,12 @@ it('does not tell by name who is hiding', () => {
 it('points at the answer in the very first round only', () => {
   start({ round: ROUND })
   untilHidden()
+  wait(1900)
   expect(document.querySelector('.guide-hand')).not.toBeNull()
   cleanup()
   start({ round: ROUND, met: ['owl'] })
   untilHidden()
+  wait(1900)
   expect(document.querySelector('.guide-hand')).toBeNull()
   wait(6100)
   expect(document.querySelector('.guide-hand')).not.toBeNull()

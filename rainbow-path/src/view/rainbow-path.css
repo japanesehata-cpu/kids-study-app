@@ -1,0 +1,448 @@
+.road,
+.island {
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.place {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: 50% 50% / cover #e6f2fd;
+}
+
+.play-header {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  max-width: 560px;
+}
+
+/* The stage: the unicorn, the board, the castle. Everything on it is measured in cells. */
+
+.stage-place {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+.stage {
+  --cell: min(calc(100cqw / var(--cols)), calc(100cqh / var(--high)), 124px);
+  position: relative;
+  width: calc(var(--cell) * var(--cols));
+  height: calc(var(--cell) * var(--high));
+}
+
+.board-place {
+  position: absolute;
+  width: 100%;
+}
+
+.board {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--cell) * 0.24);
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.5);
+}
+
+.cell {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font);
+  cursor: pointer;
+}
+
+/* The pieces reach the edges of their cells and join; the plates under them leave a gap. */
+.cell::before {
+  content: '';
+  position: absolute;
+  inset: 2.5px;
+  border-radius: 18%;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.cell.cloud {
+  cursor: default;
+  padding: 10%;
+}
+
+.cell.cloud::before {
+  background: none;
+}
+
+.cell.cloud .picture {
+  opacity: 0.85;
+}
+
+.cell.hint {
+  z-index: 1;
+  animation: wiggle 1.3s ease-in-out infinite;
+}
+
+@keyframes wiggle {
+  0%, 45%, 100% { transform: none; }
+  55%, 75% { transform: rotate(-6deg) scale(1.05); }
+  65%, 85% { transform: rotate(6deg) scale(1.05); }
+}
+
+/* Stars */
+
+.star-place {
+  position: absolute;
+  inset: 8%;
+  transition: opacity 0.2s, transform 0.3s;
+}
+
+.star-place.taken {
+  opacity: 0;
+  transform: translateY(-40%) scale(0.5);
+}
+
+.star-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.star-number {
+  position: absolute;
+  inset: 4% 0 0;
+  display: grid;
+  place-items: center;
+  color: var(--line);
+  font-size: calc(var(--cell) * 0.36);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.star-dots {
+  position: absolute;
+  left: 50%;
+  bottom: -4%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: calc(var(--cell) * 0.03);
+  padding: calc(var(--cell) * 0.035) calc(var(--cell) * 0.055);
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.star-dots i {
+  width: calc(var(--cell) * 0.09);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--pink-deep);
+}
+
+.castle {
+  position: absolute;
+  width: calc(var(--cell) * 1.3);
+  height: calc(var(--cell) * 1.33);
+  transform: translateX(-50%);
+}
+
+.castle .picture {
+  object-position: 50% 0;
+}
+
+/* In the last column, the castle leaves the rest of the row to the rack. */
+.star-rack {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--cell) * 0.12);
+  width: calc(var(--cell) * (var(--cols) - 1.2));
+  max-width: calc(var(--cell) * 2.4);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3%;
+  padding: calc(var(--cell) * 0.12);
+}
+
+.rack-board {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--line);
+  border-radius: calc(var(--cell) * 0.16);
+  background: #fff3f6;
+  box-shadow: inset 0 0 0 calc(var(--cell) * 0.045) #f7c3d2, 0 4px 0 var(--shadow);
+}
+
+.hollow {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #efd6de;
+  box-shadow: inset 0 2px 3px rgba(107, 68, 52, 0.28);
+}
+
+.hollow .picture {
+  animation: drop-in 0.3s ease-out;
+}
+
+.short .hollow:not(.full) {
+  animation: call 0.6s ease-in-out 2;
+}
+
+@keyframes drop-in {
+  from { transform: translateY(-120%) scale(1.3); }
+}
+
+@keyframes call {
+  50% { transform: scale(1.22); }
+}
+
+.over {
+  position: absolute;
+  top: calc(var(--cell) * -0.24);
+  width: 15%;
+  aspect-ratio: 1;
+}
+
+.over.away {
+  animation: fly-off 1.1s ease-in forwards;
+}
+
+@keyframes fly-off {
+  30% { transform: translateY(14%); }
+  to { transform: translateY(calc(var(--cell) * -4)) rotate(160deg); opacity: 0; }
+}
+
+/* The unicorn. Its feet are where it is. */
+
+.runner {
+  position: absolute;
+  z-index: 2;
+  width: 0;
+  height: 0;
+}
+
+.runner-button {
+  position: absolute;
+  left: calc(var(--cell) * -0.58);
+  bottom: calc(var(--cell) * -0.12);
+  width: calc(var(--cell) * 1.16);
+  height: calc(var(--cell) * 1.02);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.runner:not(.rest) .runner-button {
+  pointer-events: none;
+}
+
+/* It always waits like this, whether or not the road is finished. */
+.runner.rest .unicorn {
+  transform-origin: 50% 100%;
+  animation: wait 2.6s ease-in-out var(--late) infinite;
+}
+
+@keyframes wait {
+  0%, 60%, 100% { transform: none; }
+  70% { transform: translateY(-9%) rotate(-3deg); }
+  80% { transform: scaleY(0.95); }
+  88% { transform: translateY(-5%); }
+}
+
+.tail-star {
+  position: absolute;
+  z-index: 1;
+  width: calc(var(--cell) * 0.42);
+  height: calc(var(--cell) * 0.42);
+  margin: calc(var(--cell) * -0.6) 0 0 calc(var(--cell) * -0.21);
+}
+
+.guide-hand {
+  position: absolute;
+  z-index: 3;
+  margin: -6px 0 0 -14px;
+  font-size: 38px;
+  pointer-events: none;
+}
+
+/* The islands */
+
+.place.gray {
+  filter: grayscale(1) brightness(1.04);
+}
+
+.ground {
+  position: absolute;
+  inset: auto 0 calc(env(safe-area-inset-bottom) + 92px);
+  height: 46%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.resident {
+  position: absolute;
+  z-index: 1;
+  width: min(36%, 21dvh);
+  aspect-ratio: 0.82;
+  margin-left: calc(min(36%, 21dvh) / -2);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.resident[data-spot='0'] { left: 29%; bottom: 8%; z-index: 3; }
+.resident[data-spot='1'] { left: 70%; bottom: 3%; z-index: 3; }
+.resident[data-spot='2'] { left: 21%; bottom: 47%; }
+.resident[data-spot='3'] { left: 77%; bottom: 45%; }
+
+.resident-art,
+.friend-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.friend-art {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.friend-frame {
+  position: relative;
+  display: block;
+  height: 100%;
+  filter: drop-shadow(0 5px 2px rgba(107, 68, 52, 0.16));
+}
+
+.friend-frame > img {
+  position: relative;
+  display: block;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.friend-frame > span:not(.friend-emoji) {
+  position: absolute;
+  inset: 0;
+}
+
+.friend-emoji {
+  font-size: 76px;
+}
+
+.ornament {
+  position: absolute;
+  width: min(19%, 12dvh);
+  aspect-ratio: 1;
+  margin-left: calc(min(19%, 12dvh) / -2);
+}
+
+.ornament[data-spot='0'] { left: 50%; bottom: 0; z-index: 4; }
+.ornament[data-spot='1'] { left: 49%; bottom: 62%; }
+.ornament[data-spot='2'] { left: 11%; bottom: 0; z-index: 4; }
+.ornament[data-spot='3'] { left: 89%; bottom: 0; z-index: 4; }
+.ornament[data-spot='4'] { left: 50%; bottom: 33%; z-index: 2; }
+.ornament[data-spot='5'] { left: 11%; bottom: 76%; }
+.ornament[data-spot='6'] { left: 89%; bottom: 74%; }
+.ornament[data-spot='7'] { left: 48%; bottom: 84%; }
+
+.island-nav {
+  position: absolute;
+  inset: auto 0 calc(env(safe-area-inset-bottom) + 14px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 26px;
+}
+
+.island-nav .main {
+  display: grid;
+  place-items: center;
+  width: 116px;
+  font-size: 32px;
+}
+
+.bounce {
+  animation: bounce 0.8s ease-in-out 1.6s 5;
+}
+
+@keyframes bounce {
+  50% { transform: scale(1.3); }
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti span {
+  position: absolute;
+  top: 0;
+  width: 11px;
+  height: 15px;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .road {
+    padding-top: calc(env(safe-area-inset-top) + 2px);
+    padding-bottom: calc(env(safe-area-inset-bottom) + 2px);
+  }
+
+  .road .play-header {
+    position: absolute;
+    left: calc(env(safe-area-inset-left) + 12px);
+    top: 0;
+    bottom: 0;
+    width: auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 24px;
+  }
+
+  .ground {
+    height: 60%;
+    max-width: 620px;
+    bottom: calc(env(safe-area-inset-bottom) + 70px);
+  }
+
+  .resident {
+    width: 24%;
+    margin-left: -12%;
+    height: 82%;
+    aspect-ratio: auto;
+  }
+
+  .resident[data-spot='0'] { left: 12%; bottom: 0; }
+  .resident[data-spot='1'] { left: 37%; bottom: 0; }
+  .resident[data-spot='2'] { left: 62%; bottom: 0; }
+  .resident[data-spot='3'] { left: 87%; bottom: 0; }
+
+  .ornament[data-spot='0'] { left: 24.5%; bottom: 0; }
+  .ornament[data-spot='1'] { left: 49.5%; bottom: 50%; }
+  .ornament[data-spot='2'] { left: 49.5%; bottom: 0; }
+  .ornament[data-spot='3'] { left: 74.5%; bottom: 0; }
+  .ornament[data-spot='4'] { left: 24.5%; bottom: 50%; }
+  .ornament[data-spot='5'] { left: 74.5%; bottom: 50%; }
+  .ornament[data-spot='6'] { left: 0%; bottom: 20%; }
+  .ornament[data-spot='7'] { left: 99%; bottom: 20%; }
+
+  .island-nav {
+    bottom: calc(env(safe-area-inset-bottom) + 4px);
+  }
+}

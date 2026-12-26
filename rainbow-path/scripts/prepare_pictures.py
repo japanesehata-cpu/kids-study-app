@@ -24,6 +24,8 @@ PLACES = ['sky', 'island-flower', 'island-spring', 'island-fruit', 'island-sunse
 # How far green stands out: pale mint stays below CLEAR_FROM.
 CLEAR_FROM, CLEAR_AT = 0.22, 0.80
 UNICORN = 300
+# Below this line the islands are only clouds. Without them the ground comes down to the friends' feet.
+ISLAND_BOTTOM = 1190
 
 
 def load(folder: Path, name: str) -> Image.Image:
@@ -154,10 +156,9 @@ def main() -> None:
             continue
         pictures[name] = thing if name.startswith('castle') else squared(thing, 256)
     for name in PLACES:
-        if not any(path.stem == name for path in ART.iterdir()):
-            print(f'{name}: not drawn yet')
-            continue
         place = load(ART, name)
+        if name.startswith('island'):
+            place = place.crop((0, 0, place.width, ISLAND_BOTTOM))
         pictures[name] = place.resize((756, round(place.height * 756 / place.width)), Image.LANCZOS)
 
     for name, picture in pictures.items():

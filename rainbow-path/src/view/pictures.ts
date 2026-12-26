@@ -11,14 +11,12 @@ export type Pose = (typeof POSES)[number]
 export const pictureUrl = (name: string) => `${import.meta.env.BASE_URL}images/${name}.webp`
 export const skyStyle = { backgroundImage: `url(${pictureUrl('sky')})` }
 
-/** Islands that have no picture yet. Take one out of here when its picture is in public/images/. */
-const UNDRAWN: readonly Island[] = ['flower', 'spring', 'fruit', 'sunset', 'star']
 const HILLS: Record<Island, string> = { flower: '#c9ebb9', spring: '#a9e2dc', fruit: '#ffd9a0', sunset: '#ffbfae', star: '#cdbff2' }
 
-/** A hill in the colour of the island, under the sky, stands in for a picture that is not there. */
+/** Behind the picture, a hill in the colour of the island stands in for one that cannot load. */
 export const islandStyle = (island: Island) => ({
   backgroundImage: [
-    ...(UNDRAWN.includes(island) ? [] : [`url(${pictureUrl(`island-${island}`)})`]),
+    `url(${pictureUrl(`island-${island}`)})`,
     `radial-gradient(115% 74% at 50% 104%, ${HILLS[island]} 99.2%, #7b5444 99.3% 99.9%, transparent 100%)`,
     `url(${pictureUrl('sky')})`,
   ].join(', '),
@@ -43,7 +41,7 @@ export const PICTURES = [
   ...ICONS.map((icon) => `icon-${icon}`),
   ...MANES.flatMap((mane) => POSES.map((pose) => `unicorn-${mane}-${pose}`)),
   'piece-straight', 'piece-curve', 'piece-end', 'castle', 'castle-open', 'cloud', 'star', 'sky',
-  ...ISLANDS.filter((island) => !UNDRAWN.includes(island)).map((island) => `island-${island}`),
+  ...ISLANDS.map((island) => `island-${island}`),
   ...ORNAMENTS,
   ...ANIMALS.flatMap((animal) => [`friend-${animal}`, `friend-${animal}-areas`]),
   ...SPECIALS.map((special) => `friend-${special}`),

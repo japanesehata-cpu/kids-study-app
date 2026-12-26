@@ -343,6 +343,11 @@
 
 /* The islands */
 
+.island .place {
+  /* On a wide screen too, the ground of the picture is where the friends stand. */
+  background-position: 50% 77%;
+}
+
 .place.gray {
   filter: grayscale(1) brightness(1.04);
 }
@@ -410,20 +415,22 @@
 }
 
 .ornament {
+  --size: min(var(--wide, 19%), 12dvh);
   position: absolute;
-  width: min(19%, 12dvh);
+  width: var(--size);
   aspect-ratio: 1;
-  margin-left: calc(min(19%, 12dvh) / -2);
+  margin-left: calc(var(--size) / -2);
 }
 
+/* All of them on the ground of the picture, which ends a little above half way up. */
 .ornament[data-spot='0'] { left: 50%; bottom: 0; z-index: 4; }
-.ornament[data-spot='1'] { left: 49%; bottom: 62%; }
+.ornament[data-spot='1'] { --wide: 14%; left: 43%; bottom: 51%; }
 .ornament[data-spot='2'] { left: 11%; bottom: 0; z-index: 4; }
 .ornament[data-spot='3'] { left: 89%; bottom: 0; z-index: 4; }
-.ornament[data-spot='4'] { left: 50%; bottom: 33%; z-index: 2; }
-.ornament[data-spot='5'] { left: 11%; bottom: 76%; }
-.ornament[data-spot='6'] { left: 89%; bottom: 74%; }
-.ornament[data-spot='7'] { left: 48%; bottom: 84%; }
+.ornament[data-spot='4'] { left: 50%; bottom: 25%; z-index: 2; }
+.ornament[data-spot='5'] { --wide: 16%; left: 9%; bottom: 27%; z-index: 2; }
+.ornament[data-spot='6'] { --wide: 16%; left: 91%; bottom: 25%; z-index: 2; }
+.ornament[data-spot='7'] { --wide: 14%; left: 57%; bottom: 48%; }
 
 .island-nav {
   position: absolute;

@@ -68,12 +68,17 @@ describe('with stars', () => {
       expect(right.length).toBeGreaterThan(0)
       expect(right.length).toBeLessThanOrEqual(allRoads(round, { from: 0, to: round.cols - 1 }).length * RIGHT_ROADS_MAX)
       expect(round.stars.reduce((a, b) => a + b)).toBeLessThanOrEqual(STARS_MAX)
-      expect(round.target).toBe(starRoundsBefore(rounds) < 2 ? 5 : 10)
       expect([round.stars[0], round.stars.at(-1)]).toEqual([0, 0])
       const drawn = right[0].reduce(draw, round)
       expect(runOf(drawn).arrived).toBe(true)
       expect(runOf(drawn).sums.at(-1)).toBe(round.target)
     }
+  })
+
+  it('wants another number every time, and more as it goes on', () => {
+    const targets = Array.from({ length: 60 }, (_, n) => n).filter((n) => kindAfter(n) === 'stars').map((n) => (many(n, 1)[0] as StarRound).target)
+    expect(targets.slice(0, 13)).toEqual([5, 7, 8, 10, 9, 12, 11, 13, 10, 14, 12, 15, 11])
+    expect(targets.every((target, i) => target !== targets[i - 1])).toBe(true)
   })
 
   const sky: StarRound = { kind: 'stars', cols: 3, rows: 3, stars: [0, 4, 0, 1, 0, 0, 0, 3, 0], target: 5, road: [], tries: 0 }

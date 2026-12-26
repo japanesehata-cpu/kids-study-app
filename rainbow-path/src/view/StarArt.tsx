@@ -17,7 +17,7 @@ export function StarArt({ count }: { count: number }) {
 export function StarRack({ target, sum, judged }: { target: number; sum: number; judged: boolean }) {
   const over = Math.max(0, sum - target)
   return (
-    <div className={`star-rack${judged && sum < target ? ' short' : ''}`} data-target={target}>
+    <div className={`star-rack${judged && sum < target ? ' short' : ''}`} data-rows={Math.ceil(target / 5)}>
       <span className="rack-board" aria-hidden="true" />
       {Array.from({ length: target }, (_, i) => (
         <span key={i} className={`hollow${i < sum ? ' full' : ''}`}>{i < sum && <IconStar />}</span>

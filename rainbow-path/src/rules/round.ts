@@ -37,13 +37,13 @@ export const TWIN_LEVELS: readonly TurnLevel[] = [
   { from: 0, cols: 3, rows: 4, length: [8, 12], extra: 12 },
   { from: 21, cols: 4, rows: 4, length: [12, 12], extra: 2 },
 ]
-interface StarLevel extends Size { from: number; target: number; count: number; most: number }
-/** `from` counts the star rounds alone. */
+interface StarLevel extends Size { from: number; targets: readonly number[]; count: number; most: number }
+/** `from` counts the star rounds alone. The targets take turns, so that none comes twice running. */
 export const STAR_LEVELS: readonly StarLevel[] = [
-  { from: 0, cols: 3, rows: 3, target: 5, count: 3, most: 4 },
-  { from: 2, cols: 3, rows: 3, target: 10, count: 4, most: 5 },
-  { from: 3, cols: 3, rows: 4, target: 10, count: 5, most: 5 },
-  { from: 5, cols: 4, rows: 4, target: 10, count: 6, most: 5 },
+  { from: 0, cols: 3, rows: 3, targets: [5, 7], count: 3, most: 4 },
+  { from: 2, cols: 3, rows: 3, targets: [8, 10], count: 4, most: 5 },
+  { from: 4, cols: 3, rows: 4, targets: [9, 12], count: 5, most: 5 },
+  { from: 6, cols: 4, rows: 4, targets: [11, 13, 10, 14, 12, 15], count: 6, most: 5 },
 ]
 const FIRST_SPECIAL = 3
 const SPECIAL_EVERY = 3
@@ -132,7 +132,9 @@ export function isGoodSky(round: Pick<StarRound, 'cols' | 'rows' | 'stars' | 'ta
 }
 
 function makeStarRound(rounds: number, random: Random): StarRound {
-  const { cols, rows, target, count, most } = levelAt(STAR_LEVELS, starRoundsBefore(rounds))
+  const nth = starRoundsBefore(rounds)
+  const { from, cols, rows, targets, count, most } = levelAt(STAR_LEVELS, nth)
+  const target = targets[(nth - from) % targets.length]
   const inner = Array.from({ length: cols * rows - 2 }, (_, i) => i + 1)
   for (;;) {
     const stars: number[] = Array(cols * rows).fill(0)

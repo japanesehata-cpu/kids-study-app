@@ -172,6 +172,11 @@
   padding: calc(var(--cell) * 0.12);
 }
 
+/* Three rows of hollows are as high as the castle only when they are smaller. */
+.star-rack[data-rows='3'] {
+  max-width: calc(var(--cell) * 1.7);
+}
+
 .rack-board {
   position: absolute;
   inset: 0;

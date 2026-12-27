@@ -157,7 +157,7 @@ async function playBlob(blob: Blob, token: number, playbackRate?: number): Promi
 }
 
 // Pre-rendered audio for a fixed set of known phrases (character self-introductions,
-// hiragana readings — see scripts/generate-tts-cache.mjs), so those sound just as natural
+// hiragana readings — see scripts/voice-prompts.md and generate-tts-cache.mjs), so those sound just as natural
 // on a phone or another computer as on the machine actually running VOICEVOX/Piper: a
 // static file works from any device a static site can reach, unlike those two, which are
 // both localhost-only. Silently falls through to the live tiers below when a cache entry

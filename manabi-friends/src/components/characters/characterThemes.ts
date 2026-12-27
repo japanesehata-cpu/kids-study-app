@@ -369,8 +369,10 @@ export const characterThemes: Record<Category, CharacterTheme> = { ...BASE_THEME
  * VOICEVOX): "VOICEVOX:<name>" for all but this one, whose voice actor must be named too. */
 const SPECIAL_VOICE_CREDITS: Record<string, string> = { もち子さん: 'もち子(cv 明日葉よもぎ)' }
 
-/** Every Japanese voice in the published recordings, once. ずけい is hidden and has none yet. */
+/** Every Japanese voice in the published recordings, once: ElevenLabs for the
+ * self-introductions, VOICEVOX for the rest. ずけい is hidden and has none yet. */
 export const VOICE_CREDITS: string[] = [
+  'ElevenLabs（elevenlabs.io）',
   ...new Set(
     Object.entries(characterThemes)
       .filter(([category]) => category !== 'shapes')

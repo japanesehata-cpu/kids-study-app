@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type UIEvent } from 'react'
 import type { Category } from '../domain/types'
 import type { DictionaryKey } from '../i18n/dictionary'
 import { CATEGORY_META } from '../domain/categoryMeta'
+import { INTRO_KEY_BY_CATEGORY, selfIntroCacheKey } from '../domain/selfIntro'
 import { useI18n } from '../i18n/I18nContext'
 import { speak, type SpeechLang } from '../lib/tts'
 import { getContext } from '../lib/sfx'
@@ -52,30 +53,6 @@ function greetingFor(hour: number): { key: DictionaryKey; cacheKey: string } {
   if (hour >= 4 && hour < 11) return { key: 'greetMorning', cacheKey: 'greet-morning' }
   if (hour >= 11 && hour < 17) return { key: 'greetDay', cacheKey: 'greet-day' }
   return { key: 'greetEvening', cacheKey: 'greet-evening' }
-}
-
-const INTRO_KEY_BY_CATEGORY: Record<Category, DictionaryKey> = {
-  addition: 'introMomo',
-  subtraction: 'introSora',
-  englishSpelling: 'introHana',
-  englishListening: 'introHana',
-  logic: 'introKoko',
-  hiragana: 'introYui',
-  katakana: 'introPeko',
-  // kanji/money borrow aru's/peko's portrait and voice (see characterThemes.ts), so their
-  // lines are spoken as those characters.
-  kanji: 'introKanji',
-  kanji2: 'introKanji',
-  alphabet: 'introAru',
-  clock: 'introToki',
-  spotDifference: 'introMitsu',
-  counting: 'introKazu',
-  money: 'introMoney',
-  englishSentence: 'introHana',
-  sudoku: 'introKoko',
-  missingOperandAddition: 'introMomo',
-  missingOperandSubtraction: 'introSora',
-  shapes: 'introKaku',
 }
 
 export function HomeScreen({
@@ -150,9 +127,9 @@ export function HomeScreen({
   function handleIntroduce(category: Category) {
     const speechLang: SpeechLang = lang === 'ja' ? 'ja-JP' : 'en-US'
     // A pre-rendered file exists only for the Japanese intros (see
-    // scripts/generate-tts-cache.mjs) — English already goes through the browser's own
+    // scripts/voice-prompts.md) — English already goes through the browser's own
     // TTS regardless of device, so there's nothing to gain from caching it too.
-    const cacheKey = lang === 'ja' ? `intro-${category}` : undefined
+    const cacheKey = lang === 'ja' ? selfIntroCacheKey(category) : undefined
     speak(t(INTRO_KEY_BY_CATEGORY[category]), speechLang, characterThemes[category].voiceProfile, cacheKey)
   }
 

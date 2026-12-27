@@ -18,6 +18,7 @@ manabi-friends/
 │   │   └── rewards/         # ごほうび演出の画像
 │   ├── fonts/               # 自前で配信するフォント（使う字だけに絞ったもの）とそのライセンス
 │   └── pwa-icon.png         # ホーム画面のアイコン
+├── voice/                   # ElevenLabs からダウンロードしたままの音声（配信しない）
 ├── scripts/                 # 開発時だけ使う素材の生成・検査スクリプトと、その設定 JSON
 └── src/
     ├── main.tsx             # 起動処理
@@ -51,7 +52,8 @@ manabi-friends/
 | `src/i18n/` | 表示文字列と言語の切替 | 日本語・英語の辞書（`dictionary.ts`）、言語の Context、コードの値から辞書のキーを引く表（`subSkillLabels.ts`） | 読み上げ専用の文、出題データ |
 | `src/styles/` | 見た目の共通ルール | テーマの変数（`theme.css`）、部品のスタイル（`components.css`） | 1つの部品だけで完結する一時的な調整 |
 | `public/` | 実行時に読み込む素材 | 画像・音声・アイコン | 実行時に使わない元データや候補画像 |
-| `scripts/` | 素材の生成・検査（開発時のみ） | 生成スクリプト（`generate-*`）、取得（`fetch-*`）、検査（`check-*`、`audit-*`）、組み立て（`build-*`）と、その設定 JSON | アプリが実行時に読み込むコード |
+| `scripts/` | 素材の生成・検査（開発時のみ） | 生成スクリプト（`generate-*`）、取得（`fetch-*`）、検査（`check-*`、`audit-*`）、組み立て（`build-*`）と、その設定 JSON、声の指示文（`voice-prompts.md`） | アプリが実行時に読み込むコード |
+| `voice/` | 仕上げる前の元の音声 | ElevenLabs からダウンロードした音声。名前は仕上げた後のファイルと同じにする（`self-intro-momo.mp3`） | 仕上げた音声、採用しなかった候補 |
 
 ## 3. 配置ルール
 - **新しいファイルをどこに置くか**

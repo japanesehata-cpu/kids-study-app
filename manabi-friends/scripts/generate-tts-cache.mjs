@@ -1,5 +1,6 @@
-// One-off dev script: pre-renders every fixed Japanese phrase the app can say — character
-// self-introductions, hiragana readings, every category's non-varying prompt sentence,
+// One-off dev script: pre-renders every fixed Japanese phrase the app can say (except the
+// characters' self-introductions, see voice-prompts.md) — hiragana readings,
+// every category's non-varying prompt sentence,
 // every addition/subtraction equation in both its plain and word-problem phrasing
 // (operands 1-9 for addition, 1-18/1-10 for subtraction), and every per-answer feedback
 // line ("せいかい！すごい！" and friends, in each category's own voice) —
@@ -24,7 +25,7 @@
 //
 // Usage:
 //   node scripts/generate-tts-cache.mjs
-//   node scripts/generate-tts-cache.mjs --only=intro-momo,hiragana-a,equation-addition-3-5
+//   node scripts/generate-tts-cache.mjs --only=greet-day,hiragana-a,equation-addition-3-5
 //
 // Requires a running local VOICEVOX engine (https://voicevox.hiroshiba.jp/), default
 // port 50021 — download it, launch it, and leave it running while this script executes.
@@ -137,34 +138,6 @@ async function synthesize(text, speakerId) {
 
 function buildJobs() {
   const jobs = []
-
-  // 8 character self-introductions, in Japanese.
-  const introKeyByCategory = {
-    addition: 'introMomo',
-    subtraction: 'introSora',
-    englishSpelling: 'introHana',
-    englishListening: 'introHana',
-    logic: 'introKoko',
-    hiragana: 'introYui',
-    katakana: 'introPeko',
-    kanji: 'introKanji',
-    kanji2: 'introKanji',
-    alphabet: 'introAru',
-    clock: 'introToki',
-    spotDifference: 'introMitsu',
-    counting: 'introKazu',
-    money: 'introMoney',
-    englishSentence: 'introHana',
-    sudoku: 'introKoko',
-    missingOperandAddition: 'introMomo',
-    missingOperandSubtraction: 'introSora',
-    shapes: 'introKaku',
-  }
-  for (const { category } of CATEGORY_META) {
-    const text = dictionary[introKeyByCategory[category]].ja
-    const { name: speakerName, style: styleName } = characterThemes[category].voiceProfile.voicevoxSpeaker
-    jobs.push({ cacheKey: `intro-${category}`, text, speakerName, styleName })
-  }
 
   // Home's once-per-visit greeting by time of day (HomeScreen's GREETINGS), in momo's voice.
   {

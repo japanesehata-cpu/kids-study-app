@@ -451,6 +451,15 @@
   pointer-events: none;
 }
 
+.mark.call {
+  top: -16px;
+  right: auto;
+  left: calc(50% - 16px);
+  width: 32px;
+  height: 32px;
+  font-size: 22px;
+}
+
 @keyframes sway {
   0%, 100% { transform: rotate(-3deg); }
   50% { transform: rotate(3deg); }

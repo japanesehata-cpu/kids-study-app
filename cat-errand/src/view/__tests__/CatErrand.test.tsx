@@ -6,7 +6,7 @@ import { stubStorage } from '../../lib/__tests__/memoryStorage'
 import { seeded } from '../../lib/__tests__/seeded'
 import { hintOf, makeRound, rowsOf, runOf, type Round } from '../../rules/round'
 import { SAVE_KEY, emptySave, loadSave } from '../../state/save'
-import { HINT_AFTER_MS } from '../useHint'
+import { HINT_AFTER_MS, HINT_AGAIN_MS } from '../useHint'
 
 let storage: Map<string, string>
 beforeEach(() => {
@@ -84,7 +84,7 @@ it('gives no sign that the row is right', () => {
   expect(looks()).toEqual(before)
 })
 
-it.each([['pond', 'wet'], ['rock', 'dizzy'], ['edge', 'wobble'], ['lost', 'wonder'], ['missing', 'wonder']])('shows what happens at the end: %s', (end, pose) => {
+it.each([['pond', 'wet'], ['rock', 'dizzy'], ['edge', 'wobble'], ['lost', 'wonder'], ['missing', 'wonder'], ['passed', 'wonder']])('shows what happens at the end: %s', (end, pose) => {
   const random = seeded(end.length)
   let round = makeRound(9, random)
   while (!rowsOf(5, 3).some((slots) => runOf({ ...round, slots }).end === end)) round = makeRound(9, random)
@@ -95,7 +95,8 @@ it.each([['pond', 'wet'], ['rock', 'dizzy'], ['edge', 'wobble'], ['lost', 'wonde
   expect(document.querySelectorAll('.active')).toHaveLength(1)
   for (let i = 0; i < 100 && phase() === 'walk'; i++) wait(100)
   expect([phase(), cat()]).toEqual(['stop', pose])
-  expect(document.querySelectorAll('.asks')).toHaveLength(end === 'missing' ? 1 : 0)
+  expect(document.querySelectorAll('.asks')).toHaveLength(['missing', 'passed'].includes(end) ? 1 : 0)
+  expect(document.querySelectorAll('.call')).toHaveLength(end === 'passed' ? 1 : 0)
   wait(3000)
   // Back where it began, with the row as it was and a trail to see what went wrong.
   expect([phase(), cat()]).toEqual(['rest', 'stand'])
@@ -171,6 +172,26 @@ it('helps after a long quiet, or after two walks, with one card only', () => {
   wait(600)
   expect(now().tries).toBe(2)
   expect(document.querySelectorAll('.hint')).toHaveLength(1)
+})
+
+it('keeps helping after four walks, until the row arrives', () => {
+  open(7)
+  layFor('lost', 'edge')
+  for (let i = 0; i < 4; i++) {
+    press('いくよ')
+    wait(9000)
+  }
+  wait(600)
+  let touches = 0
+  for (; hintOf(now()); touches++) {
+    const card = document.querySelector('.hint button')!
+    fireEvent.pointerDown(card)
+    expect(document.querySelector('.hint')).toBeNull()
+    wait(HINT_AGAIN_MS + 100)
+  }
+  expect(touches).toBeGreaterThan(0)
+  press('いくよ')
+  expect(loadSave().rounds).toBe(8)
 })
 
 it('shows the hand in the first round only, card after card and then the button', () => {

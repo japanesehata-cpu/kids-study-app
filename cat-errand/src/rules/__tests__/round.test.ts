@@ -36,6 +36,37 @@ it('makes rounds that keep to the plan', () => {
   }
 })
 
+/** Written from the functional design alone, not to repeat a mistake of walkOf. */
+function reaches({ cols, rows: height, start, goal, items, ponds, rocks, hand, ring }: Round, row: number[]): boolean {
+  let [x, y] = [start % cols, Math.floor(start / cols)]
+  const missing = new Set(items)
+  const laps = (place: number) => (ring && place >= ring.from && place < ring.from + ring.size ? ring.times : 1)
+  const inside = ring ? row.slice(ring.from, ring.from + ring.size) : []
+  const order = row.flatMap((i, place) => (laps(place) === 1 ? [i] : place === ring!.from ? Array.from({ length: ring!.times }, () => inside).flat() : []))
+  for (const i of order) {
+    const { side, steps, jump } = hand[i]
+    for (let left = steps; left > 0; left--) {
+      x += [0, 1, 0, -1][side]
+      y += [-1, 0, 1, 0][side]
+      if (jump && left === 2) continue
+      const at = y * cols + x
+      if (x < 0 || x >= cols || y < 0 || y >= height || ponds.includes(at) || rocks.includes(at)) return false
+      missing.delete(at)
+    }
+    if (y * cols + x === goal && missing.size === 0) return true
+  }
+  return false
+}
+
+it('can always be finished, and tells so rightly', () => {
+  for (const { round } of rounds) {
+    const rows = rowsOf(round.hand.length, round.slots.length)
+    const right = rows.filter((row) => reaches(round, row))
+    expect(right.length).toBeGreaterThan(0)
+    expect(rows.filter((slots) => runOf({ ...round, slots }).arrived)).toEqual(right)
+  }
+})
+
 it('is not solved by chance', () => {
   for (const { n, round } of rounds.filter(({ n }) => n > 1)) {
     const all = rowsOf(round.hand.length, round.slots.length).length

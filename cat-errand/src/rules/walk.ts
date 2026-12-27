@@ -65,34 +65,44 @@ export interface Step {
   takes: boolean
 }
 
-/** missing: with the friend, but without everything the friend wants. */
-export type End = 'arrived' | 'pond' | 'rock' | 'edge' | 'lost' | 'missing'
+/** missing: with the friend, but without everything the friend wants.
+ * passed: with everything, but on past the friend. */
+export type End = 'arrived' | 'pond' | 'rock' | 'edge' | 'lost' | 'missing' | 'passed'
 
 export interface Walk {
   steps: Step[]
   end: End
 }
 
+/** How the walk goes. If it passes the friend and never comes back to stay, it ends with the card
+ * that went too far: that is the one to put right, whatever the later ones do. */
 export function walkOf(field: Field, cards: readonly (Card | null)[], ring: Ring | null): Walk {
   const steps: Step[] = []
   const taken = new Set<number>()
   let at = field.start
+  let passed: number | null = null
+  const has = () => taken.size === field.items.length
+  const missed = (end: End): Walk => (passed === null ? { steps, end } : { steps: steps.slice(0, passed), end: 'passed' })
   for (const [i, slot] of orderOf(cards.length, ring).entries()) {
     const card = cards[slot]
     if (!card) continue
     const lap = ring && slot >= ring.from && slot < ring.from + ring.size ? Math.floor((i - ring.from) / ring.size) + 1 : 0
     const jump = card.jump === true
+    let passes = false
     for (let count = 1; count <= (jump ? 1 : card.steps); count++) {
-      const to = neighbour(field, at, card.side, jump ? 2 : 1)
+      const from = at
+      const to = neighbour(field, from, card.side, jump ? 2 : 1)
       const fate = to === null ? 'edge' : field.ponds.includes(to) ? 'pond' : field.rocks.includes(to) ? 'rock' : 'on'
       const takes = to !== null && field.items.includes(to) && !taken.has(to)
-      steps.push({ slot, lap, side: card.side, jump, count, from: at, to, fate, takes })
-      if (to === null || fate !== 'on') return { steps, end: fate as End }
+      steps.push({ slot, lap, side: card.side, jump, count, from, to, fate, takes })
+      if (to === null || fate !== 'on') return missed(fate as End)
       if (takes) taken.add(to)
       at = to
+      if (has() && ((at === field.goal && count < card.steps && !jump) || (jump && neighbour(field, from, card.side) === field.goal))) passes = true
     }
     // Only at the end of a card: the child has to count, not just to pass by.
-    if (at === field.goal && taken.size === field.items.length) return { steps, end: 'arrived' }
+    if (at === field.goal && has()) return { steps, end: 'arrived' }
+    if (passes) passed ??= steps.length
   }
-  return { steps, end: at === field.goal ? 'missing' : 'lost' }
+  return missed(at === field.goal ? 'missing' : 'lost')
 }

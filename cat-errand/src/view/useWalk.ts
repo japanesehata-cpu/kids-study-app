@@ -23,7 +23,7 @@ export interface Walking {
   taken: number[]
 }
 
-const NOISES = { pond: playSplash, rock: playBump, edge: playTeeter, lost: playWonder, missing: playWonder }
+const NOISES = { pond: playSplash, rock: playBump, edge: playTeeter, lost: playWonder, missing: playWonder, passed: playWonder }
 
 /** Plays what is already settled, step by step. */
 export function useWalk({ onArrive, onReturn }: { onArrive: () => void; onReturn: (run: Run) => void }) {

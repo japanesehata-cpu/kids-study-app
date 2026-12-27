@@ -23,7 +23,8 @@ export function FieldArt({ field, friend, gifts, walking, trail }: Props) {
   const { cols, rows, items, ponds, rocks, goal } = field
   const taken = walking?.taken ?? []
   const met = walking?.phase === 'give' || walking?.phase === 'flight'
-  const asks = walking?.phase === 'stop' && walking.run.end === 'missing'
+  const calls = walking?.phase === 'stop' && walking.run.end === 'passed'
+  const asks = calls || (walking?.phase === 'stop' && walking.run.end === 'missing')
   const at = (cell: number): CSSProperties => fieldPlace(field, standSpot(field, cell))
   return (
     <div className="field" style={{ '--cols': cols, '--rows': rows } as CSSProperties} data-cols={cols}>
@@ -47,6 +48,7 @@ export function FieldArt({ field, friend, gifts, walking, trail }: Props) {
       ))}
       <motion.span className={`thing host${asks ? ' asks' : ''}`} style={at(goal)} initial={false} animate={{ x: met ? `${meeting(field, goal)[1] * 100}%` : '0%', y: met ? ['0%', '-14%', '0%', '-14%', '0%'] : '0%' }} transition={met ? { duration: 1.1, x: { duration: 0.25 } } : { duration: 0 }}>
         <FriendArt friend={friend} />
+        {calls && <span className="mark call">!</span>}
       </motion.span>
       <Walker field={field} walking={walking} carried={gifts.filter((_, i) => taken.includes(items[i]))} />
       {met && gifts.map((gift, i) => (

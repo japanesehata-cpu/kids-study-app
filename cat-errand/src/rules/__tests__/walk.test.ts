@@ -14,7 +14,7 @@ it('arrives with everything, exactly at the end of a card', () => {
   // The cards left over are not used.
   expect(walkOf(field, [go(RIGHT, 2), go(DOWN), go(DOWN)], null)).toMatchObject({ end: 'arrived', steps: { length: 3 } })
   // Past the friend is not with the friend.
-  expect(end([go(RIGHT, 2), go(DOWN, 2)])).toBe('lost')
+  expect(end([go(RIGHT, 2), go(DOWN, 2)])).toBe('passed')
   expect(end([go(RIGHT, 2), null, go(DOWN)])).toBe('arrived')
 })
 
@@ -26,6 +26,21 @@ it('tells every way of not arriving', () => {
   expect(end([go(RIGHT)])).toBe('lost')
   expect(end([])).toBe('lost')
   expect(end([go(RIGHT, 2), go(DOWN)], { items: [1, 8] })).toBe('missing')
+})
+
+it('stops with the card that goes past the friend, unless the walk comes back to stay', () => {
+  const past = [go(RIGHT, 2), go(DOWN, 2)]
+  const walk = walkOf(field, [...past, go(LEFT, 2), go(UP)], null)
+  expect(walk.end).toBe('passed')
+  expect(walk.steps.map((step) => step.slot)).toEqual([0, 0, 1, 1])
+  expect(end([...past, go(UP)])).toBe('arrived')
+  // The same card runs into something: that is what is seen.
+  expect(end([go(RIGHT, 2), go(DOWN, 3)])).toBe('edge')
+  // Without everything the friend has nothing to call for.
+  expect(end([go(RIGHT, 2), go(DOWN, 2)], { items: [1, 6] })).toBe('lost')
+  expect(walkOf({ ...field, goal: 2, start: 1, items: [0] }, [go(LEFT), leap(RIGHT)], null).end).toBe('arrived')
+  expect(end([go(RIGHT), go(LEFT), leap(RIGHT)], { goal: 1, items: [1] })).toBe('arrived')
+  expect(end([go(RIGHT), leap(DOWN)], { start: 1, goal: 5, items: [2] })).toBe('passed')
 })
 
 it('jumps over ponds, rocks and things, but not into them', () => {

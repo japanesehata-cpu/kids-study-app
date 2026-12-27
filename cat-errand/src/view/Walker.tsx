@@ -10,7 +10,7 @@ import { facingOf, facings, fieldPlace, flightOf, landing, meeting, standSpot, t
 import type { Pose } from './pictures'
 import { BACK_MS, FLIGHT_MS, HOP_MS, LEAP_MS, type Walking } from './useWalk'
 
-const STOPPED: Record<string, Pose> = { pond: 'wet', rock: 'dizzy', edge: 'wobble', lost: 'wonder', missing: 'wonder' }
+const STOPPED: Record<string, Pose> = { pond: 'wet', rock: 'dizzy', edge: 'wobble', lost: 'wonder', missing: 'wonder', passed: 'wonder' }
 const TAIL = 7
 
 export function Walker({ field, walking, carried }: { field: Field; walking: Walking | null; carried: Gift[] }) {
@@ -73,6 +73,7 @@ const STOP_MOVES: Record<string, TargetAndTransition> = {
   edge: { rotate: [0, 18, -14, 14, -10, 0] },
   lost: { rotate: [0, -7, 0, 7, 0] },
   missing: { rotate: [0, -7, 0, 7, 0] },
+  passed: { rotate: [0, -7, 0, 7, 0] },
 }
 
 function Splash() {

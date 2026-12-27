@@ -40,7 +40,7 @@ function Sparkles({ active }: { active: boolean }) {
   )
 }
 
-// Portraits with a closed-eye frame (<id>__blink.png, scripts/generate-blink-portraits.py).
+// Portraits with a closed-eye frame (<id>__closed.png, scripts/build-blink-portraits.py).
 // The blink is pure CSS (.portrait-blink in components.css): the closed-eye image sits on
 // top of the open one at opacity 0 and shows for ~0.13s once per cycle — no re-renders.
 const BLINK_IDS = new Set(['momo', 'sora', 'hana', 'koko', 'yui', 'toki', 'mitsu', 'kazu', 'peko', 'aru'])
@@ -96,7 +96,7 @@ export function CharacterPortrait({ theme, mood = 'happy', size = 220, phase = 0
         {BLINK_IDS.has(theme.id) && (
           <img
             className="portrait-blink"
-            src={`${import.meta.env.BASE_URL}images/characters/${theme.id}__blink.png`}
+            src={`${import.meta.env.BASE_URL}images/characters/${theme.id}__closed.png`}
             alt=""
             aria-hidden="true"
             style={blinkTiming}

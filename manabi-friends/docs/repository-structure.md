@@ -14,10 +14,12 @@ manabi-friends/
 │   ├── images/
 │   │   ├── characters/      # 案内キャラクターの立ち絵とまばたき差分
 │   │   ├── words/           # えいたんご・かぞえる などの単語の絵
-│   │   ├── spot/<テーマ>/   # まちがいさがしの背景と物の画像、その違い（色・部分・背景）
+│   │   ├── spot-pictures/<場面>/ # まちがいさがしの場面の絵と、描き替えの部品
+│   │   ├── spot/            # まちがいさがしの以前の絵（使っていない。消してよいか確認中）
 │   │   └── rewards/         # ごほうび演出の画像
 │   ├── fonts/               # 自前で配信するフォント（使う字だけに絞ったもの）とそのライセンス
 │   └── pwa-icon.png         # ホーム画面のアイコン
+├── artwork/spot/            # まちがいさがしの、Gemini で作ったままの絵（配信しない）
 ├── voice/                   # ElevenLabs からダウンロードしたままの音声（配信しない）
 ├── scripts/                 # 開発時だけ使う素材の生成・検査スクリプトと、その設定 JSON
 └── src/
@@ -62,7 +64,7 @@ manabi-friends/
   - 新しいカテゴリ → 型を `src/domain/types.ts`、出題範囲のデータを `src/domain/<名前>Bank.ts`、問題の生成を `src/domain/questionGenerators/<カテゴリ>.ts`、表示情報を `src/domain/categoryMeta.ts`、レベルの説明を `src/domain/levelDescriptions.ts`、表示文字列を `src/i18n/dictionary.ts` に置く。
   - ブラウザの機能を新しく使う → `src/lib/` に包んでから使う。
   - 画像・音声 → `public/` の種類ごとのフォルダー。生成スクリプトとその設定は `scripts/` に置く。
-  - スクリプトが作る TypeScript のデータ（例：`src/domain/spotScenes.ts`）は手で書き換えず、スクリプトを直して作り直す。
+  - スクリプトが作る TypeScript のデータ（例：`src/domain/spotPictures.ts`）は手で書き換えず、スクリプトを直して作り直す。
   - テスト → 対象と同じ階層の `__tests__/` に `<対象>.test.ts(x)` として置く。
 - **依存の方向**
   ```mermaid
@@ -94,11 +96,11 @@ manabi-friends/
 | 出題範囲のデータ | 末尾を `Bank` | `wordBank.ts`、`counterBank.ts` |
 | 問題の生成 | カテゴリ名と同じ | `questionGenerators/money.ts` |
 | テスト | 対象と同じ名前に `.test` | `addition.test.ts` |
-| スクリプト | ケバブケース。先頭は動詞（`generate-`、`fetch-`、`build-`、`check-`、`audit-`） | `generate-spot-part-variants.py` |
+| スクリプト | ケバブケース。先頭は動詞（`generate-`、`fetch-`、`build-`、`check-`、`audit-`） | `build-spot-pictures.py` |
 | スクリプトの共通モジュール・ローカルサーバー | 例外として、役割を表す名詞でよい（既存の名前は変えない） | `gemini-client.mjs`、`image-style-guardrail.mjs`、`remove_bg.py`、`kokoro_server.py` |
 | 音声ファイル | `<種類>-<内容>.wav`（キャッシュのキーと同じ名前） | `answer-counting-hon-1.wav` |
-| まちがいさがしの画像 | `spot/<テーマ>/<物>.png`、違いは `<物>__color.png`・`<物>__part.png`、背景の違いは `bg__<id>.jpg` | `spot/forest/fox__part.png` |
-| キャラクターの画像 | `characters/<キャラクターid>.png`、差分は `<id>__<差分>.png` | `characters/momo__blink.png` |
+| まちがいさがしの画像 | 場面は `spot-pictures/<場面>/base.webp`、描き替えは `<描き替え>.webp` | `spot-pictures/beach/melon.webp` |
+| キャラクターの画像 | `characters/<キャラクターid>.png`、差分は `<id>__<差分>.png` | `characters/momo__closed.png` |
 
 ## 5. 主要な設定ファイル
 | ファイル | 役割 |
@@ -106,6 +108,7 @@ manabi-friends/
 | `vite.config.ts` | ビルド設定。公開パス（`/kids-study-app/`）と PWA のマニフェスト |
 | `tsconfig.json` | TypeScript の設定 |
 | `scripts/image-style-guardrail.mjs` | 画像生成の画風と、使うモデルの方針 |
-| `scripts/spot-*.json` | まちがいさがしの場面・違いの生成設定と、採用しなかった候補の記録 |
+| `scripts/spot-pictures.json` | まちがいさがしの場面ごとの、描き替えの位置と大きさの区分 |
+| `scripts/spot-themes.json`・`spot-bg-*.json`・`spot-part-variants.json` | まちがいさがしの以前の絵の生成設定（使っていない） |
 
 `package.json`、リント、テスト、公開の設定、`.env` は全アプリで共用し、ルートに置く（[README](../../README.md#構成)）。

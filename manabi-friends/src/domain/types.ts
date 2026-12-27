@@ -175,44 +175,20 @@ export interface ClockQuestion {
   subSkill: string
 }
 
-export type SpotDifferenceDiffType = 'missing' | 'swap' | 'resize' | 'flip' | 'recolor' | 'part'
-
-/** One object placed in a まちがいさがし scene — a transparent illustrated sticker from the
- * scene's theme (see spotScenes.ts, generated from scripts/spot-themes.json), on that theme's
- * background illustration. */
-export interface SpotDifferenceItem {
-  /** Sprite id within the question's theme (images/spot/<theme>/<spriteId>.png). */
-  spriteId: string
-  /** 0-100, the object's center within the panel. */
-  xPct: number
-  yPct: number
-  /** Height of the object's box, in % of the panel's HEIGHT; its width follows the sprite's
-   * own aspect ratio (see SpotSprite.aspect). */
-  size: number
-  flipped: boolean
-  /** Which version of the sticker is shown: the original, the recoloured one
-   * (<spriteId>__color.png) or the one with a part changed (<spriteId>__part.png). */
-  variant?: 'color' | 'part'
-}
-
+/** Two pictures of one scene (see spotPictures.ts). Each of the scene's spots exists in two
+ * versions, the original and a repainted one; which of them a picture shows is all there is to
+ * a question. */
 export interface SpotDifferenceQuestion {
   id: string
   category: 'spotDifference'
   level: Level
-  /** Scene theme id (sea, forest, kitchen, ...) — picks the background and sprite set. */
-  theme: string
-  /** the top ("reference") picture — always complete */
-  leftItems: SpotDifferenceItem[]
-  /** the bottom picture, same order as leftItems; at differenceIndexes the object is
-   * missing (null), swapped for a different object, resized, mirror-flipped, a different
-   * colour, or with one part changed (a shorter tail, a longer beak, different eyes) */
-  rightItems: (SpotDifferenceItem | null)[]
-  /** indexes (into leftItems/rightItems) where the two pictures differ — the tap targets */
-  differenceIndexes: number[]
-  /** ★3+: one part of the BACKGROUND itself differs too — the bottom picture uses
-   * bg__<id>.jpg, where the area at `rect` ([x0, x1, y0, y1], % of the panel) is a different
-   * colour (d<N>) or was repainted (b<N>: a cloud gone, a chair turned into a plant). Counts as one of the board's differences; objects are never placed over it. */
-  backgroundDiff?: { id: string; rect: [number, number, number, number] }
+  /** SpotPicture id (birthday, beach, ...) */
+  scene: string
+  /** SpotChange ids shown repainted in the top picture. The bottom one is the same except at
+   * `differences`. Varied so that a scene looks different each time it comes up. */
+  repainted: string[]
+  /** SpotChange ids where the two pictures differ — what the child looks for */
+  differences: string[]
   subSkill: string
 }
 
@@ -339,6 +315,9 @@ export interface CategoryProgress {
    * oldest first — lets the next round avoid repeating what was just asked. Optional so
    * progress saved before this field existed still loads. */
   recent?: string[]
+  /** Levels finished at least once, each listed once, the longest-ago first — see
+   * gamePicks.ts's featuredPick. Absent on progress saved before that. */
+  playedLevels?: Level[]
   /** Which ★ ladder `level` was saved against, for a category whose ladder has been
    * reordered (see progress.ts's migrateLadder). Absent on progress saved before that. */
   ladderVersion?: number

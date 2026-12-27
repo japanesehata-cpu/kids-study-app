@@ -33,10 +33,11 @@
 //
 // Model policy (docs/architecture.md, ADR "画像生成のモデル"): the Gemini API is used for
 // CHARACTER DESIGN ONLY — the mascots are the face of the app and the local models can't
-// reach that quality. Every other track (word flashcards, decorations, まちがいさがし
-// scenes, and character derivatives such as blink frames) is generated on-device with the
-// SDXL-family scripts (*-local.py incl. generate-reward-images-local.py, generate-spot-*.py,
-// generate-blink-portraits.py), which cost nothing per image. The Gemini versions of the non-character scripts are kept only as
+// reach that quality. Pictures WITH the mascots (closed-eye portraits, まちがいさがし scenes)
+// are made by hand in the web version of Gemini, within its free allowance, and cut by
+// build-blink-portraits.py / build-spot-pictures.py. Every other track (word flashcards,
+// decorations) is generated on-device with the SDXL-family scripts (*-local.py), which cost
+// nothing per image. The Gemini API versions of the non-character scripts are kept only as
 // a record of how the existing assets were first made and refuse to run — see
 // assertGeminiAllowed below.
 //

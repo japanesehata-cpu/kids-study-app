@@ -72,7 +72,6 @@ export const dictionary = {
   levelSelectTitle: { ja: 'どのレベルにする？', en: 'Pick a level!' },
   // ろんり only — "レベル" wording would repeat the same false difficulty-ladder framing
   // the star row was dropped for (see LevelSelectScreen.tsx's LOGIC_KIND_LABEL_KEY).
-  logicKindSelectTitle: { ja: 'どれで あそぶ？', en: 'Pick a puzzle!' },
 
   // One short line per level (see domain/levelDescriptions.ts for why) — what each level
   // actually tests, not a restatement of the star count.
@@ -103,11 +102,6 @@ export const dictionary = {
   // isKindChoiceCategory branch for why: these 3 kinds aren't a difficulty ladder (nothing
   // about "compare two numbers" is inherently harder than "spot the pattern"), so a ★1/★2/★3
   // star row next to them would misleadingly imply an ordering that isn't real.
-  logicKindOddOneOut: { ja: 'なかまはずれ', en: 'Odd One Out' },
-  logicKindOddOneOutFine: { ja: 'こまかい なかまはずれ', en: 'Odd One Out+' },
-  logicKindPattern: { ja: 'きまり さがし', en: 'Pattern' },
-  logicKindCompare: { ja: 'おおきさ くらべ', en: 'Compare' },
-  logicKindOpposite: { ja: 'はんたいことば', en: 'Opposites' },
   logicOppositePrompt: { ja: '「{word}」の はんたいの いみは どれかな？', en: 'Which word means the opposite of "{word}"?' },
   logicOppositeQuestion: { ja: 'の はんたいの いみは どれかな？', en: 'Which word means the opposite?' },
   levelDescHiragana1: { ja: 'あ・か・さの ぎょう', en: '"a", "ka", "sa" rows' },
@@ -148,10 +142,10 @@ export const dictionary = {
   levelDescClock1: { ja: 'ちょうどの じかん', en: 'On-the-hour times' },
   levelDescClock2: { ja: '○じはん', en: 'Half-past times' },
   levelDescClock3: { ja: '○じ15ふん・45ふん', en: 'Quarter-past and quarter-to times' },
-  levelDescSpotDifference1: { ja: 'なくなった ものを みつけよう', en: 'Find what is missing' },
-  levelDescSpotDifference2: { ja: 'べつの ものに かわっているよ', en: 'Some things are swapped too' },
-  levelDescSpotDifference3: { ja: 'おおきさや むきの ちがいも', en: 'Size and direction change too' },
-  levelDescSpotDifference4: { ja: 'ものが ふえて、ちがいも 4つ', en: 'More things, 4 differences' },
+  levelDescSpotDifference1: { ja: 'おおきな ちがいを 2つ', en: '2 big differences' },
+  levelDescSpotDifference2: { ja: 'おおきな ちがいを 3つ', en: '3 big differences' },
+  levelDescSpotDifference3: { ja: 'すこし ちいさな ちがいも', en: 'Some are a little smaller' },
+  levelDescSpotDifference4: { ja: 'ちいさな ちがいも まざって 4つ', en: '4 differences, some small' },
   levelDescSpotDifference5: { ja: 'ちいさな ちがいが 5つ', en: '5 small differences' },
   levelDescSudoku1: { ja: 'あな 5つ', en: '5 blanks' },
   levelDescSudoku2: { ja: 'あな 8つ', en: '8 blanks' },
@@ -236,17 +230,14 @@ export const dictionary = {
   moneyTargetPrompt: { ja: 'こうかを タップして、おなじ きんがくに してね', en: 'Tap coins to match the target amount' },
   moneyWrongCount: { ja: 'まちがえた {count} / {max}', en: 'Wrong guesses: {count} / {max}' },
   moneyResetButton: { ja: 'やりなおす', en: 'Start over' },
-  // Shared title for every subject's mode-chooser (AdditionEntryScreen, SubtractionEntryScreen,
-  // LogicEntryScreen, MojiModeEntryScreen) — same generic phrasing as kanjiEntryTitle/
+  // Screen-reader name of 見本選び's big card (GamePickScreen) — never shown on screen.
+  pickContinueLabel: { ja: 'つづき', en: 'Continue' },
+  // Shared title for every subject's mode-chooser (AdditionEntryScreen, MojiModeEntryScreen) — same generic phrasing as kanjiEntryTitle/
   // handwritingLevelSelectTitle, kept as its own key rather than reusing those so each
   // screen's copy can drift independently later without cross-screen surprises.
   modeEntryTitle: { ja: 'どちらで れんしゅうする？', en: 'Choose how to practice' },
   additionEntryPracticeDescription: { ja: 'たしざんの もんだいに ちょうせんしよう', en: 'Practice addition problems' },
   additionEntryMissingDescription: { ja: '□に はいる かずを かんがえよう', en: 'Figure out the missing number' },
-  subtractionEntryPracticeDescription: { ja: 'ひきざんの もんだいに ちょうせんしよう', en: 'Practice subtraction problems' },
-  subtractionEntryMissingDescription: { ja: '□に はいる かずを かんがえよう', en: 'Figure out the missing number' },
-  logicEntryPracticeDescription: { ja: 'あたまを つかう もんだいに ちょうせんしよう', en: 'Try some brain-teaser problems' },
-  logicEntrySudokuDescription: { ja: 'すうじの パズルに ちょうせんしよう', en: 'Try a number puzzle' },
   mojiModePracticeLabel: { ja: 'れんしゅう', en: 'Practice' },
   mojiModePracticeDescription: { ja: 'よみを きいて もじを えらぼう', en: 'Listen and choose the matching character' },
   sudokuPrompt: {

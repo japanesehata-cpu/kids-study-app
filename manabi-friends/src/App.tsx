@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { MotionConfig } from 'framer-motion'
 import type { AnswerRecord, Category, Level, ProgressState, SetResult } from './domain/types'
 import { applySetResult, createInitialProgress, loadProgress, persistProgress, SET_SIZE } from './domain/progress'
+import type { PickSubject } from './domain/gamePicks'
 import type { ClockMode } from './domain/questionGenerators/clock'
 import type { SudokuMode } from './domain/questionGenerators/sudoku'
 import type { KanjiGrade } from './domain/kanjiBank'
@@ -15,8 +16,7 @@ import { KanjiEntryScreen } from './screens/KanjiEntryScreen'
 import { KanjiTraceScreen } from './screens/KanjiTraceScreen'
 import { WordTraceScreen } from './screens/WordTraceScreen'
 import { AdditionEntryScreen } from './screens/AdditionEntryScreen'
-import { SubtractionEntryScreen } from './screens/SubtractionEntryScreen'
-import { LogicEntryScreen } from './screens/LogicEntryScreen'
+import { GamePickScreen } from './screens/GamePickScreen'
 import { HandwritingScreen } from './screens/HandwritingScreen'
 import { KanaTraceScreen } from './screens/KanaTraceScreen'
 import { AlphabetTraceScreen } from './screens/AlphabetTraceScreen'
@@ -42,6 +42,9 @@ const FOCUS_SCREENS: ReadonlySet<Screen['name']> = new Set([
   'wordTrace',
 ])
 
+/** 見本選び offers no 5もん/10もん choice; もういちど on the result screen is how to play on. */
+const PICK_SET_SIZE = 5
+
 type Screen =
   | { name: 'home' }
   | { name: 'englishEntry' }
@@ -51,9 +54,8 @@ type Screen =
   | { name: 'kanjiTrace'; grade: KanjiGrade }
   | { name: 'wordTrace' }
   | { name: 'additionEntry' }
-  | { name: 'subtractionEntry' }
-  | { name: 'logicEntry' }
-  | { name: 'levelSelect'; category: Category }
+  | { name: 'gamePick'; subject: PickSubject }
+  | { name: 'levelSelect'; category: Category; sudokuMode?: SudokuMode }
   | { name: 'handwriting'; category: 'hiragana' | 'katakana' | 'alphabet' }
   | { name: 'handwritingTrace'; category: 'hiragana' | 'katakana' | 'alphabet' }
   | { name: 'quiz'; category: Category; level: Level; setSize: number; clockMode?: ClockMode; sudokuMode?: SudokuMode }
@@ -208,18 +210,15 @@ function AppContent() {
             onSelectCategory={(category) => {
               // counting has no ★ levels at all (助数詞 redesign — see CATEGORY_MAX_LEVEL) —
               // skip straight to a fixed-size round, same treatment as englishSentence
-              // elsewhere. addition/subtraction/logic each have a second mode
-              // (□のけいさん / すうどく) — see {Addition,Subtraction,Logic}EntryScreen for
-              // why those get their own flat chooser step now instead of a button bolted
-              // onto LevelSelectScreen.
+              // elsewhere. subtraction/logic go to the one-screen picture chooser
+              // (GamePickScreen); addition still has its own mode chooser, see
+              // AdditionEntryScreen.
               if (category === 'counting') {
                 navigate({ name: 'quiz', category, level: 1, setSize: SET_SIZE })
               } else if (category === 'addition') {
                 navigate({ name: 'additionEntry' })
-              } else if (category === 'subtraction') {
-                navigate({ name: 'subtractionEntry' })
-              } else if (category === 'logic') {
-                navigate({ name: 'logicEntry' })
+              } else if (category === 'subtraction' || category === 'logic') {
+                navigate({ name: 'gamePick', subject: category })
               } else {
                 navigate({ name: 'levelSelect', category })
               }
@@ -302,23 +301,16 @@ function AppContent() {
             onHome={goHome}
           />
         )
-      case 'subtractionEntry':
+      case 'gamePick':
         return (
-          <SubtractionEntryScreen
-            onSelect={(mode) =>
-              navigate({
-                name: 'levelSelect',
-                category: mode === 'practice' ? 'subtraction' : 'missingOperandSubtraction',
-              })
+          <GamePickScreen
+            subject={screen.subject}
+            progress={progress}
+            onPick={({ category, level, sudokuMode }) =>
+              sudokuMode === 'classic'
+                ? navigate({ name: 'levelSelect', category, sudokuMode })
+                : navigate({ name: 'quiz', category, level, setSize: PICK_SET_SIZE, sudokuMode })
             }
-            onBack={goBack}
-            onHome={goHome}
-          />
-        )
-      case 'logicEntry':
-        return (
-          <LogicEntryScreen
-            onSelect={(mode) => navigate({ name: 'levelSelect', category: mode === 'practice' ? 'logic' : 'sudoku' })}
             onBack={goBack}
             onHome={goHome}
           />
@@ -327,6 +319,7 @@ function AppContent() {
         return (
           <LevelSelectScreen
             category={screen.category}
+            initialSudokuMode={screen.sudokuMode}
             onSelectLevel={(level, setSize, clockMode, sudokuMode) =>
               navigate({ name: 'quiz', category: screen.category, level, setSize, clockMode, sudokuMode })
             }

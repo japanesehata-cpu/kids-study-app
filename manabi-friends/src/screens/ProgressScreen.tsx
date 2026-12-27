@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import type { ProgressState } from '../domain/types'
+import { getLevelDescriptionKey } from '../domain/levelDescriptions'
 import { CATEGORY_META } from '../domain/categoryMeta'
 import { useI18n } from '../i18n/I18nContext'
 import { VOICE_CREDITS } from '../components/characters/characterThemes'
@@ -26,6 +27,7 @@ export function ProgressScreen({ progress, onBack, onRestart }: ProgressScreenPr
       <div className="card-panel progress-panel">
         {CATEGORY_META.map(({ category, labelKey }) => {
           const categoryProgress = progress[category]
+          const descKey = getLevelDescriptionKey(category, categoryProgress.level)
           const accuracyValues = categoryProgress.recentAccuracy
           const averageAccuracy =
             accuracyValues.length > 0
@@ -38,6 +40,7 @@ export function ProgressScreen({ progress, onBack, onRestart }: ProgressScreenPr
                 <strong>{t(labelKey)}</strong>
                 <span>{t('progressLevel', { level: categoryProgress.level })}</span>
               </div>
+              {descKey && <p style={{ margin: '4px 0' }}>{t(descKey)}</p>}
               <p style={{ margin: '4px 0', color: 'var(--color-text-soft)' }}>
                 {t('progressAccuracy')}
               </p>

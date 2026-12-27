@@ -33,7 +33,7 @@ import { getAlphabetById } from './alphabetBank'
 import { getWordById } from './wordBank'
 import { getCounterById } from './counterBank'
 import { getCoinById } from './moneyBank'
-import { SPOT_THEMES } from './spotScenes'
+import { SPOT_PICTURES } from './spotPictures'
 
 export const SET_SIZE = 10
 /** Kept for the categories that still use the full 5-step scale. */
@@ -142,9 +142,7 @@ export function createInitialProgress(): ProgressState {
 
 /** Drops a reviewQueue entry whose shape predates a mechanic rewrite for its category —
  * e.g. a spotDifference question saved to localStorage before it became a tap-the-board
- * game, still carrying the old choice-based fields (and, later, before the fixed-grid
- * tile version became scattered scene items — leftIconIds/rightSlots replaced by
- * leftItems/rightItems). Replaying it as-is would crash the board instead of just
+ * game, still carrying the old choice-based fields. Replaying it as-is would crash the board instead of just
  * looking wrong, so it's safer to discard than reuse — same class of bug as addition's
  * stale showVisual field, but here the shape itself is incompatible. */
 function isCompatibleShape(q: Question): boolean {
@@ -152,16 +150,15 @@ function isCompatibleShape(q: Question): boolean {
     return typeof q.promptWord === 'string' && Array.isArray(q.answers) && Array.isArray(q.choices)
   }
   if (q.category === 'spotDifference') {
-    // Also drops boards saved before the illustrated-scene redesign (no `theme`, items keyed
-    // by word-photo `iconId`), and any whose theme/sprite no longer exists.
-    const theme = SPOT_THEMES.find((t) => t.id === q.theme)
+    // Also drops boards of the earlier versions (word photos, then stickers on a background),
+    // and any whose scene or spots no longer exist.
+    const ids = SPOT_PICTURES.find((p) => p.id === q.scene)?.changes.map((c) => c.id)
     return (
-      !!theme &&
-      Array.isArray(q.leftItems) &&
-      Array.isArray(q.rightItems) &&
-      Array.isArray(q.differenceIndexes) &&
-      (!q.backgroundDiff || theme.bgDiffs.some((d) => d.id === q.backgroundDiff!.id)) &&
-      [...q.leftItems, ...q.rightItems].every((it) => it === null || theme.sprites.some((sp) => sp.id === it.spriteId))
+      !!ids &&
+      Array.isArray(q.repainted) &&
+      Array.isArray(q.differences) &&
+      q.differences.length > 0 &&
+      [...q.repainted, ...q.differences].every((id) => ids.includes(id))
     )
   }
   if (q.category === 'englishSentence') {
@@ -286,6 +283,9 @@ function sanitizeCategoryProgress(
     ...stored,
     reviewQueue: Array.isArray(stored.reviewQueue) ? stored.reviewQueue.filter(isCompatibleQuestion) : [],
     recent: Array.isArray(stored.recent) ? stored.recent.filter((k) => typeof k === 'string') : [],
+    playedLevels: Array.isArray(stored.playedLevels)
+      ? stored.playedLevels.filter((l) => Number.isInteger(l) && l >= 1 && l <= maxLevel)
+      : [],
   }
 }
 
@@ -407,9 +407,7 @@ export function questionSignature(q: Question): string {
   if (isKanjiQuestion(q)) return `kanji:${q.charId}`
   if (q.category === 'alphabet') return `alphabet:${q.letterId}:${q.kind}:${q.answerChar}`
   if (q.category === 'clock') return `clock:${q.hour}:${q.minute}`
-  if (q.category === 'spotDifference') {
-    return `spot:${q.theme}:${q.leftItems.map((i) => i.spriteId).join(',')}:${q.differenceIndexes.join(',')}:${q.backgroundDiff?.id ?? ''}`
-  }
+  if (q.category === 'spotDifference') return `spot:${q.scene}:${[...q.differences].sort().join(',')}`
   if (q.category === 'counting') return `counting:${q.counterId}`
   if (q.category === 'money') {
     // ★1/★2 (single-coin targets) only have 3/6 possible distinct targetAmount values —
@@ -457,9 +455,11 @@ const MAX_CANDIDATES_PER_SLOT = 60
 
 /** What counts as "the same question" across rounds. Same as questionSignature except money
  * ★1/★2, whose signature is deliberately unique per question (see questionSignature) —
- * across rounds what matters is the amount asked. */
+ * across rounds what matters is the amount asked — and spot-the-difference, where the same
+ * scene again feels like the same question whatever differs in it. */
 export function recencyKey(q: Question): string {
   if (q.category === 'money') return `money:${q.level}:${q.targetAmount}`
+  if (q.category === 'spotDifference') return `spot:${q.scene}`
   return questionSignature(q)
 }
 
@@ -485,9 +485,9 @@ export function generateQuestionSet(
 
   const lastAsked = new Map(recent.map((key, i) => [key, i]))
   const rank = (q: Question) => lastAsked.get(recencyKey(q)) ?? -1
-  // Sudoku boards are expensive to generate (classic runs a solver) and spot-the-difference
-  // scenes are effectively never repeated anyway — one draw per slot is enough there.
-  const cheap = category !== 'sudoku' && category !== 'spotDifference'
+  // Sudoku boards are expensive to generate (classic runs a solver) — one draw per slot is
+  // enough there.
+  const cheap = category !== 'sudoku'
   const askedLastRound = (q: Question) => rank(q) >= recent.length - setSize
 
   const seen = new Set(questions.map(questionSignature))
@@ -587,9 +587,11 @@ export function applySetResult(
 
   const recent = [...(categoryProgress.recent ?? []), ...answers.map((a) => recencyKey(a.question))].slice(-RECENT_CAP)
 
+  const playedLevels = [...(categoryProgress.playedLevels ?? []).filter((l) => l !== playedLevel), playedLevel]
+
   const nextProgress: ProgressState = {
     ...progress,
-    [category]: { ...categoryProgress, level, recentAccuracy: nextRecentAccuracy, reviewQueue, recent },
+    [category]: { ...categoryProgress, level, recentAccuracy: nextRecentAccuracy, reviewQueue, recent, playedLevels },
   }
 
   const bySubSkill = groupBySubSkill(answers)

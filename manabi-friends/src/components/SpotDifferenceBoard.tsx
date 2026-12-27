@@ -1,13 +1,17 @@
-import { useState, type CSSProperties } from 'react'
-import type { SpotDifferenceItem, SpotDifferenceQuestion } from '../domain/types'
-import { PANEL_ASPECT_RATIO } from '../domain/questionGenerators/spotDifference'
-import { SPOT_THEMES, type SpotTheme } from '../domain/spotScenes'
+import { useEffect, useState, type CSSProperties } from 'react'
+import type { SpotDifferenceQuestion } from '../domain/types'
+import { SPOT_PICTURES, type SpotChange } from '../domain/spotPictures'
 import { useI18n } from '../i18n/I18nContext'
 import { playFoundSfx } from '../lib/sfx'
 
 /** Wrong taps allowed before the round ends in failure — a flat limit across every level,
  * matching the user's ask for a consistent "3 strikes" feel rather than a per-level value. */
 const MAX_WRONG_TAPS = 3
+
+/** The pictures are shown after this long even if one of them hasn't arrived. */
+const MAX_WAIT_MS = 6000
+
+type Panel = 'top' | 'bottom'
 
 interface SpotDifferenceBoardProps {
   question: SpotDifferenceQuestion
@@ -20,135 +24,108 @@ interface SpotDifferenceBoardProps {
 }
 
 interface WrongTap {
-  panel: 'left' | 'right'
-  index: number
+  panel: Panel
+  id: string
 }
 
-const SPOT_IMAGE_BASE = `${import.meta.env.BASE_URL}images/spot`
+const imageUrl = (scene: string, name: string) =>
+  `${import.meta.env.BASE_URL}images/spot-pictures/${scene}/${name}.webp`
 
-function spriteAspect(theme: SpotTheme | undefined, spriteId: string): number {
-  return theme?.sprites.find((sp) => sp.id === spriteId)?.aspect ?? 1
+/** True once every picture has arrived. Without the wait, a repainted spot that loads a moment
+ * after the scene would give itself away by popping in. */
+function useLoaded(urls: string[]): boolean {
+  const key = urls.join('|')
+  const [loadedKey, setLoadedKey] = useState<string | null>(null)
+  useEffect(() => {
+    let current = true
+    const done = () => {
+      if (current) setLoadedKey(key)
+    }
+    const timer = window.setTimeout(done, MAX_WAIT_MS)
+    const images = key.split('|').map(
+      (url) =>
+        new Promise<void>((resolve) => {
+          const image = new Image()
+          image.onload = image.onerror = () => resolve()
+          image.src = url
+        }),
+    )
+    void Promise.all(images).then(done)
+    return () => {
+      current = false
+      window.clearTimeout(timer)
+    }
+  }, [key])
+  return loadedKey === key
 }
 
-/** Index used in foundIndexes / handleTap for the background difference (object
- * differences use their item index, always >= 0). */
-const BG_DIFF_INDEX = -1
-
-interface Box {
-  /** The middle of it, and its size, all in % of the panel. */
-  left: string
-  top: string
-  width: string
-  height: string
+/** The middle of a box, and its size, all in % of the panel. */
+function box([left, right, top, bottom]: SpotChange['area']) {
+  return {
+    left: `${(left + right) / 2}%`,
+    top: `${(top + bottom) / 2}%`,
+    width: `${right - left}%`,
+    height: `${bottom - top}%`,
+  }
 }
 
-const rectBox = ([left, right, top, bottom]: [number, number, number, number]): Box => ({
-  left: `${(left + right) / 2}%`,
-  top: `${(top + bottom) / 2}%`,
-  width: `${right - left}%`,
-  height: `${bottom - top}%`,
-})
-
-/** Handed to .spot-hit, which decides how far beyond the picture it reaches. */
-const hitBox = ({ left, top, width, height }: Box) =>
-  ({ '--x': left, '--y': top, '--w': width, '--h': height }) as CSSProperties
+/** Handed to .spot-hit, which decides how far beyond the spot it reaches. */
+function hitBox(area: SpotChange['area']) {
+  const { left, top, width, height } = box(area)
+  return { '--x': left, '--y': top, '--w': width, '--h': height } as CSSProperties
+}
 
 function ScenePanel({
-  themeId,
-  background,
-  backgroundDiffRect,
-  items,
-  counterparts,
-  differenceIndexes,
-  panel,
-  foundIndexes,
-  wrongTap,
+  scene,
+  changes,
+  repainted,
+  differences,
+  foundIds,
+  wrongId,
+  loaded,
   disabled,
   onTap,
 }: {
-  themeId: string
-  /** bg.jpg, or bg__<id>.jpg for the bottom picture of a board with a background difference */
-  background: string
-  /** where the background differs, if it does — tappable in both pictures */
-  backgroundDiffRect?: [number, number, number, number]
-  items: (SpotDifferenceItem | null)[]
-  /** The other picture's items — where this picture has nothing (a "missing" difference),
-   * the empty spot is still tappable, at the other picture's object's position. */
-  counterparts: (SpotDifferenceItem | null)[]
-  differenceIndexes: number[]
-  panel: 'left' | 'right'
-  foundIndexes: Set<number>
-  wrongTap: WrongTap | null
+  scene: string
+  changes: SpotChange[]
+  repainted: (id: string) => boolean
+  differences: string[]
+  foundIds: Set<string>
+  wrongId: string | null
+  loaded: boolean
   disabled: boolean
-  onTap: (index: number) => void
+  onTap: (id: string) => void
 }) {
-  const theme = SPOT_THEMES.find((t) => t.id === themeId)
-  const bgFound = foundIndexes.has(BG_DIFF_INDEX)
-  const hitClass = (isDifference: boolean, isFound: boolean) =>
-    `spot-hit ${isDifference ? 'spot-hit--difference' : ''} ${isFound ? 'spot-hit--found' : ''}`.replace(/ +/g, ' ').trim()
   return (
-    <div className="spot-scene-panel" style={{ backgroundImage: `url(${SPOT_IMAGE_BASE}/${themeId}/${background})` }}>
-      {items.map((item, i) => {
-        const shown = item ?? counterparts[i]
-        if (!shown) return null
-        const isWrong = wrongTap?.panel === panel && wrongTap.index === i
-        return (
-          <span
-            key={i}
-            className="spot-scene-item"
-            style={{
-              left: `${shown.xPct}%`,
-              top: `${shown.yPct}%`,
-              // Height is a % of the panel; width follows the sticker's own proportions.
-              height: `${shown.size}%`,
-              aspectRatio: String(spriteAspect(theme, shown.spriteId)),
-            }}
-          >
-            {item && (
-              // The shake lives on this inner element so its transform never wipes out the
-              // outer one's centering transform.
-              <span className={`spot-scene-item-inner ${isWrong ? 'wrong' : ''}`.trim()}>
-                <img
-                  src={`${SPOT_IMAGE_BASE}/${themeId}/${item.spriteId}${item.variant ? `__${item.variant}` : ''}.png`}
-                  alt=""
-                  draggable={false}
-                  style={{ transform: item.flipped ? 'scaleX(-1)' : undefined }}
-                />
-              </span>
-            )}
-            {foundIndexes.has(i) && <span className="spot-found-ring" aria-hidden="true" />}
+    <div className="spot-scene-panel">
+      <div className={`spot-scene ${loaded ? 'spot-scene--loaded' : ''} ${wrongId ? 'wrong' : ''}`.replace(/ +/g, ' ').trim()}>
+        <img className="spot-scene-base" src={imageUrl(scene, 'base')} alt="" draggable={false} />
+        {changes
+          .filter((c) => repainted(c.id))
+          .map((c) => (
+            <img key={c.id} className="spot-scene-item" src={imageUrl(scene, c.id)} alt="" draggable={false} style={box(c.image)} />
+          ))}
+      </div>
+      {changes
+        .filter((c) => foundIds.has(c.id))
+        .map((c) => (
+          <span key={c.id} className="spot-scene-item" style={box(c.area)}>
+            <span className="spot-found-ring" aria-hidden="true" />
           </span>
-        )
-      })}
-      {backgroundDiffRect && bgFound && (
-        <span className="spot-scene-item" style={rectBox(backgroundDiffRect)}>
-          <span className="spot-found-ring" aria-hidden="true" />
-        </span>
-      )}
-
-      {backgroundDiffRect && (
-        <button
-          type="button"
-          className={hitClass(true, bgFound)}
-          style={hitBox(rectBox(backgroundDiffRect))}
-          onClick={() => onTap(BG_DIFF_INDEX)}
-          disabled={disabled}
-          aria-label="background"
-        />
-      )}
-      {items.map((item, i) => {
-        const shown = item ?? counterparts[i]
-        if (!shown) return null
-        const width = (shown.size * spriteAspect(theme, shown.spriteId)) / PANEL_ASPECT_RATIO
+        ))}
+      {changes.map((c) => {
+        const names = ['spot-hit']
+        if (differences.includes(c.id)) names.push('spot-hit--difference')
+        if (foundIds.has(c.id)) names.push('spot-hit--found')
         return (
           <button
-            key={i}
+            key={c.id}
             type="button"
-            className={hitClass(differenceIndexes.includes(i), foundIndexes.has(i))}
-            style={hitBox({ left: `${shown.xPct}%`, top: `${shown.yPct}%`, width: `${width}%`, height: `${shown.size}%` })}
-            onClick={() => onTap(i)}
+            className={names.join(' ')}
+            style={hitBox(c.area)}
+            onClick={() => onTap(c.id)}
             disabled={disabled}
-            aria-label={item ? item.spriteId : 'empty'}
+            aria-label={c.id}
           />
         )
       })}
@@ -156,85 +133,70 @@ function ScenePanel({
   )
 }
 
-export function SpotDifferenceBoard({
-  question,
-  onAllFound,
-  onFailed,
-  disabled,
-}: SpotDifferenceBoardProps) {
+export function SpotDifferenceBoard({ question, onAllFound, onFailed, disabled }: SpotDifferenceBoardProps) {
   const { t } = useI18n()
-  const [foundIndexes, setFoundIndexes] = useState<Set<number>>(new Set())
+  const [foundIds, setFoundIds] = useState<Set<string>>(new Set())
   const [wrongTap, setWrongTap] = useState<WrongTap | null>(null)
   const [wrongCount, setWrongCount] = useState(0)
 
-  const total = question.differenceIndexes.length + (question.backgroundDiff ? 1 : 0)
-  const found = foundIndexes.size
+  const { scene, differences } = question
+  const changes = SPOT_PICTURES.find((p) => p.id === scene)?.changes ?? []
+  const inTop = (id: string) => question.repainted.includes(id)
+  const inBottom = (id: string) => inTop(id) !== differences.includes(id)
+  const loaded = useLoaded(
+    ['base', ...changes.map((c) => c.id).filter((id) => inTop(id) || inBottom(id))].map((name) => imageUrl(scene, name)),
+  )
 
-  function handleTap(panel: 'left' | 'right', index: number) {
+  function handleTap(panel: Panel, id: string) {
     if (disabled) return
-    const isDifference =
-      index === BG_DIFF_INDEX ? !!question.backgroundDiff : question.differenceIndexes.includes(index)
-    if (isDifference) {
+    if (differences.includes(id)) {
       // Found is found: small fingers tap twice, and a mark that went away again would look
       // like a mistake.
-      if (foundIndexes.has(index)) return
+      if (foundIds.has(id)) return
       playFoundSfx()
-      const next = new Set(foundIndexes)
-      next.add(index)
-      setFoundIndexes(next)
-      if (next.size === total) onAllFound()
+      const next = new Set(foundIds).add(id)
+      setFoundIds(next)
+      if (next.size === differences.length) onAllFound()
     } else {
-      setWrongTap({ panel, index })
+      setWrongTap({ panel, id })
       const nextWrongCount = wrongCount + 1
       setWrongCount(nextWrongCount)
       if (nextWrongCount >= MAX_WRONG_TAPS) onFailed()
-      window.setTimeout(() => setWrongTap((cur) => (cur?.panel === panel && cur.index === index ? null : cur)), 350)
+      window.setTimeout(() => setWrongTap((cur) => (cur?.panel === panel && cur.id === id ? null : cur)), 350)
     }
   }
+
+  const renderPanel = (panel: Panel, repainted: (id: string) => boolean) => (
+    <ScenePanel
+      scene={scene}
+      changes={changes}
+      repainted={repainted}
+      differences={differences}
+      foundIds={foundIds}
+      wrongId={wrongTap?.panel === panel ? wrongTap.id : null}
+      loaded={loaded}
+      disabled={disabled}
+      onTap={(id) => handleTap(panel, id)}
+    />
+  )
 
   return (
     <div className="spot-difference-board">
       {/* No instructional text/TTS here — the category header above this board already
-          says "まちがいさがし" (spot the difference), and two side-by-side scenes with
-          tappable items reads as "find what's different" on its own — unlike, say, とけい's
-          setTime mode, whose prompt names a specific target time that isn't shown anywhere
-          else, this board's old prompt was purely generic instruction, not per-question
-          content. See the mobile-first-policy memory's 2026-09-29 note. */}
+          says "まちがいさがし" (spot the difference), and two pictures of the same scene read
+          as "find what's different" on their own. See the mobile-first-policy memory's
+          2026-09-29 note. */}
       <div className="spot-counts">
         <p className="spot-found-count">
-          {t('spotDifferenceFoundCount', { found: String(found), total: String(total) })}
+          {t('spotDifferenceFoundCount', { found: String(foundIds.size), total: String(differences.length) })}
         </p>
         <p className="spot-wrong-count">
           {t('spotDifferenceWrongCount', { count: String(wrongCount), max: String(MAX_WRONG_TAPS) })}
         </p>
       </div>
       <div className="spot-panels">
-        <ScenePanel
-          themeId={question.theme}
-          background="bg.jpg"
-          backgroundDiffRect={question.backgroundDiff?.rect}
-          items={question.leftItems}
-          counterparts={question.rightItems}
-          differenceIndexes={question.differenceIndexes}
-          panel="left"
-          foundIndexes={foundIndexes}
-          wrongTap={wrongTap}
-          disabled={disabled}
-          onTap={(i) => handleTap('left', i)}
-        />
-        <ScenePanel
-          themeId={question.theme}
-          background={question.backgroundDiff ? `bg__${question.backgroundDiff.id}.jpg` : 'bg.jpg'}
-          backgroundDiffRect={question.backgroundDiff?.rect}
-          items={question.rightItems}
-          counterparts={question.leftItems}
-          differenceIndexes={question.differenceIndexes}
-          panel="right"
-          foundIndexes={foundIndexes}
-          wrongTap={wrongTap}
-          disabled={disabled}
-          onTap={(i) => handleTap('right', i)}
-        />
+        {renderPanel('top', inTop)}
+        {renderPanel('bottom', inBottom)}
       </div>
     </div>
   )

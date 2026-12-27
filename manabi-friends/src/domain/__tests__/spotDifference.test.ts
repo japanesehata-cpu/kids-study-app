@@ -1,99 +1,76 @@
+import { existsSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { generateSpotDifferenceQuestion, PANEL_ASPECT_RATIO, rectFootprint } from '../questionGenerators/spotDifference'
-import { SPOT_THEMES } from '../spotScenes'
-import type { Level } from '../types'
+import { generateQuestionSet } from '../progress'
+import { distance, generateSpotDifferenceQuestion, MIN_DISTANCE } from '../questionGenerators/spotDifference'
+import { SPOT_PICTURES } from '../spotPictures'
+import type { Level, SpotDifferenceQuestion } from '../types'
 
 const LEVELS: Level[] = [1, 2, 3, 4, 5]
 const EXPECTED_DIFFS: Record<number, number> = { 1: 2, 2: 3, 3: 3, 4: 4, 5: 5 }
+const IMAGES = join(__dirname, '../../../public/images/spot-pictures')
 
-describe('まちがいさがし (illustrated scenes)', () => {
-  it('has at least one usable theme', () => {
-    expect(SPOT_THEMES.length).toBeGreaterThan(0)
-  })
+const picture = (q: SpotDifferenceQuestion) => SPOT_PICTURES.find((p) => p.id === q.scene)!
+const differences = (q: SpotDifferenceQuestion) =>
+  q.differences.map((id) => picture(q).changes.find((c) => c.id === id)!)
 
-  for (const level of LEVELS) {
-    it(`★${level}: differences are well-formed and fair`, () => {
-      for (let n = 0; n < 150; n++) {
-        const q = generateSpotDifferenceQuestion(level)
-        const theme = SPOT_THEMES.find((t) => t.id === q.theme)!
-        const sprite = (id: string) => theme.sprites.find((s) => s.id === id)!
-        expect(q.rightItems).toHaveLength(q.leftItems.length)
-        const total = q.differenceIndexes.length + (q.backgroundDiff ? 1 : 0)
-        expect(total).toBe(Math.min(EXPECTED_DIFFS[level], q.leftItems.length))
-        if (q.backgroundDiff) {
-          expect(level).toBeGreaterThanOrEqual(3)
-          expect(theme.bgDiffs.some((d) => d.id === q.backgroundDiff!.id)).toBe(true)
-          // No object (in either picture, at its larger size) covers the changed area.
-          const bg = rectFootprint(q.backgroundDiff.rect)
-          for (const it of [...q.leftItems, ...q.rightItems]) {
-            if (!it) continue
-            const hw = (it.size * sprite(it.spriteId).aspect) / 2
-            const ox = bg.hw + hw - Math.abs(bg.x - it.xPct) * PANEL_ASPECT_RATIO
-            const oy = bg.hh + it.size / 2 - Math.abs(bg.y - it.yPct)
-            // Placement is best-effort; allow a sliver of overlap, never real coverage.
-            expect(ox <= 2 || oy <= 2, `${q.theme} ${it.spriteId} over bg ${q.backgroundDiff.id}`).toBe(true)
-          }
-        }
-        const sceneIds = new Set(q.leftItems.map((i) => i.spriteId))
-        expect(sceneIds.size).toBe(q.leftItems.length)
-
-        q.leftItems.forEach((left, i) => {
-          const right = q.rightItems[i]
-          const isDiff = q.differenceIndexes.includes(i)
-          if (!isDiff) {
-            expect(right).toEqual(left)
-            return
-          }
-          if (right === null) return // missing
-          const changed = [
-            right.spriteId !== left.spriteId,
-            right.size !== left.size,
-            right.flipped !== left.flipped,
-            right.variant !== left.variant,
-          ].filter(Boolean)
-          expect(changed.length, `slot ${i}`).toBeGreaterThanOrEqual(1)
-          if (right.spriteId !== left.spriteId) expect(sceneIds.has(right.spriteId)).toBe(false)
-          if (right.flipped !== left.flipped) expect(sprite(left.spriteId).flippable).toBe(true)
-          if (right.size !== left.size) expect(level).toBeGreaterThanOrEqual(3)
-          expect(left.variant).toBeUndefined()
-          if (right.variant === 'color') {
-            expect(level).toBeGreaterThanOrEqual(2)
-            expect(sprite(left.spriteId).colorVariant).toBe(true)
-          }
-          if (right.variant === 'part') {
-            expect(level).toBeGreaterThanOrEqual(3)
-            expect(sprite(left.spriteId).partVariant).toBe(true)
-          }
-        })
-        if (level === 1) expect(q.differenceIndexes.every((i) => q.rightItems[i] === null)).toBe(true)
-
-        // Every object (in its larger form, if resized) stays inside the picture.
-        for (const it of [...q.leftItems, ...q.rightItems]) {
-          if (!it) continue
-          const halfW = (it.size * sprite(it.spriteId).aspect) / 2 / PANEL_ASPECT_RATIO
-          expect(it.xPct - halfW).toBeGreaterThanOrEqual(-0.5)
-          expect(it.xPct + halfW).toBeLessThanOrEqual(100.5)
-          expect(it.yPct - it.size / 2).toBeGreaterThanOrEqual(-0.5)
-          expect(it.yPct + it.size / 2).toBeLessThanOrEqual(100.5)
+describe('まちがいさがし', () => {
+  for (const scene of SPOT_PICTURES) {
+    it(`${scene.id}: every picture is there and every spot lies inside the scene`, () => {
+      expect(existsSync(join(IMAGES, scene.id, 'base.webp'))).toBe(true)
+      expect(scene.changes.length).toBeGreaterThanOrEqual(9)
+      expect(new Set(scene.changes.map((c) => c.id)).size).toBe(scene.changes.length)
+      for (const change of scene.changes) {
+        expect(existsSync(join(IMAGES, scene.id, `${change.id}.webp`)), change.id).toBe(true)
+        for (const [left, right, top, bottom] of [change.image, change.area]) {
+          expect(left).toBeGreaterThanOrEqual(0)
+          expect(top).toBeGreaterThanOrEqual(0)
+          expect(right).toBeLessThanOrEqual(100)
+          expect(bottom).toBeLessThanOrEqual(100)
+          expect(right).toBeGreaterThan(left)
+          expect(bottom).toBeGreaterThan(top)
         }
       }
     })
   }
 
-  it('★3+ actually uses the colour and part differences', () => {
-    const seen = new Set<string>()
-    for (let n = 0; n < 400; n++) {
-      const q = generateSpotDifferenceQuestion(3)
-      for (const r of q.rightItems) if (r?.variant) seen.add(r.variant)
-    }
-    expect(seen.has('color')).toBe(true)
-    expect(seen.has('part')).toBe(true)
+  it('has no pictures left over from a removed scene', () => {
+    expect(readdirSync(IMAGES).filter((f) => !f.startsWith('.')).sort()).toEqual(SPOT_PICTURES.map((p) => p.id).sort())
   })
 
-  it('★3+ sometimes changes the background itself, never below ★3', () => {
-    let seen = 0
-    for (let n = 0; n < 300; n++) if (generateSpotDifferenceQuestion(3).backgroundDiff) seen++
-    expect(seen).toBeGreaterThan(0)
-    for (let n = 0; n < 200; n++) expect(generateSpotDifferenceQuestion(2).backgroundDiff).toBeUndefined()
+  for (const level of LEVELS) {
+    it(`★${level}: the right number and size of differences, apart from each other, in every scene`, () => {
+      const scenes = new Set<string>()
+      for (let n = 0; n < 1000; n++) {
+        const q = generateSpotDifferenceQuestion(level)
+        scenes.add(q.scene)
+        const found = differences(q)
+        expect(new Set(q.differences).size, q.scene).toBe(EXPECTED_DIFFS[level])
+        if (level <= 2) expect(found.every((c) => c.size === 1)).toBe(true)
+        if (level === 3) expect(found.every((c) => c.size <= 2)).toBe(true)
+        if (level === 5) expect(found.filter((c) => c.size > 1).length, q.scene).toBeGreaterThanOrEqual(2)
+        found.forEach((a, i) =>
+          found.slice(i + 1).forEach((b) => expect(distance(a, b), `${q.scene} ${a.id} ${b.id}`).toBeGreaterThanOrEqual(MIN_DISTANCE)),
+        )
+      }
+      expect(scenes.size).toBe(SPOT_PICTURES.length)
+    })
+  }
+
+  it('varies how a scene looks, not only where it differs', () => {
+    const looks = new Set<string>()
+    for (let n = 0; n < 60; n++) looks.add(generateSpotDifferenceQuestion(1).repainted.join(','))
+    expect(looks.size).toBeGreaterThan(20)
+  })
+
+  it('does not repeat a scene within a round of five, and starts the next with one not just seen', () => {
+    for (let n = 0; n < 30; n++) {
+      const first = generateQuestionSet('spotDifference', 2, [], 5) as SpotDifferenceQuestion[]
+      const scenes = first.map((q) => q.scene)
+      expect(new Set(scenes).size).toBe(5)
+      const next = generateQuestionSet('spotDifference', 2, [], 5, undefined, undefined, scenes.map((s) => `spot:${s}`))
+      const unseen = SPOT_PICTURES.map((p) => p.id).filter((id) => !scenes.includes(id))
+      expect((next as SpotDifferenceQuestion[]).map((q) => q.scene)).toEqual(expect.arrayContaining(unseen.slice(0, 5)))
+    }
   })
 })

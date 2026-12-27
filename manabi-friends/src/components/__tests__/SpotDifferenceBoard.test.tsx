@@ -35,6 +35,16 @@ it('keeps a difference found however often it is tapped', () => {
   expect(onAllFound).toHaveBeenCalledTimes(1)
 })
 
+it('shows the same picture twice, except where they differ', () => {
+  const question = generateSpotDifferenceQuestion(5)
+  const { container } = setup(question)
+  const [top, bottom] = [...container.querySelectorAll('.spot-scene')].map(
+    (scene) => new Set([...scene.querySelectorAll('img')].map((img) => img.getAttribute('src')!.replace(/^.*\/(.*)\.webp$/, '$1'))),
+  )
+  const differing = [...new Set([...top, ...bottom])].filter((id) => top.has(id) !== bottom.has(id))
+  expect(differing.sort()).toEqual([...question.differences].sort())
+})
+
 it('counts a tap on anything else as a mistake, and ends after three', () => {
   const { others, onFailed } = setup(generateSpotDifferenceQuestion(1))
   others.slice(0, 2).forEach((other) => fireEvent.click(other))

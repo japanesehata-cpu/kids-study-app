@@ -370,7 +370,7 @@ export const characterThemes: Record<Category, CharacterTheme> = { ...BASE_THEME
 const SPECIAL_VOICE_CREDITS: Record<string, string> = { もち子さん: 'もち子(cv 明日葉よもぎ)' }
 
 /** Every Japanese voice in the published recordings, once: ElevenLabs for the
- * self-introductions, VOICEVOX for the rest. ずけい is hidden and has none yet. */
+ * self-introductions, greetings and praise, VOICEVOX for the rest. ずけい is hidden and has none yet. */
 export const VOICE_CREDITS: string[] = [
   'ElevenLabs（elevenlabs.io）',
   ...new Set(

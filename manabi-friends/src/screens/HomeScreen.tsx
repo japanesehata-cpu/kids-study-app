@@ -50,9 +50,9 @@ const ALL_CATEGORIES: Category[] = HOME_CATEGORY_META.map((c) => c.category)
 let greetedThisVisit = false
 
 function greetingFor(hour: number): { key: DictionaryKey; cacheKey: string } {
-  if (hour >= 4 && hour < 11) return { key: 'greetMorning', cacheKey: 'greet-morning' }
-  if (hour >= 11 && hour < 17) return { key: 'greetDay', cacheKey: 'greet-day' }
-  return { key: 'greetEvening', cacheKey: 'greet-evening' }
+  if (hour >= 4 && hour < 11) return { key: 'greetMorning', cacheKey: 'greeting-morning' }
+  if (hour >= 11 && hour < 17) return { key: 'greetDay', cacheKey: 'greeting-day' }
+  return { key: 'greetEvening', cacheKey: 'greeting-evening' }
 }
 
 export function HomeScreen({

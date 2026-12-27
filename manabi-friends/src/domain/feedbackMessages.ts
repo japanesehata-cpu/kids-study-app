@@ -30,6 +30,9 @@ export interface FeedbackContext {
    * category's differently-voiced take on e.g. "せいかい！すごい！" would collide on the
    * same file. */
   category: Category
+  /** Who speaks (characterThemes' id). Praise has one recording per character, shared by all
+   * of that character's categories. */
+  character: string
 }
 
 /** One piece of the spoken feedback. `cacheKey` is only meaningful in ja — see
@@ -212,7 +215,7 @@ export function buildFeedbackMessage(ctx: FeedbackContext, lang: Lang): Feedback
     const text = interpolate(pool[lang][idx], vars)
     const cacheKey =
       lang === 'ja'
-        ? `feedback-${ctx.category}-correct-${poolKey}${streakForKey !== null ? `-${streakForKey}` : ''}-${idx}`
+        ? `praise-${ctx.character}-${poolKey}${streakForKey !== null ? `-${streakForKey}` : ''}-${idx}`
         : undefined
     return { text, speech: [{ text, cacheKey }] }
   }
@@ -282,39 +285,46 @@ export function buildMoneyFailedFeedback(lang: Lang): FeedbackResult {
   return { text, speech: [{ text, cacheKey }] }
 }
 
-/** One cacheable (text, cacheKey) pair reachable from buildFeedbackMessage in ja for one
- * category's voice — every template index crossed with every streak/justBrokeStreak value
+/** One cacheable (text, cacheKey) pair reachable from buildFeedbackMessage in ja — every template index crossed with every streak/justBrokeStreak value
  * that can actually occur, given the largest set size the level picker offers (see
- * scripts/generate-tts-cache.mjs). */
+ * scripts/generate-tts-cache.mjs and voice-prompts.md). */
 export interface FeedbackCacheEntry {
   cacheKey: string
   text: string
 }
 
-export function enumerateFeedbackCacheEntries(category: Category): FeedbackCacheEntry[] {
+/** Everything one character says for a correct answer. */
+export function enumeratePraiseCacheEntries(character: string): FeedbackCacheEntry[] {
   const entries: FeedbackCacheEntry[] = []
-  const vars = (extra: Record<string, string | number> = {}) => extra
-  const prefix = `feedback-${category}`
+  const prefix = `praise-${character}`
 
   CORRECT_NORMAL.ja.forEach((template, idx) => {
-    entries.push({ cacheKey: `${prefix}-correct-normal-${idx}`, text: interpolate(template, vars()) })
+    entries.push({ cacheKey: `${prefix}-normal-${idx}`, text: template })
   })
   for (let streak = 3; streak <= 4; streak++) {
     CORRECT_STREAK3.ja.forEach((template, idx) => {
       entries.push({
-        cacheKey: `${prefix}-correct-streak3-${streak}-${idx}`,
-        text: interpolate(template, vars({ streak })),
+        cacheKey: `${prefix}-streak3-${streak}-${idx}`,
+        text: interpolate(template, { streak }),
       })
     })
   }
   for (let streak = 5; streak <= MAX_SET_SIZE; streak++) {
     CORRECT_STREAK5.ja.forEach((template, idx) => {
       entries.push({
-        cacheKey: `${prefix}-correct-streak5-${streak}-${idx}`,
-        text: interpolate(template, vars({ streak })),
+        cacheKey: `${prefix}-streak5-${streak}-${idx}`,
+        text: interpolate(template, { streak }),
       })
     })
   }
+  return entries
+}
+
+/** Everything said for a wrong answer, in one category's voice. */
+export function enumerateFeedbackCacheEntries(category: Category): FeedbackCacheEntry[] {
+  const entries: FeedbackCacheEntry[] = []
+  const vars = (extra: Record<string, string | number> = {}) => extra
+  const prefix = `feedback-${category}`
 
   INCORRECT_NORMAL.ja.forEach((template, idx) => {
     const { before, after } = splitOnAnswerPlaceholder(template)

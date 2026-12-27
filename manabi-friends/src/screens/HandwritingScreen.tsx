@@ -107,7 +107,7 @@ export function HandwritingScreen({ category, onBack, onHome }: HandwritingScree
   function handleDone(stars: number) {
     playCorrectSfx()
     celebrate()
-    const { text, cacheKey: praiseCacheKey } = pickHandwritingPraise(lang, category)
+    const { text, cacheKey: praiseCacheKey } = pickHandwritingPraise(lang, characterThemes[category].id)
     setPraise({ stars, text })
     const praiseSpeechLang: SpeechLang = lang === 'ja' ? 'ja-JP' : 'en-US'
     speak(text, praiseSpeechLang, voiceProfile, praiseCacheKey)

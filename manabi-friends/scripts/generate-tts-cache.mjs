@@ -1,9 +1,9 @@
 // One-off dev script: pre-renders every fixed Japanese phrase the app can say (except the
-// characters' self-introductions, see voice-prompts.md) — hiragana readings,
+// characters' self-introductions, greetings and praise, see voice-prompts.md) — hiragana readings,
 // every category's non-varying prompt sentence,
 // every addition/subtraction equation in both its plain and word-problem phrasing
 // (operands 1-9 for addition, 1-18/1-10 for subtraction), and every per-answer feedback
-// line ("せいかい！すごい！" and friends, in each category's own voice) —
+// line for a wrong answer (in each category's own voice) —
 // through a locally-running VOICEVOX engine, and saves them as static WAV files under
 // public/audio/. The app plays these directly when present (see src/lib/tts.ts's
 // `cacheKey` param) instead of calling VOICEVOX live — which matters once the app is
@@ -25,7 +25,7 @@
 //
 // Usage:
 //   node scripts/generate-tts-cache.mjs
-//   node scripts/generate-tts-cache.mjs --only=greet-day,hiragana-a,equation-addition-3-5
+//   node scripts/generate-tts-cache.mjs --only=prompt-clock,hiragana-a,equation-addition-3-5
 //
 // Requires a running local VOICEVOX engine (https://voicevox.hiroshiba.jp/), default
 // port 50021 — download it, launch it, and leave it running while this script executes.
@@ -59,7 +59,6 @@ import {
   patternAnswerSpeech,
 } from '../src/domain/answerSpeech.ts'
 import { enumerateFeedbackCacheEntries } from '../src/domain/feedbackMessages.ts'
-import { HANDWRITING_PRAISE_JA } from '../src/domain/handwritingPraise.ts'
 import { buildAdditionStory, buildSubtractionStory } from '../src/domain/questionGenerators/wordProblems.ts'
 
 const VOICEVOX_URL = 'http://127.0.0.1:50021'
@@ -139,14 +138,6 @@ async function synthesize(text, speakerId) {
 function buildJobs() {
   const jobs = []
 
-  // Home's once-per-visit greeting by time of day (HomeScreen's GREETINGS), in momo's voice.
-  {
-    const { name: speakerName, style: styleName } = characterThemes.addition.voiceProfile.voicevoxSpeaker
-    for (const [key, cacheKey] of [['greetMorning', 'greet-morning'], ['greetDay', 'greet-day'], ['greetEvening', 'greet-evening']]) {
-      jobs.push({ cacheKey, text: dictionary[key].ja, speakerName, styleName })
-    }
-  }
-
   // Every hiragana reading phrase (46 base + 25 dakuten/handakuten), all in yui's
   // (the hiragana category's) voice.
   const { name: hiraganaSpeakerName, style: hiraganaStyleName } = characterThemes.hiragana.voiceProfile.voicevoxSpeaker
@@ -219,19 +210,6 @@ function buildJobs() {
       speakerName: kanjiSpeakerName,
       styleName: kanjiStyleName,
     })
-  }
-
-  // Handwriting practice's praise lines (see HandwritingScreen.tsx) — no-count free
-  // practice, so this is the only feedback that mode ever speaks. Spoken in whichever
-  // category's own voice is currently practicing (see handwritingPraise.ts's
-  // handwriting-praise-${category}-${idx} cache key), so it's generated once per
-  // category that actually offers handwriting practice, not just hiragana's.
-  const HANDWRITING_CATEGORIES = ['hiragana', 'katakana']
-  for (const category of HANDWRITING_CATEGORIES) {
-    const { name: speakerName, style: styleName } = characterThemes[category].voiceProfile.voicevoxSpeaker
-    for (const [idx, text] of HANDWRITING_PRAISE_JA.entries()) {
-      jobs.push({ cacheKey: `handwriting-praise-${category}-${idx}`, text, speakerName, styleName })
-    }
   }
 
   // Every prompt sentence that DOESN'T vary per-question (only the equation/board content
@@ -410,8 +388,8 @@ function buildJobs() {
     }
   }
 
-  // Every per-answer feedback line ("せいかい！すごい！" and friends) that
-  // buildFeedbackMessage can produce, in every category's own voice — this is spoken after
+  // Every wrong-answer feedback line that buildFeedbackMessage can produce (praise has its
+  // own recordings, see voice-prompts.md), in every category's own voice — this is spoken after
   // literally every answer, far more often than the once-per-question prompt above, so
   // leaving it uncached is what actually made a deployed visitor hear a robotic voice mixed
   // in with the character voice on almost every turn. See enumerateFeedbackCacheEntries in

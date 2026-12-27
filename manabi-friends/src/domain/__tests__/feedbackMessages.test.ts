@@ -1,50 +1,50 @@
 import { describe, expect, it } from 'vitest'
-import { buildFeedbackMessage, enumerateFeedbackCacheEntries } from '../feedbackMessages'
+import { buildFeedbackMessage, enumerateFeedbackCacheEntries, enumeratePraiseCacheEntries } from '../feedbackMessages'
 
 describe('buildFeedbackMessage', () => {
   it('correct answers: speech is a single fully cache-keyed segment (ja) matching the display text', () => {
     for (let i = 0; i < 30; i++) {
       const result = buildFeedbackMessage(
-        { correct: true, streak: 1, justBrokeStreak: 0, correctAnswerLabel: '9', category: 'addition' },
+        { correct: true, streak: 1, justBrokeStreak: 0, correctAnswerLabel: '9', category: 'addition', character: 'momo' },
         'ja',
       )
       expect(result.speech).toHaveLength(1)
       expect(result.speech[0].text).toBe(result.text)
-      expect(result.speech[0].cacheKey).toMatch(/^feedback-addition-correct-normal-\d$/)
+      expect(result.speech[0].cacheKey).toMatch(/^praise-momo-normal-\d$/)
     }
   })
 
   it('correct streak-3/5 answers: cache key encodes the exact streak value', () => {
     const streak3 = buildFeedbackMessage(
-      { correct: true, streak: 4, justBrokeStreak: 0, correctAnswerLabel: '9', category: 'addition' },
+      { correct: true, streak: 4, justBrokeStreak: 0, correctAnswerLabel: '9', category: 'addition', character: 'momo' },
       'ja',
     )
-    expect(streak3.speech[0].cacheKey).toMatch(/^feedback-addition-correct-streak3-4-\d$/)
+    expect(streak3.speech[0].cacheKey).toMatch(/^praise-momo-streak3-4-\d$/)
 
     const streak5 = buildFeedbackMessage(
-      { correct: true, streak: 8, justBrokeStreak: 0, correctAnswerLabel: '9', category: 'addition' },
+      { correct: true, streak: 8, justBrokeStreak: 0, correctAnswerLabel: '9', category: 'addition', character: 'momo' },
       'ja',
     )
-    expect(streak5.speech[0].cacheKey).toMatch(/^feedback-addition-correct-streak5-8-\d$/)
+    expect(streak5.speech[0].cacheKey).toMatch(/^praise-momo-streak5-8-\d$/)
   })
 
-  it('cache key is namespaced per category, since feedback is spoken in the current category voice', () => {
+  it('praise is spoken in the voice of whoever is asking', () => {
     const addition = buildFeedbackMessage(
-      { correct: true, streak: 1, justBrokeStreak: 0, correctAnswerLabel: '9', category: 'addition' },
+      { correct: true, streak: 1, justBrokeStreak: 0, correctAnswerLabel: '9', category: 'addition', character: 'momo' },
       'ja',
     )
     const hiragana = buildFeedbackMessage(
-      { correct: true, streak: 1, justBrokeStreak: 0, correctAnswerLabel: '9', category: 'hiragana' },
+      { correct: true, streak: 1, justBrokeStreak: 0, correctAnswerLabel: '9', category: 'hiragana', character: 'yui' },
       'ja',
     )
-    expect(addition.speech[0].cacheKey).toContain('feedback-addition-')
-    expect(hiragana.speech[0].cacheKey).toContain('feedback-hiragana-')
+    expect(addition.speech[0].cacheKey).toMatch(/^praise-momo-/)
+    expect(hiragana.speech[0].cacheKey).toMatch(/^praise-yui-/)
   })
 
   it('incorrect answers: speech splits into cacheable prefix/suffix around an uncached, unbounded answer segment', () => {
     for (let i = 0; i < 30; i++) {
       const result = buildFeedbackMessage(
-        { correct: false, streak: 0, justBrokeStreak: 0, correctAnswerLabel: '17', category: 'addition' },
+        { correct: false, streak: 0, justBrokeStreak: 0, correctAnswerLabel: '17', category: 'addition', character: 'momo' },
         'ja',
       )
       // the answer itself is never cache-keyed — it's effectively unbounded
@@ -72,7 +72,7 @@ describe('buildFeedbackMessage', () => {
     // the spoken segments must not invent an answer utterance that isn't in the display text
     for (let i = 0; i < 50; i++) {
       const result = buildFeedbackMessage(
-        { correct: false, streak: 0, justBrokeStreak: 6, correctAnswerLabel: '12', category: 'addition' },
+        { correct: false, streak: 0, justBrokeStreak: 6, correctAnswerLabel: '12', category: 'addition', character: 'momo' },
         'ja',
       )
       const hasBareAnswerSegment = result.speech.some((s) => s.text === '12')
@@ -82,7 +82,7 @@ describe('buildFeedbackMessage', () => {
 
   it('incorrect answers after a broken streak: cache key encodes the exact justBrokeStreak value', () => {
     const result = buildFeedbackMessage(
-      { correct: false, streak: 0, justBrokeStreak: 6, correctAnswerLabel: '12', category: 'addition' },
+      { correct: false, streak: 0, justBrokeStreak: 6, correctAnswerLabel: '12', category: 'addition', character: 'momo' },
       'ja',
     )
     for (const seg of result.speech) {
@@ -99,7 +99,7 @@ describe('buildFeedbackMessage', () => {
     for (const category of ['englishSpelling', 'englishListening', 'alphabet'] as const) {
       for (let i = 0; i < 10; i++) {
         const result = buildFeedbackMessage(
-          { correct: false, streak: 0, justBrokeStreak: 0, correctAnswerLabel: 'egg', category },
+          { correct: false, streak: 0, justBrokeStreak: 0, correctAnswerLabel: 'egg', category, character: 'hana' },
           'ja',
         )
         const answerSegment = result.speech.find((s) => s.text === 'egg')
@@ -117,7 +117,7 @@ describe('buildFeedbackMessage', () => {
   it('non-english-content wrong answers never override speechLang on the answer segment', () => {
     for (let i = 0; i < 30; i++) {
       const result = buildFeedbackMessage(
-        { correct: false, streak: 0, justBrokeStreak: 0, correctAnswerLabel: '12', category: 'addition' },
+        { correct: false, streak: 0, justBrokeStreak: 0, correctAnswerLabel: '12', category: 'addition', character: 'momo' },
         'ja',
       )
       for (const seg of result.speech) {
@@ -129,13 +129,13 @@ describe('buildFeedbackMessage', () => {
   it('never sets a cacheKey in English (the cache is Japanese-only)', () => {
     for (let i = 0; i < 20; i++) {
       const correct = buildFeedbackMessage(
-        { correct: true, streak: 6, justBrokeStreak: 0, correctAnswerLabel: '9', category: 'addition' },
+        { correct: true, streak: 6, justBrokeStreak: 0, correctAnswerLabel: '9', category: 'addition', character: 'momo' },
         'en',
       )
       for (const seg of correct.speech) expect(seg.cacheKey).toBeUndefined()
 
       const incorrect = buildFeedbackMessage(
-        { correct: false, streak: 0, justBrokeStreak: 4, correctAnswerLabel: '9', category: 'addition' },
+        { correct: false, streak: 0, justBrokeStreak: 4, correctAnswerLabel: '9', category: 'addition', character: 'momo' },
         'en',
       )
       for (const seg of incorrect.speech) expect(seg.cacheKey).toBeUndefined()
@@ -145,14 +145,14 @@ describe('buildFeedbackMessage', () => {
 
 describe('enumerateFeedbackCacheEntries', () => {
   it('every cache key buildFeedbackMessage can actually produce appears in the enumeration', () => {
-    const entryKeys = new Set(enumerateFeedbackCacheEntries('addition').map((e) => e.cacheKey))
+    const entryKeys = new Set([...enumeratePraiseCacheEntries('momo'), ...enumerateFeedbackCacheEntries('addition')].map((e) => e.cacheKey))
 
     for (let i = 0; i < 300; i++) {
       const correct = Math.random() < 0.5
       const streak = correct ? 1 + Math.floor(Math.random() * 10) : 0
       const justBrokeStreak = !correct && Math.random() < 0.5 ? 3 + Math.floor(Math.random() * 6) : 0
       const result = buildFeedbackMessage(
-        { correct, streak, justBrokeStreak, correctAnswerLabel: '7', category: 'addition' },
+        { correct, streak, justBrokeStreak, correctAnswerLabel: '7', category: 'addition', character: 'momo' },
         'ja',
       )
       for (const seg of result.speech) {

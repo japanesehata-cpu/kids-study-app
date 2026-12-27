@@ -30,7 +30,7 @@ export function DiagnosticsPanel() {
 
   function testSound() {
     // A phrase that always has a pre-rendered file, so the test shows whether that path works.
-    void speak(t('greetDay'), lang === 'ja' ? 'ja-JP' : 'en-US', characterThemes.addition.voiceProfile, lang === 'ja' ? 'greet-day' : undefined)
+    void speak(t('greetDay'), lang === 'ja' ? 'ja-JP' : 'en-US', characterThemes.addition.voiceProfile, lang === 'ja' ? 'greeting-day' : undefined)
   }
 
   return (

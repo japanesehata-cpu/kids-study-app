@@ -1276,6 +1276,7 @@ export function QuizScreen({
                   answerCacheKey,
                   answerSpeech: computeAnswerSpeech(question),
                   category,
+                  character: characterThemes[category].id,
                 },
                 lang,
               )

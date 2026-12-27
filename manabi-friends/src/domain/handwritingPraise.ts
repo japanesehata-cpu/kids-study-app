@@ -4,8 +4,8 @@ import type { Lang } from '../i18n/dictionary'
 // no wrong answer, so this is praise only, never correction. Kept as its own small pool
 // (distinct from feedbackMessages.ts's category-scored pools) since it isn't tied to a
 // streak or an answer — but it IS spoken in the practicing category's own character voice
-// (hiragana's yui, katakana's peko, ...), so the cache is namespaced per category just like
-// feedbackMessages.ts's is.
+// (hiragana's yui, katakana's peko, ...), so there is one recording per character, just like
+// feedbackMessages.ts's praise.
 const PRAISE: Record<Lang, string[]> = {
   ja: ['じょうずに かけたね！', 'いいかんじ！', 'その ちょうし！', 'よく がんばったね！'],
   en: ['Great writing!', 'Nice job!', 'Well done!', 'You worked hard!'],
@@ -16,13 +16,12 @@ export interface HandwritingPraise {
   cacheKey?: string
 }
 
-export function pickHandwritingPraise(lang: Lang, category: 'hiragana' | 'katakana' | 'alphabet'): HandwritingPraise {
+export function pickHandwritingPraise(lang: Lang, character: string): HandwritingPraise {
   const idx = Math.floor(Math.random() * PRAISE[lang].length)
   const text = PRAISE[lang][idx]
-  const cacheKey = lang === 'ja' ? `handwriting-praise-${category}-${idx}` : undefined
+  const cacheKey = lang === 'ja' ? `praise-${character}-writing-${idx}` : undefined
   return { text, cacheKey }
 }
 
-/** Source of truth for scripts/generate-tts-cache.mjs — every ja line above, pre-rendered
- * once per category voice (see HANDWRITING_CATEGORIES there). */
+/** Every ja line above, for checking that each one has a recording. */
 export const HANDWRITING_PRAISE_JA = PRAISE.ja

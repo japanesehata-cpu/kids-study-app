@@ -15,6 +15,7 @@
     "dev:rainbow-path": "vite rainbow-path",
     "dev:hide-and-seek": "vite hide-and-seek",
     "dev:cat-errand": "vite cat-errand",
+    "dev:sound-parade": "vite sound-parade",
     "build": "node scripts/build.mjs",
     "lint": "oxlint",
     "preview": "vite preview manabi-friends",

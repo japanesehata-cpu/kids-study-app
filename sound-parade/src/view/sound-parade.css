@@ -1,0 +1,523 @@
+/* The street above, what one can choose from below. */
+.parade {
+  padding: 0;
+  background: #fff6ea;
+}
+
+.parade-header {
+  position: absolute;
+  z-index: 6;
+  top: calc(env(safe-area-inset-top) + 8px);
+  left: 50%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: calc(100% - 24px);
+  max-width: 480px;
+  transform: translateX(-50%);
+}
+
+.steps {
+  display: flex;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.step {
+  font-size: 22px;
+  opacity: 0.28;
+  filter: grayscale(1);
+  transition: opacity 0.4s;
+}
+
+.step.done {
+  opacity: 1;
+  filter: none;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  container-type: size;
+}
+
+.coco {
+  position: absolute;
+  left: 50%;
+  bottom: 27%;
+  width: min(27cqw, 21cqh, 130px);
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+.coco:active {
+  transform: translateX(-50%) scale(0.95);
+}
+
+.coco-play {
+  position: absolute;
+  /* High enough not to hide behind the row. */
+  left: 88%;
+  bottom: 38%;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 3px solid var(--pink);
+  background: var(--card);
+  color: var(--pink-deep);
+  font-size: 20px;
+  animation: breathe 1.4s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+.next-place {
+  position: absolute;
+  z-index: 5;
+  right: 12px;
+  bottom: 42%;
+}
+
+.next {
+  width: 84px;
+  height: 76px;
+  background: var(--pink-pale);
+  font-size: 36px;
+}
+
+/* One line, whatever the number: that is how a pattern shows. The first is on the left. */
+.row {
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  width: min(100% - 14px, 760px);
+  transform: translateX(-50%);
+}
+
+.slot {
+  position: relative;
+  flex: 0 0 auto;
+  --slot: min((100cqw - 24px) / 4, 34cqh, 150px);
+  width: var(--slot);
+}
+
+.row[data-size='2'] .slot,
+.row[data-size='3'] .slot {
+  --slot: min((100cqw - 24px) / 3.4, 36cqh, 160px);
+}
+
+.row[data-size='5'] .slot {
+  --slot: min((100cqw - 24px) / 5, 34cqh, 140px);
+}
+
+.row[data-size='6'] .slot {
+  --slot: min((100cqw - 24px) / 6, 34cqh, 126px);
+}
+
+/* The friends' arms may overlap a little: their faces count. */
+.performer {
+  position: relative;
+  width: 122%;
+  margin: 0 -11%;
+  cursor: pointer;
+}
+
+.performer::before {
+  content: '';
+  position: absolute;
+  left: 14%;
+  bottom: -3%;
+  width: 72%;
+  height: 9%;
+  border-radius: 50%;
+  background: rgba(150, 110, 90, 0.2);
+}
+
+.performer.chosen::before {
+  left: 4%;
+  bottom: -6%;
+  width: 92%;
+  height: 15%;
+  background: radial-gradient(closest-side, #fff6b8 55%, rgba(255, 224, 110, 0.75) 75%, rgba(255, 224, 110, 0));
+}
+
+.performer-body,
+.waving {
+  position: relative;
+  display: block;
+  transform-origin: 50% 100%;
+}
+
+.waving {
+  animation: wave 0.7s ease-in-out infinite;
+}
+
+@keyframes wave {
+  50% {
+    transform: translateY(-16%);
+  }
+}
+
+/* Large ones sound low, small ones high. */
+.friend-art {
+  transform-origin: 50% 98%;
+}
+
+.low .friend-art,
+.low .held {
+  --grow: 1.14;
+}
+
+.mid .friend-art,
+.mid .held {
+  --grow: 0.94;
+}
+
+.high .friend-art,
+.high .held {
+  --grow: 0.72;
+}
+
+.friend-art {
+  transform: scale(var(--grow, 1));
+}
+
+/* In front of the belly, scaled with the friend from the same point on the ground. */
+.held {
+  position: absolute;
+  left: 25%;
+  top: var(--top);
+  width: 50%;
+  --top: 60%;
+  aspect-ratio: 1;
+  /* The ground is at 98% of a frame of 575 to 460. */
+  transform-origin: 50% calc((98% - var(--top)) * 1.25 / 0.5);
+  transform: scale(var(--grow, 1));
+}
+
+/* Their long necks would hide the mouth. */
+.held.bell {
+  --top: 65%;
+}
+
+.held.harp {
+  --top: 64%;
+}
+
+.held.nothing {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fffbe0 40%, rgba(255, 232, 130, 0));
+  font-size: 22px;
+}
+
+.rising {
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  font-size: 18px;
+  pointer-events: none;
+}
+
+.rising > span {
+  position: absolute;
+  left: -13px;
+}
+
+.spot {
+  display: block;
+}
+
+/* Nobody stands here yet. */
+.spot > .icon-art {
+  width: 70%;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 15% 12%;
+  padding: 14%;
+  border: 4px dashed #fff;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.spot.lit > .icon-art,
+.spot.lit .nothing {
+  animation: glow 0.9s ease-in-out infinite;
+}
+
+@keyframes glow {
+  50% {
+    transform: scale(1.18);
+    filter: drop-shadow(0 0 10px #ffd84d);
+  }
+}
+
+.petals {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.petals > span {
+  position: absolute;
+  top: 0;
+}
+
+.tray {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  padding: 12px 10px calc(env(safe-area-inset-bottom) + 10px);
+  border-radius: 28px 28px 0 0;
+  background: #fffdf8;
+  box-shadow: 0 -4px 0 rgba(200, 160, 130, 0.18);
+}
+
+.choice {
+  position: relative;
+  min-width: 56px;
+  min-height: 56px;
+  cursor: pointer;
+}
+
+.choice:active {
+  transform: scale(0.94);
+}
+
+.choice-body {
+  position: relative;
+  display: block;
+}
+
+.options {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: flex-end;
+  min-height: 33dvh;
+  padding-top: 20px;
+  align-content: center;
+}
+
+.options .choice {
+  align-self: center;
+  width: min(100% / var(--count, 3) - 4px, 19dvh, 150px);
+}
+
+.options[data-count='2'] { --count: 2; }
+.options[data-count='4'] { --count: 4; }
+.options[data-count='5'] { --count: 5; }
+
+.options.things .choice {
+  width: min(100% / var(--count, 3) - 14px, 17dvh, 130px);
+  aspect-ratio: 1;
+}
+
+.company {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  /* The same from the first friend to the twelfth, so that the street never shrinks. */
+  height: calc(max(41dvh, 268px) + env(safe-area-inset-bottom));
+}
+
+.instruments {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  padding-bottom: 4px;
+  border-bottom: 3px dotted #f3dccb;
+}
+
+.instruments .choice {
+  flex: 0 1 72px;
+  height: 58px;
+  padding: 3px;
+}
+
+.instruments .choice-body {
+  height: 100%;
+}
+
+.friends {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: minmax(56px, 1fr);
+  gap: 2px;
+  width: 100%;
+  max-width: 520px;
+  min-height: 0;
+  margin: 0 auto;
+}
+
+/* Few friends may be large. */
+.friends:not(:has(:nth-child(5))) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Narrow, or high enough for a third line: then they can be larger. */
+@media (max-width: 359px), (min-height: 800px), (orientation: landscape) and (max-height: 500px) {
+  .friends {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* As large as the place allows in both directions. */
+.friends .choice {
+  container-type: size;
+}
+
+.friends .choice-body {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+
+.friends .friend-art {
+  width: min(100cqw, 80cqh, 120px);
+}
+
+.new {
+  animation: come 0.9s ease-out;
+}
+
+@keyframes come {
+  0% {
+    transform: translateY(60px) scale(0);
+  }
+
+  60% {
+    transform: translateY(-22px) scale(1.25);
+  }
+}
+
+/* Its fingertip is on the spot. */
+.guide-hand {
+  position: fixed;
+  left: -27px;
+  top: -2px;
+  z-index: 20;
+  width: 80px;
+  height: 80px;
+  font-size: 53px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 5px var(--shadow));
+}
+
+/* オルゴールの たな */
+.shelf {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 480px;
+  min-height: 0;
+  padding: calc(env(safe-area-inset-top) + 80px) 14px calc(env(safe-area-inset-bottom) + 16px);
+}
+
+.music-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 0;
+  padding: 8px 6px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.72);
+  container-type: size;
+  cursor: pointer;
+}
+
+.music-box.open {
+  background: #fff;
+  box-shadow: 0 0 0 5px var(--pink);
+}
+
+.music-box.empty {
+  background: rgba(255, 255, 255, 0.3);
+  cursor: default;
+}
+
+.music-box.empty .box {
+  opacity: 0.3;
+}
+
+.box {
+  height: 56cqh;
+  aspect-ratio: 1;
+}
+
+.dancers {
+  display: flex;
+  justify-content: center;
+  margin-bottom: -2cqh;
+}
+
+.dancers > span {
+  width: min(19cqw, 32cqh);
+  margin: 0 -1.6cqw;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .parade {
+    flex-direction: row;
+  }
+
+  .parade-header {
+    left: calc(env(safe-area-inset-left) + 12px);
+    width: calc(56% - env(safe-area-inset-left) - 24px);
+    transform: none;
+  }
+
+  .stage,
+  .shelf {
+    align-self: stretch;
+  }
+
+  .tray {
+    flex: 0 0 44%;
+    width: 44%;
+    height: 100%;
+    padding-right: calc(env(safe-area-inset-right) + 10px);
+    border-radius: 28px 0 0 28px;
+  }
+
+  .options .choice {
+    width: min(100% / var(--count, 3) - 4px, 34dvh);
+  }
+
+  .options.things .choice {
+    width: min(100% / var(--count, 3) - 8px, 30dvh);
+  }
+
+  .shelf {
+    grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+    max-width: none;
+    padding: 76px 60px 12px;
+  }
+
+  .parade:has(.shelf) .parade-header {
+    width: calc(100% - 24px);
+    max-width: none;
+  }
+}

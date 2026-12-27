@@ -293,6 +293,7 @@
     "praise-aru-normal-0": [0.0, 1.73],
     "praise-aru-normal-1": [1.94, 3.55],
     "praise-aru-normal-2": [3.55, 4.79],
+    "praise-aru-writing-2": [3.55, 4.79],
     "praise-aru-normal-3": [4.79, 6.61],
     "praise-aru-normal-4": [6.61, 8.59],
     "praise-aru-streak3-3-0": [8.59, 12.11],
@@ -319,5 +320,10 @@
     "praise-aru-streak5-10-0": [76.22, 79.37],
     "praise-aru-streak5-10-1": [79.37, 82.79],
     "praise-aru-streak5-10-2": [82.79, 86.2]
+  },
+  "praise-aru-writing": {
+    "praise-aru-writing-0": [0.0, 1.97],
+    "praise-aru-writing-1": [1.97, 3.3],
+    "praise-aru-writing-3": [3.5, 5.15]
   }
 }

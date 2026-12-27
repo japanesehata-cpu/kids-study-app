@@ -1,4 +1,4 @@
-import { MANNERS, type Friend, type Instrument, type Member, type Size } from './members'
+import { SIZES, type Instrument, type Member, type Size } from './members'
 
 /* Turns a row into music (docs/functional-design.md 3.2): a list of what sounds when. Times are
  * counted in eighth notes, pitches are MIDI notes. */
@@ -59,21 +59,26 @@ function stepOf(chord: Chord, base: number, step: number): number {
   return root + [0, ...rest.map((n) => n - first)][step % 3] + 12 * Math.floor(step / 3)
 }
 
-/** What one of the row plays in its turn. */
-export function turnOf({ friend, instrument }: Member, chord: Chord, at = 0): Note[] {
-  const { size, beats, tune } = MANNERS[friend]
+/** Where in its turn a friend sounds. More than anyone is ever asked for sounds hurried. */
+const BEATS = [[], [0], [0, 2], [0, 1, 2], [0, 1, 2, 3], [0, 0.5, 1, 1.5, 2], [0, 0.5, 1, 1.5, 2, 2.5]]
+export const beatsOf = (count: number): number[] => BEATS[count] ?? []
+/** Up the chord, and down again. */
+const TUNE = [0, 1, 2, 1]
+
+/** The `nth` note of a turn, counted from 0. */
+export function noteOf({ friend, instrument }: Pick<Member, 'friend' | 'instrument'>, chord: Chord, nth: number, at = 0): Note {
   const pitched = RECORDED[instrument] !== undefined
-  return beats.flatMap((beat, i) => {
-    const steps = pitched ? [tune[i]].flat() : [0]
-    return steps.map((step) => ({
-      at: at + beat,
-      instrument,
-      pitch: pitched ? stepOf(chord, BASE[size], step) + (SHIFT[instrument] ?? 0) : size,
-      // The first is a little stronger, as a player would do.
-      volume: i === 0 ? 1 : 0.85,
-    }))
-  })
+  return {
+    at,
+    instrument,
+    pitch: pitched ? stepOf(chord, BASE[SIZES[friend]], TUNE[nth % TUNE.length]) + (SHIFT[instrument] ?? 0) : SIZES[friend],
+    // The first is a little stronger, as a player would do.
+    volume: nth === 0 ? 1 : 0.85,
+  }
 }
+
+/** What one of the row plays in its turn. */
+export const turnOf = (member: Member, chord: Chord, at = 0): Note[] => beatsOf(member.count).map((beat, nth) => noteOf(member, chord, nth, at + beat))
 
 /** Deep notes and chords under the row. */
 function bandOf(chord: Chord, at: number): Note[] {
@@ -110,26 +115,30 @@ export interface Playing {
   /** From which lap on the band joins in. */
   bandFrom?: number
   ending?: boolean
-  /** Only the first few places of the row. */
-  until?: number
+  /** Not the whole row: only these places, one after the other. */
+  places?: number[]
 }
 
 /** `null` is a place where nobody plays yet: its turn passes in silence. */
-export function scoreOf(row: (Member | null)[], { laps = 1, bandFrom = Infinity, ending = false, until = row.length }: Playing = {}): Score {
+export function scoreOf(row: (Member | null)[], { laps = 1, bandFrom = Infinity, ending = false, places = row.map((_, i) => i) }: Playing = {}): Score {
   const notes: Note[] = []
   const turns: Turn[] = []
   for (let lap = 0; lap < laps; lap++) {
-    row.slice(0, until).forEach((member, place) => {
-      const at = (lap * until + place) * TURN
+    for (const place of places) {
+      const at = turns.length * TURN
       const chord = chordAt(place, row.length)
+      const member = row[place]
       turns.push({ at, place })
       if (member) notes.push(...turnOf(member, chord, at))
       if (lap >= bandFrom) notes.push(...bandOf(chord, at))
-    })
+    }
   }
-  const end = laps * until * TURN
+  const end = turns.length * TURN
   if (ending) notes.push(...endingAt(end))
   return { notes: notes.sort((a, b) => a.at - b.at), turns, ending: ending ? end : null, length: end + (ending ? ENDING : 0) }
 }
 
-export const hopsOf = (friend: Friend): number[] => MANNERS[friend].beats
+/** docs/functional-design.md 3.4: how a unit of one's own becomes a parade. */
+export const UNIT_MAX = 3
+const REPEATS = [0, 4, 3, 2]
+export const marchOf = (unit: Member[]): Member[] => Array.from({ length: REPEATS[unit.length] }, () => unit).flat()

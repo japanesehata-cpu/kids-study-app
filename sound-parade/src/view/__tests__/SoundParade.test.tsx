@@ -6,7 +6,7 @@ import { stubStorage } from '../../lib/__tests__/memoryStorage'
 import type { Member } from '../../rules/members'
 import { answerOf, type Round } from '../../rules/rounds'
 import { SAVE_KEY, emptySave, loadSave } from '../../state/save'
-import { FRIEND_NAMES, INSTRUMENT_NAMES, S } from '../strings'
+import { INSTRUMENT_NAMES, S } from '../strings'
 
 let storage: Map<string, string>
 beforeEach(() => {
@@ -23,125 +23,179 @@ const press = (name: string) => fireEvent.click(button(name))
 const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
 /** Longer than any row takes, also twice over. */
 const LONG = 18_000
-const inRow = () => document.querySelectorAll('.row .performer').length
 const start = (save: object) => {
   storage.set(SAVE_KEY, JSON.stringify({ ...emptySave(), ...save }))
   render(<App />)
   press('あそぶ')
 }
 
-const bear: Member = { friend: 'bear', instrument: 'drum' }
-const chick: Member = { friend: 'chick', instrument: 'bell' }
-const NEXT: Round = { kind: 'next', members: [bear, chick, bear, chick], open: [3], options: [bear, chick], filled: 0, misses: 0, clean: true }
-const COPY: Round = { kind: 'copy', members: [bear, chick], open: [0, 1], options: [chick, bear], filled: 0, misses: 0, clean: true }
-const HOLD: Round = {
-  kind: 'hold', open: [3], filled: 0, misses: 0, clean: true,
-  members: [bear, { friend: 'rabbit', instrument: 'bell' }, { friend: 'kitten', instrument: 'drum' }, chick],
-  options: [{ friend: 'chick', instrument: 'drum' }, chick],
+const bear: Member = { friend: 'bear', instrument: 'drum', count: 1 }
+const rabbit: Member = { friend: 'rabbit', instrument: 'drum', count: 3 }
+const ROUND: Round = { members: [bear, rabbit, bear, rabbit], unit: 2, open: 3, misses: 0 }
+const DRUM = INSTRUMENT_NAMES.drum
+const marks = () => [...document.querySelectorAll('.row .performer')].map((p) => p.querySelectorAll('.mark').length)
+const lit = () => document.querySelectorAll('.mark.lit').length
+const hit = (times: number, name = DRUM) => {
+  for (let i = 0; i < times; i++) press(name)
 }
+const canHit = () => !(button(DRUM) as HTMLButtonElement).disabled
 
 it('goes from the first tap through a whole parade to the next one by tapping alone', () => {
   render(<App />)
   press('あそぶ')
   for (let i = 0; i < 3; i++) {
     wait(LONG)
-    const round = loadSave().round!
-    press(FRIEND_NAMES[answerOf(round).friend])
+    const { instrument, count } = answerOf(loadSave().round!)
+    hit(count, INSTRUMENT_NAMES[instrument])
+    press(S.answer)
     // Not at once, so that everybody is heard first.
     expect(screen.queryByRole('button', { name: S.next })).toBeNull()
     wait(LONG)
-    expect(inRow()).toBe(round.members.length)
     press(S.next)
   }
   expect(loadSave().step).toBe(3)
   expect(screen.queryByRole('button', { name: 'もっきん' })).toBeNull()
-  for (const name of ['くま', 'ひよこ', 'うさぎ']) press(name)
-  expect(inRow()).toBe(3)
+  press('くま')
+  press('うさぎ')
+  hit(3)
+  expect(marks()).toEqual([1, 3])
   press(S.march)
+  expect(marks()).toEqual([1, 3, 1, 3, 1, 3])
   // Saved as the march begins, and the newcomer waits for its end.
-  expect(loadSave()).toMatchObject({ marched: true, songs: [[{ friend: 'bear' }, { friend: 'chick' }, { friend: 'rabbit' }]] })
+  expect(loadSave()).toMatchObject({ marched: true })
+  expect(loadSave().songs[0].map((m) => m.count)).toEqual([1, 3, 1, 3, 1, 3])
   expect(screen.queryByRole('button', { name: 'もっきん' })).toBeNull()
   wait(LONG)
   expect(button('もっきん')).toBeTruthy()
+  expect(marks()).toEqual([1, 3])
   press(S.next)
   expect(loadSave()).toMatchObject({ parades: 1, step: 0, row: [], marched: false })
   expect(loadSave().round).not.toBeNull()
 })
 
-it('plays the row again after a wrong one, which stays', () => {
-  start({ round: NEXT })
+it.each([1, 2, 4, 5, 6, 9])('does not take %i hits for three', (times) => {
+  start({ round: ROUND })
   wait(LONG)
-  press('くま')
-  expect(loadSave().round).toMatchObject({ misses: 1 })
-  expect(inRow()).toBe(3)
-  press('くま')
+  hit(times)
+  expect(marks()).toEqual([1, 3, 1, Math.min(6, times)])
+  press(S.answer)
+  expect(loadSave()).toMatchObject({ step: 0, round: { misses: 1 } })
   wait(LONG)
-  // The same one of the pattern makes itself noticed.
-  expect(document.querySelectorAll('.waving')).toHaveLength(1)
-  press('ひよこ')
-  expect(inRow()).toBe(4)
-  expect(document.querySelectorAll('.waving')).toHaveLength(0)
-})
-
-it('can be answered while the row still plays, except when it is to be copied', () => {
-  start({ round: NEXT })
-  press('ひよこ')
+  // Wiped away, for another try.
+  expect(marks()).toEqual([1, 3, 1, 0])
+  hit(3)
+  press(S.answer)
   expect(loadSave()).toMatchObject({ step: 1, round: null })
-  cleanup()
-  start({ round: COPY })
-  press('くま')
-  expect(loadSave().round).toMatchObject({ filled: 0, misses: 0 })
 })
 
-it('shows whom to copy, and then lets the child do it', () => {
-  start({ round: COPY })
-  expect(inRow()).toBe(0)
+it('waits as long as it takes, and tells nothing before ココ is asked', () => {
+  start({ round: ROUND })
+  wait(LONG)
+  for (let i = 0; i < 5; i++) {
+    press(DRUM)
+    wait(LONG)
+    expect(loadSave().round).toMatchObject({ misses: 0 })
+    expect(document.querySelectorAll('.unit, .petals, .lit')).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: S.next })).toBeNull()
+  }
+})
+
+it('lets the child hit only when they have played, and hear them again', () => {
+  start({ round: ROUND })
+  expect(canHit()).toBe(false)
+  expect(marks()).toEqual([0, 0, 0, 0])
   wait(700 + 200)
-  expect(inRow()).toBe(1)
-  wait(1100)
-  expect(inRow()).toBe(2)
+  expect(marks()).toEqual([1, 0, 0, 0])
   wait(LONG)
-  expect(inRow()).toBe(0)
-  press('くま')
-  expect(inRow()).toBe(1)
-  expect(button('くま').className).toContain('gone')
+  expect(canHit()).toBe(true)
+  expect(marks()).toEqual([1, 3, 1, 0])
+  press(S.listen)
+  expect(canHit()).toBe(false)
+  expect(marks()).toEqual([0, 0, 0, 0])
+  wait(LONG)
+  expect(canHit()).toBe(true)
+  expect(loadSave().round).toMatchObject({ misses: 0 })
+})
+
+it('lets the model show how it goes after a wrong try, and count along after the second', () => {
+  start({ round: ROUND })
+  wait(LONG)
+  hit(1)
+  press(S.answer)
+  // Rabbit, bear, the child's own, and the rabbit again.
+  wait(120 + 3 * 1072 + 100)
+  expect(marks()).toEqual([1, 3, 1, 0])
+  expect(lit()).toBe(3)
+  wait(LONG)
+  hit(1)
+  expect(lit()).toBe(0)
+  press(S.answer)
+  wait(LONG)
+  expect(lit()).toBe(0)
+  hit(2)
+  expect(lit()).toBe(2)
+  hit(3)
+  expect(lit()).toBe(3)
+})
+
+it('shows the repeats in two colors once it is right', () => {
+  start({ round: ROUND })
+  wait(LONG)
+  hit(3)
+  expect(document.querySelectorAll('.unit')).toHaveLength(0)
+  press(S.answer)
+  expect([...document.querySelectorAll('.performer')].map((p) => p.className.match(/unit-\d/)?.[0])).toEqual(['unit-0', 'unit-0', 'unit-1', 'unit-1'])
+})
+
+it('counts a palm once, and fast fingers every time', () => {
+  start({ round: ROUND })
+  wait(LONG)
+  const touch = (after: number) => {
+    act(() => void vi.advanceTimersByTime(after))
+    fireEvent.pointerDown(button(DRUM))
+  }
+  touch(200)
+  touch(5)
+  touch(10)
+  expect(marks()[3]).toBe(1)
+  for (let i = 0; i < 3; i++) fireEvent.pointerUp(button(DRUM))
+  fireEvent.click(button(DRUM))
+  expect(marks()[3]).toBe(1)
+  // Two hands in turn, faster than anybody is.
+  for (let i = 0; i < 3; i++) {
+    touch(30)
+    fireEvent.pointerUp(button(DRUM))
+  }
+  expect(marks()[3]).toBe(4)
+})
+
+it('changes the count, the instrument, and the friend once there are three', () => {
+  start({ step: 3, row: [bear, rabbit, bear] })
+  press(S.inRow(rabbit))
+  hit(2)
+  expect(loadSave().row[1]).toEqual({ friend: 'rabbit', instrument: 'drum', count: 2 })
+  hit(1, INSTRUMENT_NAMES.bell)
+  expect(loadSave().row[1]).toEqual({ friend: 'rabbit', instrument: 'bell', count: 1 })
   press('ひよこ')
-  expect(loadSave()).toMatchObject({ step: 1, streak: 1 })
-})
-
-it('puts an instrument into empty hands', () => {
-  start({ round: HOLD })
-  wait(LONG)
-  expect(button(S.waiting('chick'))).toBeTruthy()
-  press(INSTRUMENT_NAMES.drum)
-  expect(loadSave().round?.misses).toBe(1)
-  press(INSTRUMENT_NAMES.bell)
-  expect(button(S.inRow(chick))).toBeTruthy()
-})
-
-it('changes the instrument, and the friend once the row is full', () => {
-  start({ step: 3, row: [bear, chick, bear, bear] })
-  press(S.inRow(chick))
-  press('たいこ')
-  expect(loadSave().row[1]).toEqual({ friend: 'chick', instrument: 'drum' })
-  press('うさぎ')
-  expect(loadSave().row).toEqual([bear, { friend: 'rabbit', instrument: 'drum' }, bear, bear])
+  expect(loadSave().row).toEqual([bear, { friend: 'chick', instrument: 'bell', count: 1 }, bear])
 })
 
 it('marches as often as one likes, and nothing changes on the way', () => {
-  start({ step: 3, row: [bear, chick] })
+  start({ step: 3, row: [bear, rabbit] })
   press(S.march)
   press('うさぎ')
-  expect(loadSave().row).toHaveLength(2)
+  hit(2)
+  expect(loadSave().row).toEqual([bear, rabbit])
   wait(LONG)
   press('うさぎ')
   press(S.march)
   wait(LONG)
-  expect(loadSave().songs.map((song) => song.length)).toEqual([3, 2])
+  expect(loadSave().songs.map((song) => song.length)).toEqual([6, 6])
+  expect(loadSave().row).toHaveLength(3)
 })
 
 it('plays the songs on the shelf', () => {
-  storage.set(SAVE_KEY, JSON.stringify({ ...emptySave(), songs: [[bear, chick], [chick]] }))
+  storage.set(SAVE_KEY, JSON.stringify({ ...emptySave(), songs: [[bear, rabbit], [rabbit]] }))
   render(<App />)
   press(S.shelf)
   expect(document.querySelectorAll('.music-box')).toHaveLength(6)
@@ -156,30 +210,38 @@ it('plays the songs on the shelf', () => {
   expect(button(S.song(2)).className).not.toContain('open')
 })
 
-it('points at the answer in the very first round only, and later at ココ', () => {
+it('shows how to answer in the very first round, and later only after a while', () => {
   const hand = () => document.querySelector('.guide-hand')
-  start({ round: NEXT })
+  start({ round: ROUND })
   expect(hand()).toBeNull()
-  wait(LONG)
+  wait(700 + 4500)
+  wait(700)
+  expect(hand()).not.toBeNull()
+  press(DRUM)
+  expect(hand()).toBeNull()
+  wait(2100)
   expect(hand()).not.toBeNull()
   cleanup()
-  start({ round: NEXT, parades: 1 })
+  start({ round: ROUND, parades: 1 })
   wait(700 + 4500)
+  wait(700)
   expect(hand()).toBeNull()
-  wait(LONG)
+  wait(7000)
   expect(hand()).not.toBeNull()
 })
 
-it.each([{ round: NEXT }, { round: HOLD }, { step: 3, row: [bear] }])('shows no writing while playing', (save) => {
+it.each([{ round: ROUND }, { step: 3, row: [bear] }])('shows no writing while playing', (save) => {
   start(save)
   wait(LONG)
   expect(document.body.textContent?.trim()).toBe('')
 })
 
 it('goes on with the same round after a visit home', () => {
-  start({ round: NEXT })
-  press('くま')
+  start({ round: ROUND })
+  wait(LONG)
+  hit(2)
+  press(S.answer)
   press('おうち')
   press('あそぶ')
-  expect(loadSave().round).toMatchObject({ members: NEXT.members, misses: 1 })
+  expect(loadSave().round).toMatchObject({ members: ROUND.members, misses: 1 })
 })

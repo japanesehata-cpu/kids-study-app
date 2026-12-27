@@ -77,7 +77,13 @@
   color: var(--text);
   -webkit-text-stroke: 4px #fff;
   paint-order: stroke fill;
-  font-size: 11px;
+  font-size: min(11px, 3.1vw);
+  line-height: 1.7;
+  text-align: center;
+}
+
+.start-note b {
+  display: block;
 }
 
 /* Quiet, for the parents, but legible on the picture. */

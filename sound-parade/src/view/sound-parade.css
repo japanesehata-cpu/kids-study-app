@@ -48,7 +48,7 @@
 .coco {
   position: absolute;
   left: 50%;
-  bottom: 27%;
+  bottom: 37%;
   width: min(27cqw, 21cqh, 130px);
   transform: translateX(-50%);
   cursor: pointer;
@@ -99,7 +99,8 @@
 .row {
   position: absolute;
   left: 50%;
-  bottom: 5%;
+  /* Room for the notes below the feet. */
+  bottom: 19%;
   z-index: 2;
   display: flex;
   justify-content: center;
@@ -117,7 +118,7 @@
 
 .row[data-size='2'] .slot,
 .row[data-size='3'] .slot {
-  --slot: min((100cqw - 24px) / 3.4, 36cqh, 160px);
+  --slot: min((100cqw - 24px) / 3.4, 28cqh, 160px);
 }
 
 .row[data-size='5'] .slot {
@@ -147,7 +148,8 @@
   background: rgba(150, 110, 90, 0.2);
 }
 
-.performer.chosen::before {
+.performer.chosen::before,
+.performer.turn::before {
   left: 4%;
   bottom: -6%;
   width: 92%;
@@ -155,21 +157,36 @@
   background: radial-gradient(closest-side, #fff6b8 55%, rgba(255, 224, 110, 0.75) 75%, rgba(255, 224, 110, 0));
 }
 
-.performer-body,
-.waving {
+.performer.turn::before {
+  animation: glow 0.9s ease-in-out infinite;
+}
+
+@keyframes glow {
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+/* Every repeat stands on a color of its own: that is how the rule becomes visible. */
+.performer.unit::before {
+  left: 8%;
+  bottom: -7%;
+  width: 84%;
+  height: 16%;
+}
+
+.performer.unit-0::before {
+  background: #ff9cc2;
+}
+
+.performer.unit-1::before {
+  background: #7cc8f0;
+}
+
+.performer-body {
   position: relative;
   display: block;
   transform-origin: 50% 100%;
-}
-
-.waving {
-  animation: wave 0.7s ease-in-out infinite;
-}
-
-@keyframes wave {
-  50% {
-    transform: translateY(-16%);
-  }
 }
 
 /* Large ones sound low, small ones high. */
@@ -177,18 +194,15 @@
   transform-origin: 50% 98%;
 }
 
-.low .friend-art,
-.low .held {
+.low {
   --grow: 1.14;
 }
 
-.mid .friend-art,
-.mid .held {
+.mid {
   --grow: 0.94;
 }
 
-.high .friend-art,
-.high .held {
+.high {
   --grow: 0.72;
 }
 
@@ -218,53 +232,47 @@
   --top: 64%;
 }
 
-.held.nothing {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #fffbe0 40%, rgba(255, 232, 130, 0));
-  font-size: 22px;
-}
-
-.rising {
+/* Below the feet, on one line for everybody: side by side, the counts show the rule. */
+.marks {
   position: absolute;
   left: 50%;
-  top: 8%;
-  font-size: 18px;
+  top: calc(100% + var(--slot) * 0.08);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(3 * 1em + 8px);
+  padding: 2px 4px;
+  border-radius: 0.6em;
+  background: rgba(255, 255, 255, 0.86);
+  /* Two lines of them have to fit below the feet, in a low street too. */
+  font-size: min(var(--slot) * 0.29, 7.4cqh);
+  line-height: 1;
   pointer-events: none;
+  transform: translateX(-50%);
 }
 
-.rising > span {
-  position: absolute;
-  left: -13px;
+/* Six friends leave less room: larger notes, two in a line. */
+.row[data-size='6'] .marks {
+  max-width: calc(2 * 1em + 8px);
+  font-size: min(var(--slot) * 0.4, 5.1cqh);
 }
 
-.spot {
+.mark {
   display: block;
+  width: 1em;
+  height: 1em;
 }
 
-/* Nobody stands here yet. */
-.spot > .icon-art {
-  width: 70%;
-  height: auto;
-  aspect-ratio: 1;
-  margin: 0 15% 12%;
-  padding: 14%;
-  border: 4px dashed #fff;
+.mark .icon-art {
+  width: 1em;
+  height: 1em;
+}
+
+.mark.lit {
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.55);
-}
-
-.spot.lit > .icon-art,
-.spot.lit .nothing {
-  animation: glow 0.9s ease-in-out infinite;
-}
-
-@keyframes glow {
-  50% {
-    transform: scale(1.18);
-    filter: drop-shadow(0 0 10px #ffd84d);
-  }
+  background: #ffe36e;
+  box-shadow: 0 0 6px 2px #ffd23d;
 }
 
 .petals {
@@ -301,32 +309,37 @@
   transform: scale(0.94);
 }
 
+/* The button itself takes the touch: its picture is drawn anew at every hit, and a finger on
+ * a picture that is gone would never be seen to leave. */
+.choice > *,
+.performer > *,
+.big-instrument > * {
+  pointer-events: none;
+}
+
 .choice-body {
   position: relative;
   display: block;
 }
 
-.options {
-  display: flex;
-  justify-content: space-evenly;
-  align-items: flex-end;
-  min-height: 33dvh;
-  padding-top: 20px;
-  align-content: center;
+.one {
+  display: grid;
+  place-items: center;
+  height: calc(33dvh + env(safe-area-inset-bottom));
+  overflow: hidden;
 }
 
-.options .choice {
-  align-self: center;
-  width: min(100% / var(--count, 3) - 4px, 19dvh, 150px);
-}
-
-.options[data-count='2'] { --count: 2; }
-.options[data-count='4'] { --count: 4; }
-.options[data-count='5'] { --count: 5; }
-
-.options.things .choice {
-  width: min(100% / var(--count, 3) - 14px, 17dvh, 130px);
+.big-instrument {
+  width: min(56vw, 27dvh, 260px);
   aspect-ratio: 1;
+  cursor: pointer;
+  transition: transform 0.35s ease-out, opacity 0.35s;
+}
+
+/* Not yet the child's turn. */
+.big-instrument.away {
+  transform: translateY(70%) scale(0.8);
+  opacity: 0.35;
 }
 
 .company {
@@ -502,12 +515,8 @@
     border-radius: 28px 0 0 28px;
   }
 
-  .options .choice {
-    width: min(100% / var(--count, 3) - 4px, 34dvh);
-  }
-
-  .options.things .choice {
-    width: min(100% / var(--count, 3) - 8px, 30dvh);
+  .big-instrument {
+    width: min(34vw, 62dvh);
   }
 
   .shelf {

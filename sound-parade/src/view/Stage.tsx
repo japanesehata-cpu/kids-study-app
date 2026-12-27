@@ -18,23 +18,25 @@ interface Props {
   pose: Pose
   cocoLabel: string
   onCoco: () => void
-  /** She has something to offer: an arrow shows it. */
-  inviting?: boolean
+  /** What touching her does now, if anything: hear it again, or go. */
+  offer?: 'note' | 'arrow'
   petals?: boolean
   onNext?: () => void
 }
 
 /** The street with the row in front and ココ behind it. */
-export function Stage({ place, children, size, rolling, pose, cocoLabel, onCoco, inviting = false, petals = false, onNext }: Props) {
+export function Stage({ place, children, size, rolling, pose, cocoLabel, onCoco, offer, petals = false, onNext }: Props) {
   const coco = usePress(onCoco)
   return (
     <div className="stage">
       <Scenery place={place} rolling={rolling} />
       <button type="button" className="plain-button coco" aria-label={cocoLabel} {...coco}>
         <ConductorArt pose={pose} />
-        <span className={`coco-play${inviting ? '' : ' gone'}`}>
-          <IconArt icon="arrow" />
-        </span>
+        {offer && (
+          <span className={`coco-play ${offer}`}>
+            <IconArt icon={offer} />
+          </span>
+        )}
       </button>
       {onNext && (
         <motion.span className="next-place" initial={{ scale: 0 }} animate={{ scale: [0, 1.15, 1] }} transition={{ duration: 0.5 }}>

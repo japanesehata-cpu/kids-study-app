@@ -1,16 +1,16 @@
 import { motion, useAnimationControls } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { useTouch } from '../lib/useTouch'
-import { MANNERS, type Friend, type Instrument } from '../rules/members'
-import { EIGHTH_SECONDS, TURN, hopsOf } from '../rules/score'
+import { SIZES, type Member } from '../rules/members'
+import { EIGHTH_SECONDS, TURN, beatsOf } from '../rules/score'
 import { InstrumentArt } from './art'
 import { FriendArt } from './FriendArt'
-import { IconArt } from './IconArt'
+import { Marks } from './Marks'
 
 /** One hop for every note, as long as the friend's turn. */
-function hopping(friend: Friend) {
-  const beats = hopsOf(friend)
-  const high = beats.length === 1 ? 30 : 20
+function hopping(count: number) {
+  const beats = beatsOf(count)
+  const high = count === 1 ? 30 : count < 5 ? 20 : 11
   const y: string[] = ['0%']
   const times: number[] = [0]
   beats.forEach((beat, i) => {
@@ -25,70 +25,57 @@ function hopping(friend: Friend) {
   })
   return { y: [...y, '0%'], transition: { duration: TURN * EIGHTH_SECONDS, times: [...times, 1], ease: 'easeInOut' as const } }
 }
+const HOP = { y: ['0%', '-22%', '0%'], transition: { duration: 0.24, ease: 'easeInOut' as const } }
 
 interface Props {
-  friend: Friend
-  /** `null`: the hands are still empty. */
-  instrument: Instrument | null
-  /** Hops whenever one of these grows: its turn in the parade, and its coming into the row. */
+  member: Member
+  /** How many notes stand below it. */
+  marks: number
+  /** Hops its whole turn whenever this grows. */
   cue: number
-  entry?: number
+  /** Hops once whenever this grows: its instrument was hit. */
+  hits?: number
+  lit?: number
   label: string
   onTouch: () => void
-  chosen?: boolean
-  /** Hops on and on, to be noticed. */
-  waving?: boolean
+  /** Light at its feet: `chosen` for the one to change, `turn` for the one who has not played. */
+  light?: 'chosen' | 'turn'
+  /** Which repeat it belongs to, once that is to be seen. */
+  unit?: number
 }
 
 /** One of the row. */
-export function Performer({ friend, instrument, cue, entry = 0, label, onTouch, chosen = false, waving = false }: Props) {
+export function Performer({ member, marks, cue, hits = 0, lit, label, onTouch, light, unit }: Props) {
+  const { friend, instrument, count } = member
   const controls = useAnimationControls()
   const [touches, setTouches] = useState(0)
   // The cue falls back to zero when the turn is over, which is nothing to hop for.
-  const [seen, setSeen] = useState({ cue, entry })
-  if (cue > seen.cue || entry > seen.entry) setSeen({ cue: Math.max(cue, seen.cue), entry: Math.max(entry, seen.entry) })
-  const hops = `${seen.cue}-${seen.entry}-${touches}`
-  const still = hops === '0-0-0'
+  const [seen, setSeen] = useState({ cue, hits, touches, byHit: false })
+  if (cue > seen.cue || touches > seen.touches) setSeen({ cue: Math.max(cue, seen.cue), hits, touches, byHit: false })
+  else if (hits > seen.hits) setSeen({ ...seen, hits, byHit: true })
+  const turns = seen.cue + touches * 100000
   useEffect(() => {
-    if (!still) void controls.start(hopping(friend))
-  }, [hops, still, friend, controls])
+    if (turns > 0) void controls.start(hopping(count))
+    // Only a new turn counts: a changed number of notes is told by `hits`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turns, controls])
+  useEffect(() => {
+    if (hits > 0) void controls.start(HOP)
+  }, [hits, controls])
   const touch = useTouch(() => {
-    setTouches((n) => n + 1)
+    if (light !== 'turn') setTouches((n) => n + 1)
     onTouch()
   })
+  const ground = unit === undefined ? (light ?? '') : `unit unit-${unit % 2}`
   return (
-    <button type="button" className={`plain-button performer ${MANNERS[friend].size}${chosen ? ' chosen' : ''}`} aria-label={label} {...touch}>
-      <span className={waving ? 'waving' : undefined}>
-        <motion.span className="performer-body" animate={controls}>
-          <FriendArt friend={friend} />
-          {instrument ? (
-            <span className={`held ${instrument}`}>
-              <InstrumentArt instrument={instrument} />
-            </span>
-          ) : (
-            <span className="held nothing">
-              <IconArt icon="sparkle" />
-            </span>
-          )}
-        </motion.span>
-      </span>
-      {!still && instrument && <RisingNotes key={hops} count={hopsOf(friend).length} />}
+    <button type="button" className={`plain-button performer ${SIZES[friend]} ${ground}`} aria-label={label} {...touch}>
+      <motion.span className="performer-body" animate={controls}>
+        <FriendArt friend={friend} />
+        <span className={`held ${instrument}`}>
+          <InstrumentArt instrument={instrument} />
+        </span>
+      </motion.span>
+      <Marks count={marks} cue={turns} atOnce={seen.byHit} lit={lit} />
     </button>
-  )
-}
-
-/** As many as there are to be heard. */
-function RisingNotes({ count }: { count: number }) {
-  return (
-    <span className="rising" aria-hidden="true">
-      {Array.from({ length: count }, (_, i) => (
-        <motion.span
-          key={i} initial={{ opacity: 0, y: 0, scale: 0.5 }} animate={{ opacity: [0, 1, 1, 0], y: -46, x: (i - (count - 1) / 2) * 17, scale: 1 }}
-          transition={{ duration: 0.9, delay: (i * TURN * EIGHTH_SECONDS) / Math.max(2, count) }}
-        >
-          <IconArt icon="note" />
-        </motion.span>
-      ))}
-    </span>
   )
 }

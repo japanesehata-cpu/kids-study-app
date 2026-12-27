@@ -3,7 +3,7 @@ import { random } from '../lib/random'
 import { newcomerAfter, placeOf } from '../rules/company'
 import type { Round } from '../rules/rounds'
 import { loadSave, writeSave, type Save } from '../state/save'
-import { begin, choose, enter, isFree, march, nextParade, take } from '../state/session'
+import { answer, begin, enter, hit, isFree, march, nextParade } from '../state/session'
 import { FreeScene } from './FreeScene'
 import { prepareInstruments } from './instruments'
 import { ParadeHeader } from './ParadeHeader'
@@ -46,11 +46,11 @@ function ParadeScreen({ onHome }: { onHome: () => void }) {
       {round ? (
         <RoundScene
           key={serial} round={round} place={placeOf(save.parades)} teaching={save.parades === 0 && (won ? save.step - 1 : save.step) === 0}
-          onChoose={(option) => {
-            const result = choose(latest.current, option)
-            if (result.right && !result.save.round) setWon(result.round)
-            update(result.save)
-            return result
+          onAnswer={(count) => {
+            const { save: next, right } = answer(latest.current, count)
+            if (right) setWon(latest.current.round)
+            update(next)
+            return right
           }}
           onNext={() => goOn(latest.current)}
         />
@@ -63,8 +63,8 @@ function ParadeScreen({ onHome }: { onHome: () => void }) {
               update(next)
               return { row: next.row, place }
             }}
-            onTake={(instrument, chosen) => {
-              update(take(latest.current, instrument, chosen))
+            onHit={(instrument, chosen, anew) => {
+              update(hit(latest.current, instrument, chosen, anew))
               return latest.current.row
             }}
             onMarch={() => {
@@ -72,7 +72,7 @@ function ParadeScreen({ onHome }: { onHome: () => void }) {
               update(march(before))
               return before.marched ? null : newcomerAfter(before.parades)
             }}
-            onNext={() => goOn(nextParade(latest.current, random))}
+            onNext={() => goOn(nextParade(latest.current))}
           />
         )
       )}

@@ -1,151 +1,149 @@
+import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
+import { useTouch } from '../lib/useTouch'
 import type { Place } from '../rules/company'
-import { MANNERS, type Member } from '../rules/members'
-import { answerOf, clueOf, isFull, nextPlace, type Round } from '../rules/rounds'
-import { chordAt, turnOf } from '../rules/score'
+import { COUNT_MAX, type Instrument, type Member } from '../rules/members'
+import { answerOf, modelOf, type Round } from '../rules/rounds'
+import { chordAt, noteOf, turnOf } from '../rules/score'
 import { InstrumentArt } from './art'
-import { Choice } from './Choice'
-import { FriendArt } from './FriendArt'
 import { GuideHand } from './GuideHand'
-import { IconArt } from './IconArt'
 import { playNotes } from './instruments'
 import { Performer } from './Performer'
 import { Stage } from './Stage'
-import { FRIEND_NAMES, INSTRUMENT_NAMES, S } from './strings'
+import { INSTRUMENT_NAMES, S } from './strings'
 import { useIdleHint } from './useIdleHint'
 import { usePerformance } from './usePerformance'
 
 const BEFORE_FIRST_MS = 700
-/** The friend's own sound comes first, then everybody's. */
-const AFTER_CHOICE_MS = 1150
+const IDLE_MS = 7000
+const NEVER_MS = 1e9
 
 interface Props {
   round: Round
   place: Place
-  /** The very first round, where the hand shows how to choose. */
+  /** The very first round, where the hand shows how to answer. */
   teaching: boolean
-  onChoose: (option: Member) => { right: boolean; round: Round | null }
+  /** Whether it was right. */
+  onAnswer: (count: number) => boolean
   onNext: () => void
 }
 
-export function RoundScene({ round, place, teaching, onChoose, onNext }: Props) {
-  const { kind, members, open, options } = round
-  const { moment, playing, play, stop } = usePerformance()
-  const [listened, setListened] = useState(false)
-  const [done, setDone] = useState(false)
-  /** The last wrong ones, to shake their heads. */
-  const [noes, setNoes] = useState<Record<number, number>>({})
-  /** The one that has just come in hops at once. */
-  const [entered, setEntered] = useState({ place: -1, serial: 0 })
-  const wait = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const full = isFull(round)
-  const demonstrating = kind === 'copy' && playing && !full
-  const idle = useIdleHint(`${listened}-${round.filled}-${round.misses}`, 7000, 7000)
+/** Listen, find out how often the last one has to sound, hit it as often, and tell ココ. */
+export function RoundScene({ round, place, teaching, onAnswer, onNext }: Props) {
+  const { members, open, unit } = round
+  const size = members.length
+  const model = modelOf(round)
+  const { moment, playing, play } = usePerformance()
+  /** `listen`: they play, the child listens. */
+  const [phase, setPhase] = useState<'listen' | 'hit' | 'compare' | 'finale' | 'done'>('listen')
+  /** So many places have been heard since the listening began. */
+  const [heard, setHeard] = useState(0)
+  const [hits, setHits] = useState(0)
+  /** For the hops: goes on where `hits` stops. */
+  const [touches, setTouches] = useState(0)
+  // Fast fingers can hit again before React has drawn the last one.
+  const count = useRef(0)
 
-  const listen = (now: Round) => {
-    if (now.kind === 'copy') {
-      // After two wrong tries only as far as the friend looked for.
-      play(now.members, { until: now.misses >= 2 ? nextPlace(now) + 1 : undefined }, () => setListened(true))
-    } else {
-      play(now.members.map((m, i) => (i === nextPlace(now) ? null : m)), {}, () => setListened(true))
-    }
+  if (phase === 'listen' && typeof moment.place === 'number' && moment.place >= heard) setHeard(moment.place + 1)
+  // The model shows once more how it goes, and what was hit is wiped away.
+  const showing = phase === 'compare' && moment.place === model && moment.turn > 0
+  if (showing && hits > 0) setHits(0)
+
+  const listen = () => {
+    setPhase('listen')
+    setHeard(0)
+    play(members.map((m, i) => (i === open ? null : m)), {}, () => {
+      setHeard(size)
+      setPhase('hit')
+    })
   }
-
   useEffect(() => {
-    const first = setTimeout(() => listen(round), BEFORE_FIRST_MS)
-    return () => {
-      clearTimeout(first)
-      clearTimeout(wait.current)
-    }
+    const first = setTimeout(listen, BEFORE_FIRST_MS)
+    return () => clearTimeout(first)
     // Once, when the round begins.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const choose = (option: Member, index: number) => {
-    if (full || (kind === 'copy' && (demonstrating || !listened))) return
-    clearTimeout(wait.current)
-    stop()
-    const at = nextPlace(round)
-    playNotes(turnOf(option, chordAt(at, members.length)))
-    const { right, round: next } = onChoose(option)
-    if (!next) return
-    if (!right) {
-      setNoes((n) => ({ ...n, [index]: (n[index] ?? 0) + 1 }))
-      wait.current = setTimeout(() => listen(next), AFTER_CHOICE_MS)
-      return
-    }
-    setEntered((e) => ({ place: at, serial: e.serial + 1 }))
-    if (isFull(next)) wait.current = setTimeout(() => play(next.members, { bandFrom: 0, ending: true }, () => setDone(true)), AFTER_CHOICE_MS)
+  const hit = () => {
+    if (phase !== 'hit') return
+    playNotes([noteOf(members[open], chordAt(open, size), count.current)])
+    count.current = Math.min(COUNT_MAX, count.current + 1)
+    setHits(count.current)
+    setTouches((n) => n + 1)
   }
 
-  const isOpen = (i: number) => open.indexOf(i) >= round.filled
-  const shown = (i: number) => !isOpen(i) || (demonstrating && typeof moment.place === 'number' && i <= moment.place)
+  const askCoco = () => {
+    if (phase !== 'hit') return
+    const tried = count.current
+    if (tried === 0) {
+      listen()
+      return
+    }
+    count.current = 0
+    if (onAnswer(tried)) {
+      setPhase('finale')
+      play(members, { bandFrom: 0, ending: true }, () => setPhase('done'))
+      return
+    }
+    setPhase('compare')
+    const between = Array.from({ length: unit + 1 }, (_, i) => model + i)
+    play(members.map((m, i): Member => (i === open ? { ...m, count: tried } : m)), { places: [...between, model] }, () => {
+      setHits(0)
+      setPhase('hit')
+    })
+  }
+
+  const over = phase === 'finale' || phase === 'done'
+  // Never while they play. In the first round almost at once, but the instrument has to be up.
+  const firstWait = phase !== 'hit' && phase !== 'done' ? NEVER_MS : !teaching || phase === 'done' ? IDLE_MS : hits > 0 ? 2000 : 600
+  const idle = useIdleHint(`${phase}-${hits}`, firstWait, teaching && hits > 0 ? 2000 : IDLE_MS)
   const cueOf = (i: number) => (moment.place === i || moment.place === 'all' ? moment.serial : 0)
-  const entryOf = (i: number) => (entered.place === i ? entered.serial : 0)
-  const clues = clueOf(round)
-  const finale = done || (full && moment.place === 'all')
+  const litOf = (i: number) => {
+    if (i !== model) return 0
+    if (showing) return COUNT_MAX
+    return phase === 'hit' && round.misses >= 2 ? hits : 0
+  }
 
   return (
     <>
       <Stage
-        place={place} size={members.length} pose={finale ? 'joy' : playing && moment.serial % 2 === 1 ? 'down' : 'up'}
-        cocoLabel={S.listen} petals={finale} onNext={done ? onNext : undefined}
-        inviting={listened && !playing && !full}
-        onCoco={() => {
-          if (full) return
-          clearTimeout(wait.current)
-          listen(round)
-        }}
+        place={place} size={size} pose={phase === 'done' || moment.place === 'all' ? 'joy' : playing && moment.serial % 2 === 1 ? 'down' : 'up'}
+        cocoLabel={hits > 0 ? S.answer : S.listen} onCoco={askCoco} offer={phase !== 'hit' ? undefined : hits > 0 ? 'arrow' : 'note'}
+        petals={phase === 'done' || moment.place === 'all'} onNext={phase === 'done' ? onNext : undefined}
       >
-        {members.map((member, i) => (
-          <span key={i} className="slot">
-            {shown(i) ? (
+        {members.map((member, i) => {
+          const waiting = i === open && !over
+          return (
+            <span key={i} className="slot">
               <Performer
-                friend={member.friend} instrument={member.instrument} cue={cueOf(i)} entry={entryOf(i)} label={S.inRow(member)} waving={clues.includes(i) && !playing}
-                onTouch={() => playNotes(turnOf(member, chordAt(i, members.length)))}
+                member={waiting ? { ...member, count: Math.max(1, hits) } : member} cue={waiting && phase !== 'compare' ? 0 : cueOf(i)} hits={waiting ? touches : 0}
+                marks={waiting ? hits : i < heard ? member.count : 0} lit={litOf(i)}
+                label={waiting ? S.yourTurn(member.friend) : S.inRow(member)} light={waiting ? 'turn' : undefined} unit={over ? Math.floor(i / unit) : undefined}
+                onTouch={() => {
+                  if (!waiting && phase === 'hit') playNotes(turnOf(member, chordAt(i, size)))
+                }}
               />
-            ) : (
-              <span className={`spot${moment.place === i || (listened && !playing && i === nextPlace(round)) ? ' lit' : ''}`}>
-                {kind === 'hold' ? (
-                  <Performer friend={member.friend} instrument={null} cue={cueOf(i)} label={S.waiting(member.friend)} onTouch={() => {}} />
-                ) : (
-                  <IconArt icon="sparkle" />
-                )}
-              </span>
-            )}
-          </span>
-        ))}
+            </span>
+          )
+        })}
       </Stage>
-      <div className={`tray options${kind === 'hold' ? ' things' : ''}`} data-count={options.length}>
-        {options.map((option, i) => (
-          <Choice
-            key={i} label={kind === 'hold' ? INSTRUMENT_NAMES[option.instrument] : FRIEND_NAMES[option.friend]} onTouch={() => choose(option, i)}
-            noes={noes[i]} cheer={full && moment.place !== null ? moment.serial : 0} pointed={!full && option === options.find((o) => same(o, answerOf(round)))}
-            gone={isPlaced(round, option)} className={kind === 'hold' ? '' : MANNERS[option.friend].size}
-          >
-            {kind === 'hold' ? (
-              <InstrumentArt instrument={option.instrument} />
-            ) : (
-              <>
-                <FriendArt friend={option.friend} />
-                <span className={`held ${option.instrument}`}>
-                  <InstrumentArt instrument={option.instrument} />
-                </span>
-              </>
-            )}
-          </Choice>
-        ))}
+      <div className="tray one">
+        <BigInstrument instrument={answerOf(round).instrument} away={phase !== 'hit'} touches={touches} onHit={hit} />
       </div>
-      {listened && !playing && !full && (teaching ? <GuideHand key="answer" at="[data-pointed]" /> : idle && <GuideHand key="coco" at=".coco" />)}
-      {done && idle && <GuideHand key="next" at=".next" />}
+      {idle && phase === 'hit' && <GuideHand key={hits > 0 ? 'coco' : 'hit'} at={hits > 0 ? '.coco' : '.big-instrument'} />}
+      {idle && phase === 'done' && <GuideHand key="next" at=".next" />}
     </>
   )
 }
 
-const same = (a: Member, b: Member) => a.friend === b.friend && a.instrument === b.instrument
-
-/** Copied friends walk from below into the row; the others may be needed again. */
-function isPlaced({ kind, members, open, filled }: Round, option: Member): boolean {
-  if (kind === 'copy') return open.slice(0, filled).some((i) => same(members[i], option))
-  return false
+/** The child's own: comes up when it is the child's turn. */
+function BigInstrument({ instrument, away, touches, onHit }: { instrument: Instrument; away: boolean; touches: number; onHit: () => void }) {
+  const touch = useTouch(onHit)
+  return (
+    <button type="button" className={`plain-button big-instrument${away ? ' away' : ''}`} aria-label={INSTRUMENT_NAMES[instrument]} disabled={away} {...touch}>
+      <motion.span key={touches} className="choice-body" initial={false} animate={touches > 0 ? { scale: [0.88, 1.06, 1] } : {}} transition={{ duration: 0.2 }}>
+        <InstrumentArt instrument={instrument} />
+      </motion.span>
+    </button>
+  )
 }

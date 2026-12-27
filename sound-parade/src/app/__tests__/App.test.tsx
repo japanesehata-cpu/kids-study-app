@@ -9,9 +9,10 @@ import { ErrorBoundary } from '../ErrorBoundary'
 beforeEach(() => void stubStorage())
 afterEach(cleanup)
 
-it('tells the parents about the silent switch on the start screen', () => {
+it('tells the parents about the aim and the silent switch on the start screen', () => {
   render(<App />)
   expect(screen.getByText(/マナーモード/)).toBeTruthy()
+  expect(screen.getByText(/きまりを みつけて/)).toBeTruthy()
 })
 
 it('offers the way home after a crash', () => {
@@ -40,7 +41,7 @@ describe('starting over', () => {
   beforeEach(() => {
     stored = stubStorage()
     for (const [key, value] of Object.entries(OTHERS)) stored.set(key, value)
-    writeSave({ ...emptySave(), parades: 9, songs: [[{ friend: 'bear', instrument: 'drum' }]] })
+    writeSave({ ...emptySave(), parades: 9, songs: [[{ friend: 'bear', instrument: 'drum', count: 2 }]] })
     render(<App />)
   })
   const pressButton = (name: string) => fireEvent.click(screen.getByRole('button', { name }))

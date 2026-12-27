@@ -28,6 +28,3 @@ export const newcomerAfter = (parades: number): Newcomer | null => JOINING[parad
 export const PLACES = ['town', 'seaside', 'castle'] as const
 export type Place = (typeof PLACES)[number]
 export const placeOf = (parades: number): Place => PLACES[parades % PLACES.length]
-
-/** docs/functional-design.md 3.4: how many march in a parade of one's own. */
-export const rowSizeOf = (parades: number): number => (parades < 3 ? 4 : 6)

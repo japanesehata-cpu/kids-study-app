@@ -40,7 +40,10 @@ export function StartScreen({ onOpen }: { onOpen: (screen: Screen) => void }) {
         <PictureArt name="music-box" emoji="🎁" />
       </BigButton>
       <Restart onStart={() => onOpen('parade')} />
-      <small className="start-note">{S.muteNote}</small>
+      <small className="start-note">
+        <b>{S.aim}</b>
+        {S.muteNote}
+      </small>
     </div>
   )
 }

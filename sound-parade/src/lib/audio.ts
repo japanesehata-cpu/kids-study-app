@@ -41,7 +41,10 @@ export function getRoom(ctx: BaseAudioContext): AudioNode {
   wet.gain.value = 0.28
   // Several sounds can pile up on one turn; this keeps them from crackling.
   const limiter = ctx.createDynamicsCompressor()
-  limiter.connect(ctx.destination)
+  // It also lifts everything a little, and lets the first moment of a loud chord through.
+  const headroom = ctx.createGain()
+  headroom.gain.value = 0.85
+  limiter.connect(headroom).connect(ctx.destination)
   input.connect(limiter)
   input.connect(convolver).connect(soften).connect(wet).connect(limiter)
   rooms.set(ctx, input)

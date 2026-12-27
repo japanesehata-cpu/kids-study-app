@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { FRIENDS, INSTRUMENTS, MANNERS, type Member } from '../members'
-import { CHORDS, ENDING, RECORDED, ROW_MAX, TURN, chordAt, hopsOf, scoreOf, turnOf } from '../score'
+import { COUNT_MAX, FRIENDS, INSTRUMENTS, type Member } from '../members'
+import { CHORDS, ENDING, RECORDED, ROW_MAX, TURN, beatsOf, chordAt, marchOf, scoreOf, turnOf } from '../score'
 
-const everybody = FRIENDS.flatMap((friend) => INSTRUMENTS.map((instrument): Member => ({ friend, instrument })))
+// With the most notes, which are all the notes there are.
+const everybody = FRIENDS.flatMap((friend) => INSTRUMENTS.map((instrument): Member => ({ friend, instrument, count: COUNT_MAX })))
 const places = Array.from({ length: ROW_MAX }, (_, n) => Array.from({ length: n + 1 }, (_, place) => ({ place, size: n + 1 }))).flat()
 
 it('plays only notes of the chord, whoever stands wherever', () => {
@@ -36,7 +37,7 @@ it('has a recording within five semitones of every note, the band and the last c
 
 it('sounds lower the larger the friend is, on every instrument and in every place', () => {
   const low = (friend: Member['friend'], instrument: Member['instrument'], place: number) =>
-    Math.min(...turnOf({ friend, instrument }, chordAt(place, 6)).map(({ pitch }) => (typeof pitch === 'number' ? pitch : ['low', 'mid', 'high'].indexOf(pitch))))
+    Math.min(...turnOf({ friend, instrument, count: 1 }, chordAt(place, 6)).map(({ pitch }) => (typeof pitch === 'number' ? pitch : ['low', 'mid', 'high'].indexOf(pitch))))
   for (const instrument of INSTRUMENTS) {
     for (let place = 0; place < 6; place++) {
       expect(low('bear', instrument, place)).toBeLessThan(low('rabbit', instrument, place))
@@ -45,19 +46,28 @@ it('sounds lower the larger the friend is, on every instrument and in every plac
   }
 })
 
-it('gives every friend a manner of its own', () => {
-  const manners = FRIENDS.map((f) => JSON.stringify(MANNERS[f]))
-  expect(new Set(manners).size).toBe(FRIENDS.length)
-  for (const friend of FRIENDS) {
-    expect(MANNERS[friend].tune).toHaveLength(MANNERS[friend].beats.length)
-    // One hop for every beat that is heard.
-    expect(new Set(turnOf({ friend, instrument: 'harp' }, 'C').map((n) => n.at))).toEqual(new Set(hopsOf(friend)))
+it('sounds exactly as often as the count says, within the turn', () => {
+  for (const { friend, instrument } of everybody) {
+    for (let count = 1; count <= COUNT_MAX; count++) {
+      const times = turnOf({ friend, instrument, count }, 'C').map((n) => n.at)
+      expect(new Set(times).size).toBe(count)
+      expect(times).toEqual(beatsOf(count))
+      expect(Math.max(...times)).toBeLessThan(TURN)
+    }
   }
 })
 
+it('repeats the unit of one to three friends in the march', () => {
+  const [a, b, c] = everybody
+  expect(marchOf([])).toEqual([])
+  expect(marchOf([a])).toEqual([a, a, a, a])
+  expect(marchOf([a, b])).toEqual([a, b, a, b, a, b])
+  expect(marchOf([a, b, c])).toEqual([a, b, c, a, b, c])
+})
+
 describe('a score', () => {
-  const bear: Member = { friend: 'bear', instrument: 'drum' }
-  const chick: Member = { friend: 'chick', instrument: 'bell' }
+  const bear: Member = { friend: 'bear', instrument: 'drum', count: 1 }
+  const chick: Member = { friend: 'chick', instrument: 'bell', count: 3 }
 
   it('goes from the first place to the last, lap after lap', () => {
     const { turns, length, ending } = scoreOf([bear, chick], { laps: 2, ending: true })
@@ -73,11 +83,12 @@ describe('a score', () => {
     expect(notes.every(({ at }) => at < TURN || at >= 2 * TURN)).toBe(true)
   })
 
-  it('can stop on the way, with the chords of the whole row', () => {
-    const row = [bear, { friend: 'chick', instrument: 'harp' } as Member, bear]
-    const part = scoreOf(row, { until: 2 })
-    expect(part.length).toBe(2 * TURN)
-    expect(part.notes).toEqual(scoreOf(row).notes.filter(({ at }) => at < 2 * TURN))
+  it('can play only some places, with the chords of the whole row', () => {
+    const row: Member[] = [bear, { friend: 'chick', instrument: 'harp', count: 2 }, bear]
+    const part = scoreOf(row, { places: [1, 2, 1] })
+    expect(part.turns.map(({ place }) => place)).toEqual([1, 2, 1])
+    expect(part.length).toBe(3 * TURN)
+    expect(part.notes.filter(({ at }) => at < TURN)).toEqual(turnOf(row[1], chordAt(1, 3)))
   })
 
   it('changes with the order', () => {

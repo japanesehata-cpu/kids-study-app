@@ -1,102 +1,84 @@
-import { describe, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import { seeded } from '../../lib/__tests__/seeded'
-import { JOINING, companyAfter, newcomerAfter, placeOf, rowSizeOf } from '../company'
+import { JOINING, companyAfter, newcomerAfter, placeOf } from '../company'
 import { MAX_LEVEL, adapt } from '../level'
-import { FRIENDS, INSTRUMENTS, MANNERS, favouriteOf, sameMember, type Member } from '../members'
-import { ROUND_KINDS, clueOf, kindsOf, makeRound, type Round, type RoundKind } from '../rounds'
+import { FRIENDS, INSTRUMENTS, SIZES, favouriteOf } from '../members'
+import { answerOf, levelOf, makeRound, modelOf, type Round } from '../rounds'
 
 const LEVELS = Array.from({ length: MAX_LEVEL + 1 }, (_, i) => i)
-/** Many rounds of a kind, for every level and every company there can be. */
-function* rounds(kind: RoundKind) {
+/** Many rounds, for every level and every company there can be. */
+function* rounds() {
   const random = seeded(7)
   for (const level of LEVELS) {
     for (let parades = 0; parades <= JOINING.length; parades++) {
       const company = companyAfter(parades)
-      for (let i = 0; i < 25; i++) yield { level, company, round: makeRound({ kind, level, company, last: null }, random) }
+      for (let i = 0; i < 40; i++) yield { level, company, round: makeRound({ level, company, last: null }, random) }
     }
   }
 }
 
-describe.each(ROUND_KINDS)('every round of %s', (kind) => {
-  it('offers the answer exactly once, and nobody who has not come yet', () => {
-    for (const { round, company } of rounds(kind)) {
-      expect(round.options.length).toBeGreaterThanOrEqual(2)
-      for (const place of round.open) expect(round.options.filter((o) => sameMember(o, round.members[place]))).toHaveLength(1)
-      for (const { friend, instrument } of [...round.members, ...round.options]) {
-        expect(company.friends).toContain(friend)
-        expect(company.instruments).toContain(instrument)
-      }
-      const shown = round.options.map((o) => (kind === 'hold' ? o.instrument : o.friend))
-      expect(new Set(shown).size).toBe(shown.length)
-    }
-  })
-})
-
-/** Found without looking at how the round was made: the shortest repeat that fits all but the open place. */
-function solve({ members, open: [open] }: Round, same: (a: Member, b: Member) => boolean): Member[] {
-  for (let period = 1; period <= open; period++) {
-    const fits = members.every((m, i) => i === open || members.every((n, j) => j === open || (i - j) % period !== 0 || same(m, n)))
-    if (fits) return members.filter((_, i) => i !== open && (i - open) % period === 0)
+/** Found without looking at how the round was made: the shortest repeat that fits what is heard. */
+function solve({ members, open }: Round): number[] {
+  for (let period = 1; period < members.length; period++) {
+    const same = (i: number, j: number) => (i - j) % period !== 0 || members[i].count === members[j].count
+    const heard = members.map((_, i) => i).filter((i) => i !== open)
+    if (heard.every((i) => heard.every((j) => same(i, j)))) return heard.filter((i) => (i - open) % period === 0).map((i) => members[i].count)
   }
   return []
 }
 
-it.each(['next', 'hold'] as const)('%s follows a repeat that is seen in full before the open place', (kind) => {
-  const same = kind === 'hold' ? (a: Member, b: Member) => a.instrument === b.instrument : sameMember
-  for (const { round } of rounds(kind)) {
-    expect(round.open).toHaveLength(1)
-    const found = solve(round, same)
+it('has one answer, which follows from what is heard', () => {
+  for (const { round } of rounds()) {
+    const found = solve(round)
     expect(found.length).toBeGreaterThan(0)
-    expect(same(found[0], round.members[round.open[0]])).toBe(true)
-    // The first repeat stands complete before it.
-    const before = round.members.slice(0, round.open[0])
-    for (const member of round.members) expect(before.some((b) => same(b, member))).toBe(true)
+    expect(new Set(found)).toEqual(new Set([answerOf(round).count]))
   }
 })
 
-it('holds instruments with friends who are all different, so that only the instruments repeat', () => {
-  for (const { round } of rounds('hold')) expect(new Set(round.members.map((m) => m.friend)).size).toBe(round.members.length)
-})
-
-it('copies friends who are all different', () => {
-  for (const { round } of rounds('copy')) {
-    expect(new Set(round.members.map((m) => m.friend)).size).toBe(round.members.length)
-    expect(round.open).toEqual(round.members.map((_, i) => i))
+it('lets a whole repeat be heard before the open place, with the model in it', () => {
+  for (const { round } of rounds()) {
+    expect(round.open).toBeGreaterThanOrEqual(round.unit)
+    expect(modelOf(round)).toBeGreaterThanOrEqual(0)
+    expect(round.members[modelOf(round)].count).toBe(answerOf(round).count)
   }
 })
 
-it('takes friends of different sizes for the first patterns', () => {
-  for (const { round, level } of rounds('next')) {
-    if (level < 2) expect(MANNERS[round.members[0].friend].size).not.toBe(MANNERS[round.members[1].friend].size)
-  }
+it('asks for one to three, and for four only at the last level', () => {
+  const asked = LEVELS.map(() => new Set<number>())
+  for (const { round, level } of rounds()) for (const { count } of round.members) asked[level].add(count)
+  expect(asked.map((counts) => [...counts].sort())).toEqual([[1, 2, 3], [1, 2, 3], [1, 2, 3], [1, 2, 3], [1, 2, 3, 4]])
 })
 
-it('does not ask for the same answer twice in a row', () => {
-  const random = seeded(11)
-  for (const kind of ROUND_KINDS) {
-    let last: Member | null = null
-    for (let i = 0; i < 200; i++) {
-      const round: Round = makeRound({ kind, level: i % 5, company: companyAfter(11), last }, random)
-      const answer = round.members[round.open[0]]
-      if (last) expect(kind === 'hold' ? answer.instrument !== last.instrument : answer.friend !== last.friend).toBe(true)
-      last = answer
+it('gives everybody the same instrument, and from the third level on nothing but the counts differs', () => {
+  for (const { round, level, company } of rounds()) {
+    const friends = new Set(round.members.map((m) => m.friend))
+    expect(new Set(round.members.map((m) => m.instrument)).size).toBe(1)
+    expect(friends.size).toBe(level >= 2 ? 1 : 2)
+    if (level >= 1) expect(new Set(round.members.map((m) => m.count)).size).toBeGreaterThan(1)
+    if (level < 2) expect(SIZES[round.members[0].friend]).not.toBe(SIZES[round.members[1].friend])
+    for (const { friend, instrument } of round.members) {
+      expect(company.friends).toContain(friend)
+      expect(company.instruments).toContain(instrument)
     }
   }
 })
 
-it('shows after two wrong tries where the same one stands already', () => {
-  for (const { round } of rounds('next')) {
-    expect(clueOf({ ...round, misses: 1 })).toEqual([])
-    const clues = clueOf({ ...round, misses: 2 })
-    expect(clues.length).toBeGreaterThan(0)
-    for (const i of clues) expect(sameMember(round.members[i], round.members[round.open[0]])).toBe(true)
+it('never has the same answer or instrument twice in a row', () => {
+  const random = seeded(11)
+  let last = null
+  for (let i = 0; i < 400; i++) {
+    const answer = answerOf(makeRound({ level: i % 5, company: companyAfter(i % 12), last }, random))
+    if (last) {
+      expect(answer.count).not.toBe(last.count)
+      expect(answer.instrument).not.toBe(last.instrument)
+    }
+    last = answer
   }
 })
 
-it('has all three kinds in every parade from the fourth on', () => {
-  const random = seeded(5)
-  expect(kindsOf(0, random)).toEqual(['next', 'next', 'next'])
-  for (let parades = 3; parades < 60; parades++) expect(kindsOf(parades, random).sort()).toEqual([...ROUND_KINDS].sort())
+it('warms up with one level less', () => {
+  expect([0, 1, 2].map((step) => levelOf(1, step))).toEqual([0, 1, 1])
+  expect([0, 1, 2].map((step) => levelOf(0, step))).toEqual([0, 0, 0])
 })
 
 it('brings everybody along, one after each parade, and then goes on without an end', () => {
@@ -113,7 +95,6 @@ it('brings everybody along, one after each parade, and then goes on without an e
   expect([...all.instruments].sort()).toEqual([...INSTRUMENTS].sort())
   expect(newcomerAfter(500)).toBeNull()
   expect([0, 1, 2, 3].map(placeOf)).toEqual(['town', 'seaside', 'castle', 'town'])
-  expect([0, 2, 3, 99].map(rowSizeOf)).toEqual([4, 4, 6, 6])
 })
 
 it('gives nobody an instrument that has not come yet', () => {

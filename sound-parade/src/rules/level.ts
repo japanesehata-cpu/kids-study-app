@@ -1,4 +1,6 @@
 export const MAX_LEVEL = 4
+/** Not the easiest: the very first parade shows already what the game is about. */
+export const FIRST_LEVEL = 1
 export const UP_AFTER = 3
 export const DOWN_AFTER = 2
 

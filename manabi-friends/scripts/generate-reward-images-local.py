@@ -54,7 +54,7 @@ REWARDS = {
 # reads only the first 77 tokens, so the backdrop comes right after the object — when it was
 # last it got cut off and the model painted a grey studio gradient that can't be keyed out.
 # White, not a chroma-key green: naming a colour for the backdrop tinted the object itself
-# (green stars and hearts), while white is what the まちがいさがし sprites already key well.
+# (green stars and hearts), while white keys well.
 STYLE = (
     "isolated on a plain pure white background, cute glossy 3d game reward icon, polished, "
     "jewel-like shine, bright highlights, smooth rounded shapes, warm pastel colors, centered"

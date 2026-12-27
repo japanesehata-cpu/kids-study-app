@@ -15,7 +15,6 @@ manabi-friends/
 │   │   ├── characters/      # 案内キャラクターの立ち絵とまばたき差分
 │   │   ├── words/           # えいたんご・かぞえる などの単語の絵
 │   │   ├── spot-pictures/<場面>/ # まちがいさがしの場面の絵と、描き替えの部品
-│   │   ├── spot/            # まちがいさがしの以前の絵（使っていない。消してよいか確認中）
 │   │   └── rewards/         # ごほうび演出の画像
 │   ├── fonts/               # 自前で配信するフォント（使う字だけに絞ったもの）とそのライセンス
 │   └── pwa-icon.png         # ホーム画面のアイコン
@@ -109,6 +108,5 @@ manabi-friends/
 | `tsconfig.json` | TypeScript の設定 |
 | `scripts/image-style-guardrail.mjs` | 画像生成の画風と、使うモデルの方針 |
 | `scripts/spot-pictures.json` | まちがいさがしの場面ごとの、描き替えの位置と大きさの区分 |
-| `scripts/spot-themes.json`・`spot-bg-*.json`・`spot-part-variants.json` | まちがいさがしの以前の絵の生成設定（使っていない） |
 
 `package.json`、リント、テスト、公開の設定、`.env` は全アプリで共用し、ルートに置く（[README](../../README.md#構成)）。

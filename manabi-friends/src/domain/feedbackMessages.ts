@@ -263,7 +263,7 @@ export function buildFeedbackMessage(ctx: FeedbackContext, lang: Lang): Feedback
 export function buildSpotDifferenceFailedFeedback(lang: Lang): FeedbackResult {
   const idx = pickIndex(SPOT_DIFFERENCE_FAILED[lang].length)
   const text = SPOT_DIFFERENCE_FAILED[lang][idx]
-  const cacheKey = lang === 'ja' ? `feedback-spotDifference-failed-${idx}` : undefined
+  const cacheKey = lang === 'ja' ? `failed-mitsu-${idx}` : undefined
   return { text, speech: [{ text, cacheKey }] }
 }
 
@@ -329,7 +329,14 @@ export function enumeratePraiseCacheEntries(character: string): FeedbackCacheEnt
   return entries
 }
 
-/** Everything said for a wrong answer, in one category's voice. */
+/** What the names of a category's result-screen recordings start with. みつ says these, and
+ * the lines for a failed round of まちがいさがし, in the ElevenLabs voice of its praise, so they
+ * are named after the character; the other categories' are made by generate-tts-cache.mjs. */
+export function resultPrefix(category: Category): string {
+  return category === 'spotDifference' ? 'result-mitsu' : `result-${category}`
+}
+
+/** Everything VOICEVOX says for a wrong answer, in one category's voice. */
 export function enumerateFeedbackCacheEntries(category: Category): FeedbackCacheEntry[] {
   const entries: FeedbackCacheEntry[] = []
   const vars = (extra: Record<string, string | number> = {}) => extra
@@ -353,12 +360,6 @@ export function enumerateFeedbackCacheEntries(category: Category): FeedbackCache
       if (afterText) {
         entries.push({ cacheKey: `${prefix}-incorrect-afterstreak-${justBrokeStreak}-${idx}-after`, text: afterText })
       }
-    })
-  }
-
-  if (category === 'spotDifference') {
-    SPOT_DIFFERENCE_FAILED.ja.forEach((text, idx) => {
-      entries.push({ cacheKey: `feedback-spotDifference-failed-${idx}`, text })
     })
   }
 

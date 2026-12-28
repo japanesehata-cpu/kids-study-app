@@ -395,7 +395,11 @@ function buildJobs() {
   // in with the character voice on almost every turn. See enumerateFeedbackCacheEntries in
   // feedbackMessages.ts for the source of truth this is generated from — never hand-edit
   // these entries here, since a mismatch would silently produce the wrong file's audio.
-  for (const { category } of CATEGORY_META) {
+  //
+  // まちがいさがし is left out of this and the result lines below: everything みつ says is
+  // recorded with ElevenLabs instead.
+  const voicevoxCategories = CATEGORY_META.filter(({ category }) => category !== 'spotDifference')
+  for (const { category } of voicevoxCategories) {
     const { name: speakerName, style: styleName } = speakerFor(category)
     for (const { cacheKey, text } of enumerateFeedbackCacheEntries(category)) {
       jobs.push({ cacheKey, text, speakerName, styleName })
@@ -414,7 +418,7 @@ function buildJobs() {
   // a Node-importable domain module.
   const interpolate = (template, vars) =>
     template.replace(/\{(\w+)\}/g, (match, key) => (key in vars ? String(vars[key]) : match))
-  for (const { category } of CATEGORY_META) {
+  for (const { category } of voicevoxCategories) {
     const { name: speakerName, style: styleName } = speakerFor(category)
     const prefix = `result-${category}`
     jobs.push({

@@ -291,7 +291,7 @@ const BASE_THEMES: Record<Exclude<Category, 'kanji2'>, CharacterTheme> = {
       pitch: 1.45,
       rate: 1.08,
       playbackRate: 1.26,
-      voicevoxSpeaker: { name: 'ずんだもん', style: 'ノーマル' },
+      // no VOICEVOX voice: every line みつ says is an ElevenLabs recording (voice-prompts.md)
       kokoroVoice: 'af_kore',
     },
   },
@@ -370,7 +370,7 @@ export const characterThemes: Record<Category, CharacterTheme> = { ...BASE_THEME
 const SPECIAL_VOICE_CREDITS: Record<string, string> = { もち子さん: 'もち子(cv 明日葉よもぎ)' }
 
 /** Every Japanese voice in the published recordings, once: ElevenLabs for the
- * self-introductions, greetings and praise, VOICEVOX for the rest. ずけい is hidden and has none yet. */
+ * self-introductions, greetings, praise and everything みつ says, VOICEVOX for the rest. ずけい is hidden and has none yet. */
 export const VOICE_CREDITS: string[] = [
   'ElevenLabs（elevenlabs.io）',
   ...new Set(

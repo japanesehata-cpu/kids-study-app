@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import type { SetResult } from '../domain/types'
+import { resultPrefix } from '../domain/feedbackMessages'
 import { useI18n } from '../i18n/I18nContext'
 import { subSkillLabelKey } from '../i18n/subSkillLabels'
 import { speak } from '../lib/tts'
@@ -41,7 +42,7 @@ export function ResultScreen({ result, onRetry, onBack, onBackHome }: ResultScre
     // so every reachable combination is pre-rendered per category's voice, the same
     // fix applied to the per-answer feedback that used to be the only cached speech here.
     const cacheable = lang === 'ja'
-    const prefix = `result-${result.category}`
+    const prefix = resultPrefix(result.category)
     const segments: { text: string; cacheKey?: string }[] = [
       { text: t('resultTitle'), cacheKey: cacheable ? `${prefix}-title` : undefined },
       {

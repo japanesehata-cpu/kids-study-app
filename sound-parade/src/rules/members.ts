@@ -23,17 +23,4 @@ export const SIZES: Record<Friend, Size> = {
 export const FRIENDS = Object.keys(SIZES) as Friend[]
 export const INSTRUMENTS: Instrument[] = ['drum', 'bell', 'marimba', 'harp', 'tambourine']
 
-const FAVOURITE: Record<Friend, Instrument> = {
-  bear: 'drum', lion: 'tambourine', dragon: 'drum',
-  sheep: 'harp', rabbit: 'bell', owl: 'harp', kitten: 'marimba', puppy: 'tambourine', unicorn: 'harp',
-  chick: 'bell', penguin: 'tambourine', squirrel: 'marimba',
-}
-
-/** What a friend brings along, as long as it is here already. */
-export function favouriteOf(friend: Friend, instruments: Instrument[]): Instrument {
-  const favourite = FAVOURITE[friend]
-  if (instruments.includes(favourite)) return favourite
-  return SIZES[friend] === 'low' || friend === 'kitten' ? 'drum' : 'bell'
-}
-
 export const sameMember = (a: Member, b: Member): boolean => a.friend === b.friend && a.instrument === b.instrument && a.count === b.count

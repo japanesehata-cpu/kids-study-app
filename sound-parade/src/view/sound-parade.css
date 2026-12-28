@@ -116,17 +116,17 @@
   width: var(--slot);
 }
 
-.row[data-size='2'] .slot,
-.row[data-size='3'] .slot {
-  --slot: min((100cqw - 24px) / 3.4, 28cqh, 160px);
-}
-
-.row[data-size='5'] .slot {
-  --slot: min((100cqw - 24px) / 5, 34cqh, 140px);
-}
-
 .row[data-size='6'] .slot {
   --slot: min((100cqw - 24px) / 6, 34cqh, 126px);
+}
+
+/* Their turn is still to come: the light falls on the one who is asked. */
+.performer {
+  transition: opacity 0.3s;
+}
+
+.slot.later .performer {
+  opacity: 0.45;
 }
 
 /* The friends' arms may overlap a little: their faces count. */
@@ -148,7 +148,6 @@
   background: rgba(150, 110, 90, 0.2);
 }
 
-.performer.chosen::before,
 .performer.turn::before {
   left: 4%;
   bottom: -6%;
@@ -291,42 +290,27 @@
 .tray {
   position: relative;
   z-index: 3;
+  display: grid;
+  place-items: center;
   width: 100%;
+  height: calc(33dvh + env(safe-area-inset-bottom));
+  overflow: hidden;
   padding: 12px 10px calc(env(safe-area-inset-bottom) + 10px);
   border-radius: 28px 28px 0 0;
   background: #fffdf8;
   box-shadow: 0 -4px 0 rgba(200, 160, 130, 0.18);
 }
 
-.choice {
-  position: relative;
-  min-width: 56px;
-  min-height: 56px;
-  cursor: pointer;
-}
-
-.choice:active {
-  transform: scale(0.94);
-}
-
 /* The button itself takes the touch: its picture is drawn anew at every hit, and a finger on
  * a picture that is gone would never be seen to leave. */
-.choice > *,
 .performer > *,
 .big-instrument > * {
   pointer-events: none;
 }
 
-.choice-body {
+.big-instrument-body {
   position: relative;
   display: block;
-}
-
-.one {
-  display: grid;
-  place-items: center;
-  height: calc(33dvh + env(safe-area-inset-bottom));
-  overflow: hidden;
 }
 
 .big-instrument {
@@ -342,72 +326,18 @@
   opacity: 0.35;
 }
 
-.company {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  /* The same from the first friend to the twelfth, so that the street never shrinks. */
-  height: calc(max(41dvh, 268px) + env(safe-area-inset-bottom));
-}
-
-.instruments {
-  display: flex;
-  justify-content: center;
-  gap: 2px;
-  padding-bottom: 4px;
-  border-bottom: 3px dotted #f3dccb;
-}
-
-.instruments .choice {
-  flex: 0 1 72px;
-  height: 58px;
-  padding: 3px;
-}
-
-.instruments .choice-body {
-  height: 100%;
-}
-
-.friends {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-auto-rows: minmax(56px, 1fr);
-  gap: 2px;
-  width: 100%;
-  max-width: 520px;
-  min-height: 0;
-  margin: 0 auto;
-}
-
-/* Few friends may be large. */
-.friends:not(:has(:nth-child(5))) {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-/* Narrow, or high enough for a third line: then they can be larger. */
-@media (max-width: 359px), (min-height: 800px), (orientation: landscape) and (max-height: 500px) {
-  .friends {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-/* As large as the place allows in both directions. */
-.friends .choice {
-  container-type: size;
-}
-
-.friends .choice-body {
-  display: grid;
-  place-items: center;
-  height: 100%;
-}
-
-.friends .friend-art {
-  width: min(100cqw, 80cqh, 120px);
-}
-
-.new {
+/* Somebody new, across from the arrow. */
+.guest {
+  position: absolute;
+  z-index: 5;
+  left: 12px;
+  bottom: 42%;
+  width: 84px;
+  padding: 6px;
+  border-radius: 26px;
+  background: #fffdf8;
+  box-shadow: 0 0 0 4px #ffe08a;
+  cursor: pointer;
   animation: come 0.9s ease-out;
 }
 

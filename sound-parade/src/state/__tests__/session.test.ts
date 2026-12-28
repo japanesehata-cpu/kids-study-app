@@ -2,10 +2,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { stubStorage } from '../../lib/__tests__/memoryStorage'
 import { seeded } from '../../lib/__tests__/seeded'
-import { COUNT_MAX, type Member } from '../../rules/members'
+import { companyAfter } from '../../rules/company'
+import type { Member } from '../../rules/members'
 import { answerOf, type Round } from '../../rules/rounds'
 import { SAVE_KEY, SONGS_MAX, emptySave, loadSave, writeSave, type Save } from '../save'
-import { answer, begin, companyOf, enter, hit, isFree, march, nextParade } from '../session'
+import { answer, begin, isMaking, march, nextParade } from '../session'
 
 const bear: Member = { friend: 'bear', instrument: 'drum', count: 1 }
 const chick: Member = { friend: 'chick', instrument: 'bell', count: 3 }
@@ -33,61 +34,32 @@ it('plays parade after parade until everybody is here, and on', () => {
       expect(begin(save, random)).toBe(save)
       save = answer(save, answerOf(save.round!).count).save
     }
-    expect(isFree(save)).toBe(true)
+    expect(isMaking(save)).toBe(true)
     expect(begin(save, random).round).toBeNull()
     expect(nextParade(save)).toBe(save)
-    save = enter(save, companyOf(save).friends[parade % 4], 0).save
-    save = nextParade(march(save))
-    expect(save).toMatchObject({ parades: parade + 1, step: 0, row: [], marched: false })
+    save = nextParade(march(save, [bear, chick]))
+    expect(save).toMatchObject({ parades: parade + 1, step: 0, marched: false })
   }
-  expect(companyOf(save).friends).toHaveLength(12)
+  expect(companyAfter(save.parades).friends).toHaveLength(12)
   expect(save.level).toBe(4)
 })
 
 describe("one's own parade", () => {
-  it('takes three friends in, and then in the place of the chosen one', () => {
-    let save = free
-    for (const friend of ['bear', 'chick', 'chick'] as const) {
-      const next = enter(save, friend, 0)
-      expect(next.place).toBe(save.row.length)
-      save = next.save
-    }
-    expect(save.row.map((m) => m.count)).toEqual([1, 1, 1])
-    save = hit(hit(save, 'drum', 1, true), 'drum', 1, false)
-    const { save: changed, place } = enter(save, 'kitten', 1)
-    expect(place).toBe(1)
-    // The instrument and the count stay in the row.
-    expect(changed.row).toMatchObject([{ friend: 'bear' }, { friend: 'kitten', instrument: 'drum', count: 2 }, { friend: 'chick' }])
-  })
-
-  it('counts the hits, from one again when they begin anew or on another instrument', () => {
-    let save: Save = { ...free, row: [bear, chick] }
-    const counts = (instrument: Member['instrument'], anew: boolean) => {
-      save = hit(save, instrument, 1, anew)
-      return save.row[1]
-    }
-    expect(counts('bell', true).count).toBe(1)
-    for (let n = 2; n <= COUNT_MAX; n++) expect(counts('bell', false).count).toBe(n)
-    expect(counts('bell', false).count).toBe(COUNT_MAX)
-    expect(counts('drum', false)).toMatchObject({ instrument: 'drum', count: 1 })
-    expect(save.row[0]).toEqual(bear)
-    expect(hit(save, 'bell', 5, true)).toBe(save)
-  })
-
-  it('brings one newcomer, however often it marches', () => {
-    expect(march(free)).toBe(free)
-    const once = march({ ...free, row: [bear] })
-    expect(companyOf(once).instruments).toContain('marimba')
-    expect(companyOf(march({ ...once, row: [chick] }))).toEqual(companyOf(once))
+  it('marches only when both are decided about, and only after the rounds', () => {
+    expect(march(free, [])).toBe(free)
+    expect(march(free, [bear])).toBe(free)
+    const early = emptySave()
+    expect(march(early, [bear, chick])).toBe(early)
+    expect(march(free, [bear, chick])).toMatchObject({ marched: true, step: 3, parades: 0 })
   })
 
   it('keeps the six newest songs as they marched, and the same one only once', () => {
-    let save = march(march({ ...free, row: [bear, chick] }))
+    let save = march(march(free, [bear, chick]), [bear, chick])
     expect(save.songs).toEqual([[bear, chick, bear, chick, bear, chick]])
     // Another count is another song.
-    for (let n = 1; n <= 8; n++) save = march({ ...save, row: [{ ...bear, count: (n % 6) + 1 }] })
+    for (let n = 1; n <= 8; n++) save = march(save, [{ ...bear, count: (n % 6) + 1 }, chick])
     expect(save.songs).toHaveLength(SONGS_MAX)
-    expect(save.songs[0]).toEqual(Array(4).fill({ ...bear, count: 3 }))
+    expect(save.songs[0].map((m) => m.count)).toEqual([3, 3, 3, 3, 3, 3])
   })
 })
 
@@ -104,7 +76,7 @@ describe('the save', () => {
   it.each([
     begin(emptySave(), seeded(1)),
     { ...begin({ ...emptySave(), parades: 7, step: 1, level: 4 }, seeded(2)), streak: 2, songs: [[bear], [chick, bear]], last: bear },
-    { ...free, parades: 4, row: [bear, chick, rabbit], marched: true, songs: [[chick]] },
+    { ...free, parades: 4, marched: true, songs: [[chick]] },
   ] as Save[])('comes back as it was', (save) => {
     writeSave(save)
     expect(loadSave()).toEqual(save)
@@ -120,7 +92,9 @@ describe('the save', () => {
       ...emptySave(), parades: 9, step: 1, songs: [[bear, { friend: 'squirrel', instrument: 'harp', count: 4 }]],
     })
     // Whoever had marched already may still go on.
-    expect(load({ version: 1, parades: 2, step: 3, row: [old('bear', 'drum')], marched: true })).toMatchObject({ step: 3, row: [], marched: true })
+    expect(load({ version: 1, parades: 2, step: 3, row: [old('bear', 'drum')], marched: true })).toEqual({ ...emptySave(), parades: 2, step: 3, marched: true })
+    // A row was once kept, too.
+    expect(load({ ...free, row: [bear, chick, rabbit] })).toEqual(free)
   })
 
   it.each([null, 7, 'x', [], {}])('starts afresh from %j', (raw) => {

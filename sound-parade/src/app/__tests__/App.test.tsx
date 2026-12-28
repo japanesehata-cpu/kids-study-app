@@ -13,6 +13,7 @@ it('tells the parents about the aim and the silent switch on the start screen', 
   render(<App />)
   expect(screen.getByText(/マナーモード/)).toBeTruthy()
   expect(screen.getByText(/きまりを みつけて/)).toBeTruthy()
+  expect(screen.getByText(/じぶんで きまりを つくって/)).toBeTruthy()
 })
 
 it('offers the way home after a crash', () => {

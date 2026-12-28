@@ -22,10 +22,12 @@ interface Props {
   offer?: 'note' | 'arrow'
   petals?: boolean
   onNext?: () => void
+  /** Somebody new beside ココ. */
+  guest?: ReactNode
 }
 
 /** The street with the row in front and ココ behind it. */
-export function Stage({ place, children, size, rolling, pose, cocoLabel, onCoco, offer, petals = false, onNext }: Props) {
+export function Stage({ place, children, size, rolling, pose, cocoLabel, onCoco, offer, petals = false, onNext, guest }: Props) {
   const coco = usePress(onCoco)
   return (
     <div className="stage">
@@ -38,6 +40,7 @@ export function Stage({ place, children, size, rolling, pose, cocoLabel, onCoco,
           </span>
         )}
       </button>
+      {guest}
       {onNext && (
         <motion.span className="next-place" initial={{ scale: 0 }} animate={{ scale: [0, 1.15, 1] }} transition={{ duration: 0.5 }}>
           <BigButton className="icon next" label={S.next} onClick={onNext}>
@@ -45,7 +48,7 @@ export function Stage({ place, children, size, rolling, pose, cocoLabel, onCoco,
           </BigButton>
         </motion.span>
       )}
-      <div className={`row${rolling ? ' marching' : ''}`} data-size={size}>
+      <div className="row" data-size={size}>
         {children}
       </div>
       {petals && <Petals />}

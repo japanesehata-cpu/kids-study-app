@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { random } from '../lib/random'
-import { newcomerAfter, placeOf } from '../rules/company'
+import { placeOf } from '../rules/company'
 import type { Round } from '../rules/rounds'
 import { loadSave, writeSave, type Save } from '../state/save'
-import { answer, begin, enter, hit, isFree, march, nextParade } from '../state/session'
-import { FreeScene } from './FreeScene'
+import { answer, begin, isMaking, march, nextParade } from '../state/session'
 import { prepareInstruments } from './instruments'
+import { MakeScene } from './MakeScene'
 import { ParadeHeader } from './ParadeHeader'
 import { RoundScene } from './RoundScene'
 import { ShelfScreen } from './ShelfScreen'
@@ -55,23 +55,9 @@ function ParadeScreen({ onHome }: { onHome: () => void }) {
           onNext={() => goOn(latest.current)}
         />
       ) : (
-        isFree(save) && (
-          <FreeScene
-            key={serial} save={save}
-            onEnter={(friend, chosen) => {
-              const { save: next, place } = enter(latest.current, friend, chosen)
-              update(next)
-              return { row: next.row, place }
-            }}
-            onHit={(instrument, chosen, anew) => {
-              update(hit(latest.current, instrument, chosen, anew))
-              return latest.current.row
-            }}
-            onMarch={() => {
-              const before = latest.current
-              update(march(before))
-              return before.marched ? null : newcomerAfter(before.parades)
-            }}
+        isMaking(save) && (
+          <MakeScene
+            key={serial} parades={save.parades} marched={save.marched} onMarch={(unit) => update(march(latest.current, unit))}
             onNext={() => goOn(nextParade(latest.current))}
           />
         )

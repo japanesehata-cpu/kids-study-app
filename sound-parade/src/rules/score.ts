@@ -138,7 +138,6 @@ export function scoreOf(row: (Member | null)[], { laps = 1, bandFrom = Infinity,
   return { notes: notes.sort((a, b) => a.at - b.at), turns, ending: ending ? end : null, length: end + (ending ? ENDING : 0) }
 }
 
-/** docs/functional-design.md 3.4: how a unit of one's own becomes a parade. */
-export const UNIT_MAX = 3
-const REPEATS = [0, 4, 3, 2]
-export const marchOf = (unit: Member[]): Member[] => Array.from({ length: REPEATS[unit.length] }, () => unit).flat()
+/** docs/functional-design.md 3.4: so many the child decides about, and the rest repeats them. */
+export const MADE = 2
+export const marchOf = (unit: Member[]): Member[] => Array.from({ length: ROW_MAX }, (_, i) => unit[i % MADE])

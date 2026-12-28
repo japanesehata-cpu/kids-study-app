@@ -2,7 +2,7 @@ import { readJson, removeKey, writeJson } from '../lib/storage'
 import { DOWN_AFTER, FIRST_LEVEL, MAX_LEVEL, UP_AFTER } from '../rules/level'
 import { COUNT_MAX, FRIENDS, INSTRUMENTS, type Friend, type Member } from '../rules/members'
 import { ROUNDS_PER_PARADE, showsRule, type Round } from '../rules/rounds'
-import { ROW_MAX, UNIT_MAX } from '../rules/score'
+import { ROW_MAX } from '../rules/score'
 
 export const SAVE_KEY = 'sound-parade:save:v1'
 export const SONGS_MAX = 6
@@ -16,8 +16,7 @@ export interface Save {
   /** Rounds finished in this parade. After all of them it is time for one's own. */
   step: number
   round: Round | null
-  /** The unit of one's own parade, which the march repeats. */
-  row: Member[]
+  /** One's own parade has marched at least once. */
   marched: boolean
   /** Whole rows as they marched, the newest first. */
   songs: Song[]
@@ -28,7 +27,7 @@ export interface Save {
 }
 
 export function emptySave(): Save {
-  return { version: 2, parades: 0, step: 0, round: null, row: [], marched: false, songs: [], level: FIRST_LEVEL, streak: 0, last: null }
+  return { version: 2, parades: 0, step: 0, round: null, marched: false, songs: [], level: FIRST_LEVEL, streak: 0, last: null }
 }
 
 export function writeSave(save: Save): void {
@@ -58,15 +57,15 @@ function readMember(raw: unknown, old: boolean): Member | null {
 }
 
 /** All or nothing: half a song is a different song. */
-function readRow(raw: unknown, max: number, old = false): Member[] | null {
-  if (!Array.isArray(raw) || raw.length > max) return null
+function readRow(raw: unknown, old = false): Member[] | null {
+  if (!Array.isArray(raw) || raw.length > ROW_MAX) return null
   const row = raw.map((member) => readMember(member, old))
   return row.every((member) => member !== null) ? row : null
 }
 
 function readRound(raw: unknown): Round | null {
   if (!isRecord(raw)) return null
-  const members = readRow(raw.members, ROW_MAX)
+  const members = readRow(raw.members)
   const { unit, open, misses } = raw
   if (!members || !isCount(unit) || unit < 1 || !isCount(open) || open < unit || open >= members.length) return null
   // Without a repeat there would be nothing to find out.
@@ -85,17 +84,16 @@ export function loadSave(): Save {
   const old = raw.version !== 2
   if (isCount(raw.parades)) save.parades = raw.parades
   save.songs = (Array.isArray(raw.songs) ? raw.songs : [])
-    .map((song) => readRow(song, ROW_MAX, old))
+    .map((song) => readRow(song, old))
     .filter((song) => song !== null && song.length > 0)
     .slice(0, SONGS_MAX) as Song[]
   if (isCount(raw.step) && raw.step <= ROUNDS_PER_PARADE) save.step = raw.step
   if (save.step === ROUNDS_PER_PARADE) save.marched = raw.marched === true
-  // Rounds, rows and levels of version 1 mean something else.
+  // Rounds and levels of version 1 mean something else.
   if (old) return save
   if (isCount(raw.level) && raw.level <= MAX_LEVEL) save.level = raw.level
   if (Number.isInteger(raw.streak) && (raw.streak as number) < UP_AFTER && (raw.streak as number) > -DOWN_AFTER) save.streak = raw.streak as number
   save.last = readMember(raw.last, false)
   if (save.step < ROUNDS_PER_PARADE) save.round = readRound(raw.round)
-  else save.row = readRow(raw.row, UNIT_MAX) ?? []
   return save
 }

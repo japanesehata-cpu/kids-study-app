@@ -38,14 +38,16 @@ interface Props {
   lit?: number
   label: string
   onTouch: () => void
-  /** Light at its feet: `chosen` for the one to change, `turn` for the one who has not played. */
-  light?: 'chosen' | 'turn'
+  /** Light at its feet: the child plays for this one. */
+  light?: 'turn'
+  /** Has nothing to play yet when it is touched. */
+  quiet?: boolean
   /** Which repeat it belongs to, once that is to be seen. */
   unit?: number
 }
 
 /** One of the row. */
-export function Performer({ member, marks, cue, hits = 0, lit, label, onTouch, light, unit }: Props) {
+export function Performer({ member, marks, cue, hits = 0, lit, label, onTouch, light, quiet, unit }: Props) {
   const { friend, instrument, count } = member
   const controls = useAnimationControls()
   const [touches, setTouches] = useState(0)
@@ -63,7 +65,7 @@ export function Performer({ member, marks, cue, hits = 0, lit, label, onTouch, l
     if (hits > 0) void controls.start(HOP)
   }, [hits, controls])
   const touch = useTouch(() => {
-    if (light !== 'turn') setTouches((n) => n + 1)
+    if (!quiet) setTouches((n) => n + 1)
     onTouch()
   })
   const ground = unit === undefined ? (light ?? '') : `unit unit-${unit % 2}`

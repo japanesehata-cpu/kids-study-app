@@ -2,8 +2,8 @@ import { expect, it } from 'vitest'
 import { seeded } from '../../lib/__tests__/seeded'
 import { JOINING, companyAfter, newcomerAfter, placeOf } from '../company'
 import { MAX_LEVEL, adapt } from '../level'
-import { FRIENDS, INSTRUMENTS, SIZES, favouriteOf } from '../members'
-import { answerOf, levelOf, makeRound, modelOf, type Round } from '../rounds'
+import { FRIENDS, INSTRUMENTS, SIZES } from '../members'
+import { answerOf, castFor, levelOf, makeRound, modelOf, type Round } from '../rounds'
 
 const LEVELS = Array.from({ length: MAX_LEVEL + 1 }, (_, i) => i)
 /** Many rounds, for every level and every company there can be. */
@@ -108,10 +108,19 @@ it('brings everybody along, one after each parade, and then goes on without an e
   expect([0, 1, 2, 3].map(placeOf)).toEqual(['town', 'seaside', 'castle', 'town'])
 })
 
-it('gives nobody an instrument that has not come yet', () => {
-  for (let parades = 0; parades <= JOINING.length; parades++) {
-    const { instruments } = companyAfter(parades)
-    for (const friend of FRIENDS) expect(instruments).toContain(favouriteOf(friend, instruments))
+it('gives whoever joined last a part in the next parade of one\'s own', () => {
+  const random = seeded(5)
+  for (let parades = 0; parades <= JOINING.length + 2; parades++) {
+    const company = companyAfter(parades)
+    const newest = newcomerAfter(parades - 1)
+    for (let i = 0; i < 30; i++) {
+      const { friends, instrument } = castFor(company, newest, random)
+      expect(friends).toHaveLength(2)
+      expect(SIZES[friends[0]]).not.toBe(SIZES[friends[1]])
+      for (const friend of friends) expect(company.friends).toContain(friend)
+      expect(company.instruments).toContain(instrument)
+      if (newest) expect([...friends, instrument]).toContain(newest)
+    }
   }
 })
 

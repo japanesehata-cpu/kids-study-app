@@ -1,5 +1,5 @@
-import type { Company } from './company'
-import { SIZES, type Friend, type Member } from './members'
+import type { Company, Newcomer } from './company'
+import { SIZES, type Friend, type Instrument, type Member } from './members'
 
 export type Random = () => number
 
@@ -83,9 +83,17 @@ export function makeRound({ level, company, last }: Wanted, random: Random): Rou
 }
 
 /** The first two differ in size, and so clearly in sound. */
-function castOf(friends: Friend[], random: Random): Friend[] {
-  const [first, ...rest] = shuffle(friends, random)
+function castOf(friends: Friend[], random: Random, first = pick(friends, random)): Friend[] {
+  const rest = shuffle(friends.filter((f) => f !== first), random)
   return [first, rest.find((f) => SIZES[f] !== SIZES[first]) ?? rest[0]]
+}
+
+/** Who takes part in a parade of one's own: whoever joined last always does. */
+export function castFor({ friends, instruments }: Company, newest: Newcomer | null, random: Random): { friends: Friend[]; instrument: Instrument } {
+  return {
+    friends: castOf(friends, random, friends.find((f) => f === newest)),
+    instrument: instruments.find((i) => i === newest) ?? pick(instruments, random),
+  }
 }
 
 /** Whether somebody is heard to do the same as one repeat before. Without that there is no

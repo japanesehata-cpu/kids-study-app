@@ -42,6 +42,7 @@ export function StartScreen({ onOpen }: { onOpen: (screen: Screen) => void }) {
       <Restart onStart={() => onOpen('parade')} />
       <small className="start-note">
         <b>{S.aim}</b>
+        <b>{S.aimMake}</b>
         {S.muteNote}
       </small>
     </div>

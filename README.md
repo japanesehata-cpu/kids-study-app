@@ -13,7 +13,7 @@
 | にじの みちづくり | `rainbow-path/` | 虹の道をつないで、ユニコーンをお城まで走らせるパズル | https://japanesehata-cpu.github.io/kids-study-app/rainbow-path/ | [docs](rainbow-path/docs/product-requirements.md) |
 | もりの かくれんぼ | `hide-and-seek/` | 小さな子ども向けの、耳やしっぽから隠れている子を当てるゲーム | https://japanesehata-cpu.github.io/kids-study-app/hide-and-seek/ | [docs](hide-and-seek/docs/product-requirements.md) |
 | こねこの おつかい まほう | `cat-errand/` | 小さな子ども向けの、カードを並べてこねこを歩かせるゲーム | https://japanesehata-cpu.github.io/kids-study-app/cat-errand/ | [docs](cat-errand/docs/product-requirements.md) |
-| おとの パレード | `sound-parade/` | 小さな子ども向けの、動物と楽器を並べて音楽をつくるゲーム | https://japanesehata-cpu.github.io/kids-study-app/sound-parade/ | [docs](sound-parade/docs/product-requirements.md) |
+| おとの パレード | `sound-parade/` | 小さな子ども向けの、音の回数のきまりを見つけて、自分のきまりで行進するゲーム | https://japanesehata-cpu.github.io/kids-study-app/sound-parade/ | [docs](sound-parade/docs/product-requirements.md) |
 
 各アプリの仕様・設計は、そのフォルダーの `docs/` の6ファイルが正です。実装より先にこちらを読んでください。
 

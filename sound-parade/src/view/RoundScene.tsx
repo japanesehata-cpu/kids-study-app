@@ -1,16 +1,14 @@
-import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { useTouch } from '../lib/useTouch'
 import type { Place } from '../rules/company'
-import { COUNT_MAX, type Instrument, type Member } from '../rules/members'
+import { COUNT_MAX, type Member } from '../rules/members'
 import { answerOf, modelOf, type Round } from '../rules/rounds'
 import { chordAt, noteOf, turnOf } from '../rules/score'
-import { InstrumentArt } from './art'
+import { BigInstrument } from './BigInstrument'
 import { GuideHand } from './GuideHand'
 import { playNotes } from './instruments'
 import { Performer } from './Performer'
 import { Stage } from './Stage'
-import { INSTRUMENT_NAMES, S } from './strings'
+import { S } from './strings'
 import { useIdleHint } from './useIdleHint'
 import { usePerformance } from './usePerformance'
 
@@ -118,7 +116,7 @@ export function RoundScene({ round, place, teaching, onAnswer, onNext }: Props) 
               <Performer
                 member={waiting ? { ...member, count: Math.max(1, hits) } : member} cue={waiting && phase !== 'compare' ? 0 : cueOf(i)} hits={waiting ? touches : 0}
                 marks={waiting ? hits : i < heard ? member.count : 0} lit={litOf(i)}
-                label={waiting ? S.yourTurn(member.friend) : S.inRow(member)} light={waiting ? 'turn' : undefined} unit={over ? Math.floor(i / unit) : undefined}
+                label={waiting ? S.yourTurn(member.friend) : S.inRow(member)} light={waiting ? 'turn' : undefined} quiet={waiting} unit={over ? Math.floor(i / unit) : undefined}
                 onTouch={() => {
                   if (!waiting && phase === 'hit') playNotes(turnOf(member, chordAt(i, size)))
                 }}
@@ -127,23 +125,9 @@ export function RoundScene({ round, place, teaching, onAnswer, onNext }: Props) 
           )
         })}
       </Stage>
-      <div className="tray one">
-        <BigInstrument instrument={answerOf(round).instrument} away={phase !== 'hit'} touches={touches} onHit={hit} />
-      </div>
+      <BigInstrument instrument={answerOf(round).instrument} away={phase !== 'hit'} touches={touches} onHit={hit} />
       {idle && phase === 'hit' && <GuideHand key={hits > 0 ? 'coco' : 'hit'} at={hits > 0 ? '.coco' : '.big-instrument'} />}
       {idle && phase === 'done' && <GuideHand key="next" at=".next" />}
     </>
-  )
-}
-
-/** The child's own: comes up when it is the child's turn. */
-function BigInstrument({ instrument, away, touches, onHit }: { instrument: Instrument; away: boolean; touches: number; onHit: () => void }) {
-  const touch = useTouch(onHit)
-  return (
-    <button type="button" className={`plain-button big-instrument${away ? ' away' : ''}`} aria-label={INSTRUMENT_NAMES[instrument]} disabled={away} {...touch}>
-      <motion.span key={touches} className="choice-body" initial={false} animate={touches > 0 ? { scale: [0.88, 1.06, 1] } : {}} transition={{ duration: 0.2 }}>
-        <InstrumentArt instrument={instrument} />
-      </motion.span>
-    </button>
   )
 }

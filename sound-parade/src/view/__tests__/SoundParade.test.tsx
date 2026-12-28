@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../../app/App'
 import { stubStorage } from '../../lib/__tests__/memoryStorage'
 import type { Member } from '../../rules/members'
@@ -38,6 +38,12 @@ const lit = () => document.querySelectorAll('.mark.lit').length
 const hit = (times: number, name = DRUM) => {
   for (let i = 0; i < times; i++) press(name)
 }
+/** In a parade of one's own the instrument is whichever comes up. */
+const big = () => fireEvent.click(document.querySelector('.big-instrument')!)
+const make = (times: number) => {
+  for (let i = 0; i < times; i++) big()
+  press(S.answer)
+}
 const canHit = () => !(button(DRUM) as HTMLButtonElement).disabled
 
 it('goes from the first tap through a whole parade to the next one by tapping alone', () => {
@@ -54,22 +60,19 @@ it('goes from the first tap through a whole parade to the next one by tapping al
     press(S.next)
   }
   expect(loadSave().step).toBe(3)
-  expect(screen.queryByRole('button', { name: 'もっきん' })).toBeNull()
-  press('くま')
-  press('うさぎ')
-  hit(3)
-  expect(marks()).toEqual([1, 3])
-  press(S.march)
-  expect(marks()).toEqual([1, 3, 1, 3, 1, 3])
+  make(1)
+  expect(marks()).toEqual([1, 0, 0, 0, 0, 0])
+  expect(loadSave().marched).toBe(false)
+  make(3)
   // Saved as the march begins, and the newcomer waits for its end.
   expect(loadSave()).toMatchObject({ marched: true })
   expect(loadSave().songs[0].map((m) => m.count)).toEqual([1, 3, 1, 3, 1, 3])
   expect(screen.queryByRole('button', { name: 'もっきん' })).toBeNull()
   wait(LONG)
   expect(button('もっきん')).toBeTruthy()
-  expect(marks()).toEqual([1, 3])
+  expect(marks()).toEqual([1, 3, 1, 3, 1, 3])
   press(S.next)
-  expect(loadSave()).toMatchObject({ parades: 1, step: 0, row: [], marched: false })
+  expect(loadSave()).toMatchObject({ parades: 1, step: 0, marched: false })
   expect(loadSave().round).not.toBeNull()
 })
 
@@ -169,29 +172,87 @@ it('counts a palm once, and fast fingers every time', () => {
   expect(marks()[3]).toBe(4)
 })
 
-it('changes the count, the instrument, and the friend once there are three', () => {
-  start({ step: 3, row: [bear, rabbit, bear] })
-  press(S.inRow(rabbit))
-  hit(2)
-  expect(loadSave().row[1]).toEqual({ friend: 'rabbit', instrument: 'drum', count: 2 })
-  hit(1, INSTRUMENT_NAMES.bell)
-  expect(loadSave().row[1]).toEqual({ friend: 'rabbit', instrument: 'bell', count: 1 })
-  press('ひよこ')
-  expect(loadSave().row).toEqual([bear, { friend: 'chick', instrument: 'bell', count: 1 }, bear])
-})
+describe("one's own parade", () => {
+  it('has nothing but what the rounds have: one instrument, ココ and the row', () => {
+    start({ step: 3, parades: 11 })
+    expect(document.querySelectorAll('.tray button')).toHaveLength(1)
+    expect(document.querySelectorAll('.stage button')).toHaveLength(1 + 6)
+    expect(document.querySelectorAll('.performer.turn')).toHaveLength(1)
+    expect(document.querySelectorAll('.slot.later')).toHaveLength(5)
+  })
 
-it('marches as often as one likes, and nothing changes on the way', () => {
-  start({ step: 3, row: [bear, rabbit] })
-  press(S.march)
-  press('うさぎ')
-  hit(2)
-  expect(loadSave().row).toEqual([bear, rabbit])
-  wait(LONG)
-  press('うさぎ')
-  press(S.march)
-  wait(LONG)
-  expect(loadSave().songs.map((song) => song.length)).toEqual([6, 6])
-  expect(loadSave().row).toHaveLength(3)
+  it('goes on to the next friend only when ココ is told, and not without a hit', () => {
+    start({ step: 3 })
+    press(S.answer)
+    big()
+    big()
+    wait(LONG)
+    expect(marks()).toEqual([2, 0, 0, 0, 0, 0])
+    press(S.answer)
+    // A second tap on ココ is no answer for the second friend.
+    press(S.answer)
+    wait(LONG)
+    expect(loadSave().marched).toBe(false)
+    expect([...document.querySelectorAll('.performer')].map((p) => p.className.includes('turn'))).toEqual([false, true, false, false, false, false])
+  })
+
+  it('shows one after the other how the rule repeats, in two colors, and then marches', () => {
+    start({ step: 3 })
+    make(2)
+    make(4)
+    const units = () => [...document.querySelectorAll('.performer')].map((p) => p.className.match(/unit-\d/)?.[0])
+    expect(marks()).toEqual([2, 4, 0, 0, 0, 0])
+    wait(120 + 2 * 1072 + 200)
+    expect(marks()).toEqual([2, 4, 2, 0, 0, 0])
+    wait(3 * 1072)
+    expect(marks()).toEqual([2, 4, 2, 4, 2, 4])
+    expect(units()).toEqual(['unit-0', 'unit-0', 'unit-1', 'unit-1', 'unit-0', 'unit-0'])
+    // Nothing changes on the way.
+    big()
+    press(S.answer)
+    expect(marks()).toEqual([2, 4, 2, 4, 2, 4])
+  })
+
+  it('can be made anew as often as one likes, with one newcomer', () => {
+    start({ step: 3 })
+    make(9)
+    make(6)
+    wait(LONG)
+    expect(loadSave().songs[0].map((m) => m.count)).toEqual([6, 6, 6, 6, 6, 6])
+    expect(document.querySelectorAll('.guest')).toHaveLength(1)
+    make(1)
+    expect(marks()).toEqual([1, 0, 0, 0, 0, 0])
+    expect(document.querySelectorAll('.guest')).toHaveLength(0)
+    make(2)
+    wait(LONG)
+    expect(document.querySelectorAll('.guest')).toHaveLength(0)
+    expect(loadSave().songs.map((song) => song.length)).toEqual([6, 6])
+    press(S.next)
+    expect(loadSave()).toMatchObject({ parades: 1, step: 0 })
+  })
+
+  it('can be left after a march, also after a visit home', () => {
+    start({ step: 3, marched: true })
+    press(S.next)
+    expect(loadSave()).toMatchObject({ parades: 1, step: 0, marched: false })
+  })
+
+  it('shows the very first time at once what to do, and points at the arrow in the end', () => {
+    start({ step: 3 })
+    wait(700)
+    expect(document.querySelector('.guide-hand')).not.toBeNull()
+    big()
+    expect(document.querySelector('.guide-hand')).toBeNull()
+    wait(2100)
+    expect(document.querySelector('.guide-hand')).not.toBeNull()
+    press(S.answer)
+    make(1)
+    wait(1072 * 11)
+    expect(document.querySelector('.guide-hand')).toBeNull()
+    wait(5000)
+    wait(7100)
+    expect(document.querySelector('.guide-hand')).not.toBeNull()
+  })
 })
 
 it('plays the songs on the shelf', () => {
@@ -230,7 +291,7 @@ it('shows how to answer in the very first round, and later only after a while', 
   expect(hand()).not.toBeNull()
 })
 
-it.each([{ round: ROUND }, { step: 3, row: [bear] }])('shows no writing while playing', (save) => {
+it.each([{ round: ROUND }, { step: 3 }, { step: 3, marched: true }])('shows no writing while playing', (save) => {
   start(save)
   wait(LONG)
   expect(document.body.textContent?.trim()).toBe('')

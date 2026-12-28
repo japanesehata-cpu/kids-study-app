@@ -57,12 +57,9 @@ it('sounds exactly as often as the count says, within the turn', () => {
   }
 })
 
-it('repeats the unit of one to three friends in the march', () => {
-  const [a, b, c] = everybody
-  expect(marchOf([])).toEqual([])
-  expect(marchOf([a])).toEqual([a, a, a, a])
+it('lets the others repeat the two who were decided about', () => {
+  const [a, b] = everybody
   expect(marchOf([a, b])).toEqual([a, b, a, b, a, b])
-  expect(marchOf([a, b, c])).toEqual([a, b, c, a, b, c])
 })
 
 describe('a score', () => {

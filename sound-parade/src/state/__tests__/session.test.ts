@@ -140,6 +140,9 @@ describe('the save', () => {
     { ...round, open: 9 },
     { ...round, open: 1 },
     { ...round, unit: 0 },
+    // Two friends: nothing repeats before the answer.
+    { ...round, members: [bear, { ...chick, count: 1 }], unit: 1, open: 1 },
+    { ...round, members: [bear, bear, bear], unit: 1, open: 2 },
   ])('drops a round that cannot be played, but keeps the friends and songs', (broken) => {
     const songs = [[bear, chick], [{ ...bear, instrument: 'nothing' }], [{ ...bear, count: 7 }], 'x', []]
     expect(load({ ...emptySave(), parades: 5, round: broken, songs, level: 99, streak: 'x', step: -1 })).toMatchObject({

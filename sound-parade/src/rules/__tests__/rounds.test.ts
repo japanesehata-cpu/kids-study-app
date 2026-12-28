@@ -35,6 +35,17 @@ it('has one answer, which follows from what is heard', () => {
   }
 })
 
+it('never asks before the repeat is heard to come back', () => {
+  for (const { round } of rounds()) {
+    expect(round.members.length).toBeGreaterThanOrEqual(4)
+    expect(round.unit).toBeGreaterThan(1)
+    // Counted from what is heard alone, not with the game's own check.
+    const heard = round.members.filter((_, i) => i !== round.open).map((m) => m.count)
+    expect(new Set(heard).size).toBeLessThan(heard.length)
+    expect(new Set(heard).size).toBeGreaterThan(1)
+  }
+})
+
 it('lets a whole repeat be heard before the open place, with the model in it', () => {
   for (const { round } of rounds()) {
     expect(round.open).toBeGreaterThanOrEqual(round.unit)
@@ -54,7 +65,7 @@ it('gives everybody the same instrument, and from the third level on nothing but
     const friends = new Set(round.members.map((m) => m.friend))
     expect(new Set(round.members.map((m) => m.instrument)).size).toBe(1)
     expect(friends.size).toBe(level >= 2 ? 1 : 2)
-    if (level >= 1) expect(new Set(round.members.map((m) => m.count)).size).toBeGreaterThan(1)
+    expect(new Set(round.members.map((m) => m.count)).size).toBeGreaterThan(1)
     if (level < 2) expect(SIZES[round.members[0].friend]).not.toBe(SIZES[round.members[1].friend])
     for (const { friend, instrument } of round.members) {
       expect(company.friends).toContain(friend)

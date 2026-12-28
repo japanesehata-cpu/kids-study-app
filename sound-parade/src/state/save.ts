@@ -1,7 +1,7 @@
 import { readJson, removeKey, writeJson } from '../lib/storage'
 import { DOWN_AFTER, FIRST_LEVEL, MAX_LEVEL, UP_AFTER } from '../rules/level'
 import { COUNT_MAX, FRIENDS, INSTRUMENTS, type Friend, type Member } from '../rules/members'
-import { ROUNDS_PER_PARADE, type Round } from '../rules/rounds'
+import { ROUNDS_PER_PARADE, showsRule, type Round } from '../rules/rounds'
 import { ROW_MAX, UNIT_MAX } from '../rules/score'
 
 export const SAVE_KEY = 'sound-parade:save:v1'
@@ -71,6 +71,8 @@ function readRound(raw: unknown): Round | null {
   if (!members || !isCount(unit) || unit < 1 || !isCount(open) || open < unit || open >= members.length) return null
   // Without a repeat there would be nothing to find out.
   if (!members.every(({ count }, i) => i < unit || count === members[i - unit].count)) return null
+  // Rounds of two friends, from before, had none to hear.
+  if (!showsRule({ members, unit, open })) return null
   return { members, unit, open, misses: isCount(misses) ? misses : 0 }
 }
 

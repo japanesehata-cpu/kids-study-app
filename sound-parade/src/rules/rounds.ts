@@ -16,7 +16,7 @@ export interface Round {
   misses: number
 }
 
-type Pattern = 'A' | 'AB' | 'AAB' | 'ABB' | 'ABC'
+type Pattern = 'AB' | 'AAB' | 'ABB' | 'ABC'
 
 interface Difficulty {
   patterns: Pattern[]
@@ -30,7 +30,8 @@ interface Difficulty {
 
 /** docs/functional-design.md 3.7 */
 export const DIFFICULTIES: Difficulty[] = [
-  { patterns: ['A'], sizes: [2], counts: 3, alike: false, inside: false },
+  // Easier than four: the repeat is heard twice before the answer.
+  { patterns: ['AB'], sizes: [6], counts: 3, alike: false, inside: false },
   { patterns: ['AB'], sizes: [4], counts: 3, alike: false, inside: false },
   { patterns: ['AB'], sizes: [4, 6], counts: 3, alike: true, inside: false },
   { patterns: ['ABC'], sizes: [6], counts: 3, alike: true, inside: false },
@@ -86,6 +87,11 @@ function castOf(friends: Friend[], random: Random): Friend[] {
   const [first, ...rest] = shuffle(friends, random)
   return [first, rest.find((f) => SIZES[f] !== SIZES[first]) ?? rest[0]]
 }
+
+/** Whether somebody is heard to do the same as one repeat before. Without that there is no
+ * rule to find, only a guess. */
+export const showsRule = ({ members, unit, open }: Pick<Round, 'members' | 'unit' | 'open'>): boolean =>
+  unit > 1 && members.some((m, i) => i >= unit && i !== open && i - unit !== open && m.count === members[i - unit].count)
 
 export const answerOf = ({ members, open }: Round): Member => members[open]
 

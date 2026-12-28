@@ -14,7 +14,7 @@ export interface CharacterTheme {
 }
 
 /** One themed mascot per learning category. The portrait art itself lives at
- * public/images/characters/<id>.png (see scripts/generate-character-portraits.mjs). */
+ * public/images/portraits/<id>.png (see scripts/build-portraits.py). */
 const BASE_THEMES: Record<Exclude<Category, 'kanji2'>, CharacterTheme> = {
   addition: {
     id: 'momo',
@@ -340,7 +340,7 @@ const BASE_THEMES: Record<Exclude<Category, 'kanji2'>, CharacterTheme> = {
   },
   // A brand-new mascot, drafted here (id 'kaku', see generate-character-portraits.mjs)
   // but not yet illustrated — GEMINI_API_KEY is still the same expired/invalid key noted
-  // on kanji's/money's themes above. public/images/characters/kaku.png is a lightweight
+  // on kanji's/money's themes above. public/images/portraits/kaku.png is a lightweight
   // placeholder icon (plain geometric shapes, not a full character portrait) generated
   // locally so CharacterPortrait's <img> doesn't break; swap it for the real Gemini
   // portrait once that key is restored.

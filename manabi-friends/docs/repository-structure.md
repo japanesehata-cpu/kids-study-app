@@ -12,13 +12,14 @@ manabi-friends/
 ├── public/                  # ビルドでそのまま配信する静的素材
 │   ├── audio/               # 事前に作った読み上げ音声（.wav）
 │   ├── images/
-│   │   ├── characters/      # 案内キャラクターの立ち絵とまばたき差分
+│   │   ├── portraits/       # 案内キャラクターの立ち絵とまばたき差分
 │   │   ├── words/           # えいたんご・かぞえる などの単語の絵
 │   │   ├── spot-pictures/<場面>/ # まちがいさがしの場面の絵と、描き替えの部品
 │   │   └── rewards/         # ごほうび演出の画像
 │   ├── fonts/               # 自前で配信するフォント（使う字だけに絞ったもの）とそのライセンス
 │   └── pwa-icon.png         # ホーム画面のアイコン
 ├── artwork/spot/            # まちがいさがしの、Gemini で作ったままの絵（配信しない）
+├── artwork/characters/      # 立ち絵の、背景を切り抜く前の絵（配信しない）
 ├── voice/                   # ElevenLabs からダウンロードしたままの音声（配信しない）
 ├── scripts/                 # 開発時だけ使う素材の生成・検査スクリプトと、その設定 JSON
 └── src/
@@ -99,7 +100,7 @@ manabi-friends/
 | スクリプトの共通モジュール・ローカルサーバー | 例外として、役割を表す名詞でよい（既存の名前は変えない） | `gemini-client.mjs`、`image-style-guardrail.mjs`、`remove_bg.py`、`kokoro_server.py` |
 | 音声ファイル | `<種類>-<内容>.wav`（キャッシュのキーと同じ名前） | `answer-counting-hon-1.wav` |
 | まちがいさがしの画像 | 場面は `spot-pictures/<場面>/base.webp`、描き替えは `<描き替え>.webp` | `spot-pictures/beach/melon.webp` |
-| キャラクターの画像 | `characters/<キャラクターid>.png`、差分は `<id>__<差分>.png` | `characters/momo__closed.png` |
+| キャラクターの画像 | `portraits/<キャラクターid>.png`、差分は `<id>__<差分>.png` | `portraits/momo__closed.png` |
 
 ## 5. 主要な設定ファイル
 | ファイル | 役割 |

@@ -39,7 +39,7 @@ export function PeekingMascot({ theme }: { theme: CharacterTheme }) {
   return (
     <img
       className="peeking-mascot"
-      src={`${import.meta.env.BASE_URL}images/characters/${theme.id}.png`}
+      src={`${import.meta.env.BASE_URL}images/portraits/${theme.id}.png`}
       alt=""
       aria-hidden="true"
     />

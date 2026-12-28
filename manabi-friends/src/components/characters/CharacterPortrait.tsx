@@ -89,14 +89,14 @@ export function CharacterPortrait({ theme, mood = 'happy', size = 220, phase = 0
         transition={{ duration, repeat: Infinity, ease: 'easeInOut', delay: -phase }}
       >
         <img
-          src={`${import.meta.env.BASE_URL}images/characters/${theme.id}.png`}
+          src={`${import.meta.env.BASE_URL}images/portraits/${theme.id}.png`}
           alt={theme.id}
           style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
         />
         {BLINK_IDS.has(theme.id) && (
           <img
             className="portrait-blink"
-            src={`${import.meta.env.BASE_URL}images/characters/${theme.id}__closed.png`}
+            src={`${import.meta.env.BASE_URL}images/portraits/${theme.id}__closed.png`}
             alt=""
             aria-hidden="true"
             style={blinkTiming}

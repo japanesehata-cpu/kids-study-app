@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Closed-eye frames for the mascot portraits, from pictures made in the web version of Gemini.
 
-1. `prepare --out DIR` cuts each face out of public/images/characters/<id>.png and writes
+1. `prepare --out DIR` cuts each face out of public/images/portraits/<id>.png and writes
    DIR/in_<id>.png (1024px). Give each one to Gemini and ask for the same picture with only the
    eyes closed (the prompt is PROMPT below); save the results as DIR/out_<id>.<jpg|png>.
 2. `build --out DIR` lines each result up with its portrait and takes ONLY the eye areas
    (scripts/blink-eyes.json) from it, eyebrows included. Every other pixel, and the whole alpha channel, stays the
    portrait's own, so nothing but the eyes moves when the character blinks. Writes
-   DIR/<id>__closed.png and DIR/sheet.png; copy them to public/images/characters/ after looking
+   DIR/<id>__closed.png and DIR/sheet.png; copy them to public/images/portraits/ after looking
    at the sheet.
 
 Needs Pillow, numpy and scipy.
@@ -23,7 +23,7 @@ from scipy import ndimage
 from scipy.optimize import minimize
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CHARACTERS = os.path.join(HERE, "..", "public", "images", "characters")
+CHARACTERS = os.path.join(HERE, "..", "public", "images", "portraits")
 FACE = 280  # side of the cut-out square, in the 480px portrait
 GEN = 1024
 PROMPT = """Edit this image: change ONLY the eyes so that both eyes are gently and happily closed.

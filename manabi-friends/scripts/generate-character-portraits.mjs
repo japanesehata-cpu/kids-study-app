@@ -1,6 +1,6 @@
 // One-off dev script: generates a polished 3D-style hero portrait for each
 // category's mascot character via the Gemini API. The character is rendered
-// on a solid chroma-key backdrop with no shadow; remove_bg.py measures
+// on a solid chroma-key backdrop with no shadow; build-portraits.py measures
 // whatever color that backdrop actually rendered as (the model doesn't
 // reliably hit the exact requested hue) and keys that out — a plain white
 // backdrop can't be cleanly separated from a character whose own palette
@@ -23,7 +23,7 @@ import { generateGeminiImage, geminiCooldown } from './gemini-client.mjs'
 import { CHARACTER_MODEL } from './image-style-guardrail.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const OUTPUT_DIR = path.join(__dirname, '..', 'public', 'images', 'characters')
+const OUTPUT_DIR = path.join(__dirname, '..', 'artwork', 'characters')
 const ICON_SIZE = 480
 
 const args = process.argv.slice(2)
@@ -137,7 +137,7 @@ Avoid: realistic anatomy, realistic skin texture, small eyes, sharp facial featu
 Background: a single solid, flat, evenly-lit bright chroma-key {BG_COLOR} (like a {BG_COLOR} screen), filling the entire background with no gradient, no vignette, no texture. The character appears to float with no ground plane, no drop shadow, no contact shadow, and no reflection of any kind. Centered composition, single character, no text, no watermark, no logos.`
 
 async function generateImage(character) {
-  // remove_bg.py measures the actual rendered background color itself rather than trusting
+  // build-portraits.py measures the actual rendered background color itself rather than trusting
   // this request, so bgColor only needs to steer the model away from the character's own
   // palette in the first place — it doesn't have to be exact.
   const bgColor = character.bgColor ?? 'green'
@@ -146,33 +146,32 @@ async function generateImage(character) {
   return bytes
 }
 
-/** One full generate -> resize -> cutout attempt. remove_bg.py always runs its own
+/** One full generate -> resize -> cutout attempt: the picture as generated goes to
+ * artwork/characters/, the cut-out to public/images/portraits/. build-portraits.py runs a
  * double-check (background residue + face/body cut into) and exits non-zero if either
  * looks wrong, which this surfaces as `warnings` rather than throwing — a failed
  * double-check is expected to happen sometimes (the model is stochastic) and is handled
  * by retrying, not by crashing the whole batch. */
 async function attemptOne(character, outPath) {
   const rawPath = `${outPath}.raw.png`
-  const resizedPath = `${outPath}.resized.png`
   try {
     const bytes = await generateImage(character)
     await writeFile(rawPath, bytes)
-    execFileSync('sips', ['-s', 'format', 'png', '-Z', String(ICON_SIZE), rawPath, '--out', resizedPath], {
+    execFileSync('sips', ['-s', 'format', 'png', '-Z', String(ICON_SIZE), rawPath, '--out', outPath], {
       stdio: 'ignore',
     })
     try {
-      const output = execFileSync('python3', [path.join(__dirname, 'remove_bg.py'), resizedPath, outPath], {
+      const output = execFileSync('python3', [path.join(__dirname, 'build-portraits.py'), '--only', character.id], {
         encoding: 'utf8',
       })
       return { warnings: extractWarnings(output) }
     } catch (err) {
-      // remove_bg.py exits non-zero specifically when its double-check found a problem —
-      // the image was still written to outPath, just flagged.
+      // Exits non-zero when its double-check found a problem — the cut-out was still
+      // written, just flagged.
       return { warnings: extractWarnings(err.stdout ?? '') }
     }
   } finally {
     await unlink(rawPath).catch(() => {})
-    await unlink(resizedPath).catch(() => {})
   }
 }
 
@@ -210,7 +209,7 @@ async function main() {
       }
 
       if (warnings.length === 0) {
-        console.log(`done  ${character.id} -> public/images/characters/${character.id}.png (double-check passed)`)
+        console.log(`done  ${character.id} -> public/images/portraits/${character.id}.png (double-check passed)`)
       } else {
         console.warn(`WARN  ${character.id}: double-check still flags this after ${MAX_ATTEMPTS} attempts — please review it by eye:`)
         for (const w of warnings) console.warn(`  - ${w}`)

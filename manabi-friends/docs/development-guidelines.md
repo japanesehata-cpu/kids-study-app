@@ -73,6 +73,7 @@ npm run dev          # http://localhost:5173/kids-study-app/
 - まちがいさがしの場面は、元の絵（`artwork/spot/<場面>_a.jpeg`）と、それを Web 版の Gemini で9〜10か所だけ描き替えた絵（`<場面>_b.jpeg`）の組で作る。描き替えた所の位置・大きさの区分は `scripts/spot-pictures.json` に書き、`scripts/build-spot-pictures.py` で部品の画像とデータを作る。
   - 描き替える所は互いに重ねない。スマートフォンの幅で見て分からないほど小さい違いは使わない。
   - スクリプトが出す確認用の一覧で、すべての部品の境目と消し残りを目で確かめる。
+- 立ち絵の切り抜きは、背景つきの元の絵（`artwork/characters/<id>.png`）から `scripts/build-portraits.py` で作り直す。切り抜いた後の絵を手で直さない。仕上がりは、白と濃い色の両方の背景に置いて確かめる（穴・フチ・背景色の残りは、白い背景だけでは見落とす）。
 - 目つむりの絵は `scripts/build-blink-portraits.py` で作る。Gemini の絵から変わった所だけを立ち絵に重ね、ほかの画素は立ち絵のままにする。
 
 ## 3. テスト方針

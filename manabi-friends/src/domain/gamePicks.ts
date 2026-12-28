@@ -18,7 +18,16 @@ export type PickSubject =
   | 'money'
   | 'sudokuClassic'
 
-export type MojiScript = 'hiragana' | 'katakana' | 'alphabet'
+/** Subjects that share one card on Home and are switched by tabs on 見本選び, in tab order. */
+const SIBLINGS: PickSubject[][] = [
+  ['hiragana', 'katakana', 'alphabet'],
+  ['kanji', 'kanji2'],
+]
+
+/** The tabs to show for a subject; just the subject itself when it has a card of its own. */
+export function siblingSubjects(subject: PickSubject): PickSubject[] {
+  return SIBLINGS.find((group) => group.includes(subject)) ?? [subject]
+}
 
 /** A small picture of a question the pick really asks — data only, drawn by
  * components/GamePreview.tsx. */

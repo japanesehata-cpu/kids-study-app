@@ -174,7 +174,6 @@ button:not(:disabled):active {
 /* Large tap targets (cards, answer choices) squash less — the same 8% on a full-width
    card reads as a lurch rather than a squish. */
 .category-card:not(:disabled):active,
-.level-button:not(:disabled):active,
 .choice-button:not(:disabled):active {
   scale: 0.96;
 }

@@ -40,11 +40,10 @@ export const dictionary = {
   categoryKanji: { ja: 'かんじ', en: 'Kanji' },
   categoryKanji2: { ja: 'かんじ（2ねんせい）', en: 'Kanji (Grade 2)' },
   categoryAlphabet: { ja: 'アルファベット', en: 'Alphabet' },
-  // Shared home-screen card label for the ひらがな/カタカナ/アルファベット chooser (see
-  // MojiEntryScreen) — hiragana/katakana/alphabet remain fully separate categories
+  // Shared home-screen card label for ひらがな/カタカナ/アルファベット (the tabs of
+  // GamePickScreen) — hiragana/katakana/alphabet remain fully separate categories
   // underneath, each with its own independent level/progress, this is just the entry point.
   categoryMoji: { ja: 'もじ', en: 'Letters' },
-  mojiEntryTitle: { ja: 'どれを れんしゅうする？', en: 'Which one would you like to practice?' },
   categoryClock: { ja: 'とけい', en: 'Clock' },
   categorySpotDifference: { ja: 'まちがい さがし', en: 'Spot the Difference' },
   categoryCounting: { ja: 'かぞえる', en: 'Counter Words' },

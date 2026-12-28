@@ -46,7 +46,7 @@ manabi-friends/
 | パス | 責務 | 置くもの | 置かないもの |
 |---|---|---|---|
 | `docs/` | プロジェクトの北極星となる仕様 | 6種の永続的ドキュメント | 作業メモ、タスク一覧、日付つきの進捗 |
-| `src/screens/` | 1画面分の表示と操作 | `〇〇Screen.tsx`（入口画面は `〇〇EntryScreen.tsx`）と保護者ゲート | 複数の画面で使う部品、問題を作るロジック |
+| `src/screens/` | 1画面分の表示と操作 | `〇〇Screen.tsx`と保護者ゲート | 複数の画面で使う部品、問題を作るロジック |
 | `src/components/` | 複数の画面で使う表示部品 | 演出、キャラクター、時計・盤面・キャンバスなどの部品 | 画面全体、問題の生成や採点 |
 | `src/domain/` | 学習内容とそのルール | 出題範囲のデータ（`〇〇Bank.ts`）、型（`types.ts`）、問題の生成、採点・レベルアップ・復習（`progress.ts`）、読み上げる文の組み立て | React の部品、画面、ブラウザの API を直接呼ぶ処理 |
 | `src/domain/questionGenerators/` | カテゴリごとの問題の生成 | `<カテゴリ>.ts`（レベルに応じた1問を作る関数） | 画面の表示、保存 |
@@ -91,7 +91,7 @@ manabi-friends/
 | 対象 | 規則 | 例 |
 |---|---|---|
 | React の部品・画面 | パスカルケース `.tsx` | `CorrectCelebration.tsx`、`HomeScreen.tsx` |
-| 画面 | 末尾を `Screen`、入口画面は `EntryScreen` | `MojiEntryScreen.tsx` |
+| 画面 | 末尾を `Screen` | `GamePickScreen.tsx` |
 | ロジック・データ | キャメルケース `.ts` | `progress.ts`、`kanjiBank.ts` |
 | 出題範囲のデータ | 末尾を `Bank` | `wordBank.ts`、`counterBank.ts` |
 | 問題の生成 | カテゴリ名と同じ | `questionGenerators/money.ts` |

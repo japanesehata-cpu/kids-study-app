@@ -3,10 +3,11 @@ import {
   GAME_PICKS,
   isQuizPick,
   MAIN_CATEGORY,
+  siblingSubjects,
   type GamePick,
   type PickSubject,
 } from '../domain/gamePicks'
-import type { KanjiGrade } from '../domain/kanjiBank'
+import { getCategoryMeta } from '../domain/categoryMeta'
 import { getLevelDescriptionKey, getSudokuClassicLevelDescriptionKey } from '../domain/levelDescriptions'
 import type { Category, ProgressState } from '../domain/types'
 import type { DictionaryKey } from '../i18n/dictionary'
@@ -16,7 +17,15 @@ import { GamePreview } from '../components/GamePreview'
 import { ScreenTopBar } from '../components/ScreenTopBar'
 import { CharacterIntroButton } from '../components/characters/CharacterIntroButton'
 
-const GRADES: KanjiGrade[] = [1, 2]
+/** What stands on each tab: the letters themselves, so もじ's three can be told apart without
+ * reading their names. `glyph` is spoken by its category's name instead. */
+const TABS: Partial<Record<PickSubject, { glyph: string } | { labelKey: DictionaryKey }>> = {
+  hiragana: { glyph: 'あ' },
+  katakana: { glyph: 'ア' },
+  alphabet: { glyph: 'Aa' },
+  kanji: { labelKey: 'kanjiGrade1Label' },
+  kanji2: { labelKey: 'kanjiGrade2Label' },
+}
 
 /** What a pick is called when it isn't simply a level of its screen's own subject. */
 const MODE_NAME: Partial<Record<Category | 'trace' | 'write' | 'sudokuClassic', DictionaryKey>> = {
@@ -35,8 +44,8 @@ interface GamePickScreenProps {
   subject: PickSubject
   progress: ProgressState
   onPick: (pick: GamePick) => void
-  /** かんじ only: which school year's picks are shown. */
-  onChangeGrade: (grade: KanjiGrade) => void
+  /** もじ (which script) and かんじ (which school year) only: another tab was pressed. */
+  onChangeSubject: (subject: PickSubject) => void
   onBack: () => void
   onHome: () => void
 }
@@ -44,11 +53,11 @@ interface GamePickScreenProps {
 /** 見本選び: the one screen between Home and a game (docs/functional-design.md 3.2). Pictures
  * of the real questions only, no words — reading a screen of level descriptions was where
  * the child stopped. */
-export function GamePickScreen({ subject, progress, onPick, onChangeGrade, onBack, onHome }: GamePickScreenProps) {
+export function GamePickScreen({ subject, progress, onPick, onChangeSubject, onBack, onHome }: GamePickScreenProps) {
   const { t } = useI18n()
   const main = MAIN_CATEGORY[subject]
   const featured = featuredPick(subject, progress)
-  const isKanji = subject === 'kanji' || subject === 'kanji2'
+  const tabs = siblingSubjects(subject)
 
   /** What the picture says, in words, for a screen reader. */
   function pickName(pick: GamePick): string {
@@ -67,23 +76,29 @@ export function GamePickScreen({ subject, progress, onPick, onChangeGrade, onBac
       </ScreenTopBar>
 
       <div className="pick-body">
-        {isKanji && (
-          <div className="set-size-toggle pick-toggle">
-            {GRADES.map((grade) => (
-              <button
-                key={grade}
-                type="button"
-                className={`set-size-button ${(grade === 2) === (subject === 'kanji2') ? 'active' : ''}`.trim()}
-                onClick={() => onChangeGrade(grade)}
-              >
-                {t(grade === 1 ? 'kanjiGrade1Label' : 'kanjiGrade2Label')}
-              </button>
-            ))}
+        {tabs.length > 1 && (
+          <div className="pick-tabs">
+            {tabs.map((tab) => {
+              const face = TABS[tab]!
+              const isGlyph = 'glyph' in face
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  className={`pick-tab ${isGlyph ? 'pick-tab--glyph' : ''} ${tab === subject ? 'active' : ''}`.trim()}
+                  aria-pressed={tab === subject}
+                  aria-label={isGlyph ? t(getCategoryMeta(MAIN_CATEGORY[tab]).labelKey) : undefined}
+                  onClick={() => tab !== subject && onChangeSubject(tab)}
+                >
+                  {isGlyph ? face.glyph : t(face.labelKey)}
+                </button>
+              )
+            })}
           </div>
         )}
 
         <div className="pick-top">
-          <CharacterIntroButton category={main} size={92} waving />
+          <CharacterIntroButton key={main} category={main} size={92} waving />
           <button
             type="button"
             className="pick-card pick-card--featured"

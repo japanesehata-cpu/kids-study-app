@@ -12,9 +12,9 @@ import { LanguageToggle } from '../components/LanguageToggle'
 
 interface HomeScreenProps {
   onSelectCategory: (category: Category) => void
-  onOpenEnglishEntry: () => void
-  onOpenMojiEntry: () => void
-  onOpenKanjiEntry: () => void
+  onOpenEnglish: () => void
+  onOpenMoji: () => void
+  onOpenKanji: () => void
   onOpenParentGate: () => void
 }
 
@@ -22,7 +22,7 @@ interface HomeScreenProps {
 // GamePickScreen) rather than three — englishListening and englishSentence are dropped
 // from every home-screen list and englishSpelling stands in as the shared slot, relabeled
 // below. Likewise ひらがな/カタカナ/アルファベット collapse to one "もじ" card (see
-// MojiEntryScreen) — katakana/alphabet are dropped and hiragana stands in as the shared
+// GamePickScreen's tabs) — katakana/alphabet are dropped and hiragana stands in as the shared
 // slot, relabeled the same way. sudoku and missingOperandAddition/missingOperandSubtraction
 // are also dropped — each is among another category's pictures
 // instead (see GamePickScreen.tsx), not its own home-screen card.
@@ -56,9 +56,9 @@ function greetingFor(hour: number): { key: DictionaryKey; cacheKey: string } {
 
 export function HomeScreen({
   onSelectCategory,
-  onOpenEnglishEntry,
-  onOpenMojiEntry,
-  onOpenKanjiEntry,
+  onOpenEnglish,
+  onOpenMoji,
+  onOpenKanji,
   onOpenParentGate,
 }: HomeScreenProps) {
   const { t, lang } = useI18n()
@@ -137,11 +137,11 @@ export function HomeScreen({
             className="category-card"
             onClick={() =>
               category === 'englishSpelling'
-                ? onOpenEnglishEntry()
+                ? onOpenEnglish()
                 : category === 'hiragana'
-                  ? onOpenMojiEntry()
+                  ? onOpenMoji()
                   : category === 'kanji'
-                    ? onOpenKanjiEntry()
+                    ? onOpenKanji()
                     : onSelectCategory(category)
             }
           >

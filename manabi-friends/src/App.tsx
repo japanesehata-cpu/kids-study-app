@@ -2,13 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { MotionConfig } from 'framer-motion'
 import type { AnswerRecord, Category, Level, ProgressState, SetResult } from './domain/types'
 import { applySetResult, createInitialProgress, loadProgress, persistProgress } from './domain/progress'
-import { GAME_PICKS, isQuizPick, MAIN_CATEGORY, type GamePick, type MojiScript, type PickSubject } from './domain/gamePicks'
+import { GAME_PICKS, isQuizPick, MAIN_CATEGORY, type GamePick, type PickSubject, siblingSubjects } from './domain/gamePicks'
 import type { ClockMode } from './domain/questionGenerators/clock'
 import type { SudokuMode } from './domain/questionGenerators/sudoku'
-import type { KanjiGrade } from './domain/kanjiBank'
 import { I18nProvider } from './i18n/I18nContext'
 import { HomeScreen } from './screens/HomeScreen'
-import { MojiEntryScreen } from './screens/MojiEntryScreen'
 import { KanjiTraceScreen } from './screens/KanjiTraceScreen'
 import { WordTraceScreen } from './screens/WordTraceScreen'
 import { GamePickScreen } from './screens/GamePickScreen'
@@ -42,8 +40,7 @@ const SET_SIZE = 5
 
 type Screen =
   | { name: 'home' }
-  | { name: 'mojiEntry' }
-  | { name: 'kanjiTrace'; grade: KanjiGrade }
+  | { name: 'kanjiTrace'; grade: 1 | 2 }
   | { name: 'wordTrace' }
   | { name: 'gamePick'; subject: PickSubject }
   | { name: 'handwriting'; category: 'hiragana' | 'katakana' | 'alphabet' }
@@ -62,7 +59,7 @@ type Screen =
   | { name: 'progress' }
 
 /** The category whose room a screen is in: its color and pictures fill the backdrop. */
-function roomOf(screen: Screen, kanjiGrade: KanjiGrade): Category | null {
+function roomOf(screen: Screen): Category | null {
   switch (screen.name) {
     case 'quiz':
     case 'result':
@@ -70,9 +67,7 @@ function roomOf(screen: Screen, kanjiGrade: KanjiGrade): Category | null {
     case 'handwritingTrace':
       return screen.category
     case 'gamePick':
-      return MAIN_CATEGORY[screen.subject === 'kanji' && kanjiGrade === 2 ? 'kanji2' : screen.subject]
-    case 'mojiEntry':
-      return 'hiragana'
+      return MAIN_CATEGORY[screen.subject]
     case 'kanjiTrace':
       return 'kanji'
     case 'wordTrace':
@@ -85,13 +80,13 @@ function roomOf(screen: Screen, kanjiGrade: KanjiGrade): Category | null {
 function AppContent({ onRoomChange }: { onRoomChange: (category: Category | null) => void }) {
   const [progress, setProgress] = useState<ProgressState>(() => loadProgress())
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
-  // Remembered across visits to かんじ's 見本選び (which remounts each time) so a child
-  // working on grade 2 isn't bounced back to grade 1 every time they return.
-  const [kanjiGrade, setKanjiGrade] = useState<KanjiGrade>(1)
+  // The tab last chosen on もじ's and かんじ's 見本選び, so a child working on カタカナ or
+  // grade 2 isn't bounced back to the first tab every time they return.
+  const [mojiSubject, setMojiSubject] = useState<PickSubject>('hiragana')
+  const [kanjiSubject, setKanjiSubject] = useState<PickSubject>('kanji')
   // Every screen below Home keeps a "もどる" (back one step) button alongside "ホームへ" (go
   // straight home) — this stack is what makes "one step back" actually mean the screen the
-  // player came from, not always Home, e.g. Quiz -> 見本選び, or
-  // 見本選び -> MojiEntry when that's how a script was reached.
+  // player came from, not always Home, e.g. Quiz -> 見本選び.
   const [, setHistory] = useState<Screen[]>([])
 
   useEffect(() => {
@@ -103,7 +98,7 @@ function AppContent({ onRoomChange }: { onRoomChange: (category: Category | null
     setAtSafePoint(screen.name === 'home')
   }, [screen.name])
 
-  const room = roomOf(screen, kanjiGrade)
+  const room = roomOf(screen)
   useEffect(() => onRoomChange(room), [room, onRoomChange])
 
   // A double tap on any navigation button (a level, ←, ⌂, a result-screen button) used to
@@ -212,8 +207,16 @@ function AppContent({ onRoomChange }: { onRoomChange: (category: Category | null
 
   function handleRestart() {
     setProgress(createInitialProgress())
-    setKanjiGrade(1)
+    setMojiSubject('hiragana')
+    setKanjiSubject('kanji')
     goHome()
+  }
+
+  /** Another tab of the same 見本選び. */
+  function changeSubject(subject: PickSubject) {
+    if (subject === 'kanji' || subject === 'kanji2') setKanjiSubject(subject)
+    else setMojiSubject(subject)
+    replace({ name: 'gamePick', subject })
   }
 
   function openPick(subject: PickSubject, pick: GamePick) {
@@ -226,9 +229,9 @@ function AppContent({ onRoomChange }: { onRoomChange: (category: Category | null
     } else if (subject === 'english') {
       navigate({ name: 'wordTrace' })
     } else if (subject === 'kanji' || subject === 'kanji2') {
-      navigate({ name: 'kanjiTrace', grade: kanjiGrade })
+      navigate({ name: 'kanjiTrace', grade: subject === 'kanji' ? 1 : 2 })
     } else {
-      const category = subject as MojiScript
+      const category = subject as 'hiragana' | 'katakana' | 'alphabet'
       navigate(pick.open === 'trace' ? { name: 'handwritingTrace', category } : { name: 'handwriting', category })
     }
   }
@@ -244,39 +247,30 @@ function AppContent({ onRoomChange }: { onRoomChange: (category: Category | null
               if (category === 'counting') navigate({ name: 'quiz', category, level: 1, setSize: SET_SIZE })
               else if (category in GAME_PICKS) navigate({ name: 'gamePick', subject: category as PickSubject })
             }}
-            onOpenEnglishEntry={() => navigate({ name: 'gamePick', subject: 'english' })}
-            onOpenMojiEntry={() => navigate({ name: 'mojiEntry' })}
-            onOpenKanjiEntry={() => navigate({ name: 'gamePick', subject: 'kanji' })}
+            onOpenEnglish={() => navigate({ name: 'gamePick', subject: 'english' })}
+            onOpenMoji={() => navigate({ name: 'gamePick', subject: mojiSubject })}
+            onOpenKanji={() => navigate({ name: 'gamePick', subject: kanjiSubject })}
             onOpenParentGate={() => navigate({ name: 'parentGate' })}
-          />
-        )
-      case 'mojiEntry':
-        return (
-          <MojiEntryScreen
-            onSelect={(script) => navigate({ name: 'gamePick', subject: script })}
-            onBack={goBack}
-            onHome={goHome}
           />
         )
       case 'kanjiTrace':
         return <KanjiTraceScreen key={screen.grade} grade={screen.grade} onBack={goBack} onHome={goHome} />
       case 'wordTrace':
         return <WordTraceScreen onBack={goBack} onHome={goHome} />
-      case 'gamePick': {
-        const subject = screen.subject === 'kanji' && kanjiGrade === 2 ? 'kanji2' : screen.subject
+      case 'gamePick':
         return (
           <GamePickScreen
             // The 9×9 boards' picks open from ろんり's: a new screen, not the same one changed.
-            key={screen.subject}
-            subject={subject}
+            // Another tab (あ／ア／Aa) is the same one changed.
+            key={siblingSubjects(screen.subject)[0]}
+            subject={screen.subject}
             progress={progress}
-            onPick={(pick) => openPick(subject, pick)}
-            onChangeGrade={setKanjiGrade}
+            onPick={(pick) => openPick(screen.subject, pick)}
+            onChangeSubject={changeSubject}
             onBack={goBack}
             onHome={goHome}
           />
         )
-      }
       case 'handwriting':
         return <HandwritingScreen category={screen.category} onBack={goBack} onHome={goHome} />
       case 'handwritingTrace':

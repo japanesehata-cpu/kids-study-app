@@ -1178,6 +1178,18 @@ export function QuizScreen({
     }
   }
 
+  const nextButton = (
+    <button
+      type="button"
+      className={`primary-button next-button ${selected === null ? 'is-reserved' : ''}`.trim()}
+      onClick={handleNext}
+      disabled={selected === null}
+      aria-hidden={selected === null}
+    >
+      {t('nextButton')}
+    </button>
+  )
+
   const feedbackBlock = selected !== null && (
     <div className="quiz-feedback">
       <div className="quiz-feedback-row">
@@ -1190,6 +1202,7 @@ export function QuizScreen({
         <div className={`feedback-banner ${isCorrectChoice(selected) ? 'correct' : 'incorrect'}`}>
           {feedbackText}
         </div>
+        {isSpotDifference(question) && nextButton}
       </div>
       {isKanji(question) && getKanjiById(question.charId).traceImageId ? (
         // Links the kanji to the real thing it means with a picture instead of
@@ -1284,7 +1297,7 @@ export function QuizScreen({
           onFailed={() => handleSelect(SPOT_DIFFERENCE_FAILED)}
           disabled={selected !== null}
         >
-          {(status, content) => board(prompt(autoSpeech.text, status), content, 'board-layout--low-head')}
+          {(status, content) => board(prompt(autoSpeech.text, status), content, 'board-layout--pictures')}
         </SpotDifferenceBoard>
       )
     }
@@ -1340,8 +1353,7 @@ export function QuizScreen({
       <ProgressStars total={questions.length} index={index} results={answers.map((a) => a.correct)} label={t('quizProgress', { current: index + 1, total: questions.length })} />
 
       <div
-        className={`card-panel quiz-card ${
-          isSpotDifference(question) ||
+        className={`card-panel quiz-card ${isSpotDifference(question) ? 'quiz-card--bleed' : ''} ${
           isSudoku(question) ||
           isMoney(question) ||
           (isLogic(question) && (question.kind === 'pattern' || question.kind === 'oddOneOut'))
@@ -1372,18 +1384,9 @@ export function QuizScreen({
       </div>
 
       {/* Always laid out, hidden until answered: its space is reserved from the start so
-          answering never shrinks or shifts the screen, and nothing ever sits under it. */}
-      <div className="screen-actions">
-        <button
-          type="button"
-          className={`primary-button next-button ${selected === null ? 'is-reserved' : ''}`.trim()}
-          onClick={handleNext}
-          disabled={selected === null}
-          aria-hidden={selected === null}
-        >
-          {t('nextButton')}
-        </button>
-      </div>
+          answering never shrinks or shifts the screen, and nothing ever sits under it.
+          まちがいさがし gives that height to its pictures and has the button in the 問題文の欄. */}
+      {!isSpotDifference(question) && <div className="screen-actions">{nextButton}</div>}
     </div>
   )
 }

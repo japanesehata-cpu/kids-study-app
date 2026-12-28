@@ -218,11 +218,9 @@ export function buildExplanation(
         ? `みじかい はりが${hour}、ながい はりが${minuteHandNumber}を さしているから、${label}だよ。`
         : `The short hand points to ${hour} and the long hand points to ${minuteHandNumber}, so it's ${label}.`
     }
-    case 'spotDifference': {
-      if (correct) return ''
-      const count = question.differences.length
-      return lang === 'ja' ? `ちがうところは ぜんぶで ${count}こ あったよ。` : `There were ${count} differences in total.`
-    }
+    // How many there were was on screen all along.
+    case 'spotDifference':
+      return ''
     case 'counting': {
       const counter = getCounterById(question.counterId)
       const answer = question.answerReading

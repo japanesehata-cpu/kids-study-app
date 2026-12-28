@@ -913,6 +913,17 @@
   flex: 1 0 auto;
 }
 
+/* From one edge of the screen to the other, with no card around it. */
+.card-panel.quiz-card--bleed {
+  width: 100vw;
+  max-width: none;
+  margin-inline: calc(50% - 50vw);
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
 /* Mascot beside the feedback banner rather than stacked under everything — a row costs far
    less height — with the explanation full width below. */
 .quiz-feedback {
@@ -976,8 +987,6 @@
 /* The two pictures one above the other: a phone is taller than it is wide, so full-width
    pictures stacked are far larger than two halves side by side. */
 .spot-difference-board {
-  --gap: clamp(6px, 1.4vh, 14px);
-  flex: 1 1 0;
   min-height: 0;
   width: 100%;
   container-type: size;
@@ -1042,9 +1051,7 @@
   position: relative;
   width: min(100cqw, calc((100cqh - var(--gap)) / 2 * 1.5));
   aspect-ratio: 3 / 2;
-  border-radius: var(--radius-md);
   background-color: var(--color-accent-soft);
-  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 
@@ -1163,9 +1170,47 @@
   gap: clamp(6px, 1.2vh, 14px);
 }
 
-/* まちがいさがし: its two pictures need the room more than one short line of text does. */
-.board-layout--low-head {
-  --head-h: clamp(84px, 13vh, 124px);
+/* まちがいさがし: two 3:2 pictures, each as wide as the screen. They come first, and the
+   問題文の欄 gets what height is left (130px: the top bar, the stars and the gaps). */
+.board-layout--pictures {
+  --gap: 6px;
+  --pictures-h: calc(100vw * 4 / 3 + var(--gap));
+  --head-h: clamp(
+    max(66px, 9vh),
+    calc(100vh - var(--pictures-h) - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
+    130px
+  );
+}
+
+.board-layout--pictures > .quiz-head {
+  flex: 1 0 var(--head-h);
+  padding: 0 clamp(10px, 3vw, 24px);
+}
+
+.board-layout--pictures > .spot-difference-board {
+  flex: 0 1 var(--pictures-h);
+}
+
+.board-layout--pictures .next-button {
+  flex-shrink: 0;
+  padding: 0 14px;
+}
+
+/* The reply shares its row with つぎへ, so it takes all the width there is. */
+.board-layout--pictures .quiz-feedback-row {
+  width: 100%;
+  gap: 8px;
+}
+
+.board-layout--pictures .feedback-banner {
+  flex: 1 1 0;
+  padding: clamp(4px, 1vh, 12px) 8px;
+  line-height: 1.25;
+}
+
+/* できるようになるよ！, the longest word it says, stays on one line. */
+.board-layout--pictures .feedback-banner.incorrect {
+  font-size: calc(min(clamp(14px, 2.2vh, 20px), max(14px, 3.8vw)) * var(--head-fit, 1));
 }
 
 /* 問題文の欄 (QuizScreen, shared by every choice question and なかまはずれ): fixed height, so

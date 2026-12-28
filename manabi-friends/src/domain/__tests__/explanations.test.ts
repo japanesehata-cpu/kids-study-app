@@ -44,7 +44,7 @@ describe('buildExplanation', () => {
     expect(buildExplanation(generateAdditionQuestion(1), 'ja')).toBe('')
     expect(buildExplanation(generateLogicQuestion(4), 'ja')).toBe('')
     expect(buildExplanation(generateSpotDifferenceQuestion(1), 'ja', true)).toBe('')
-    expect(buildExplanation(generateSpotDifferenceQuestion(1), 'ja', false)).toContain('2こ')
+    expect(buildExplanation(generateSpotDifferenceQuestion(1), 'ja', false)).toBe('')
   })
 
   it('names the counter reading only when the sound changes', () => {

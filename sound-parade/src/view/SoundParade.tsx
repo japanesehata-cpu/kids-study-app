@@ -19,8 +19,9 @@ export function SoundParade({ screen, onHome }: { screen: Screen; onHome: () => 
 }
 
 function ParadeScreen({ onHome }: { onHome: () => void }) {
-  const [save, setSave] = useState<Save>(() => begin(loadSave(), random))
-  /** The round just finished, which stays on screen until the arrow is pressed. */
+  // Whoever left after the march comes back to the next parade.
+  const [save, setSave] = useState<Save>(() => begin(nextParade(loadSave()), random))
+  /** The round just finished, which stays on screen until it goes on. */
   const [won, setWon] = useState<Round | null>(null)
   const [serial, setSerial] = useState(0)
   // Two touches can arrive before React has drawn the first, so changes build on this and
@@ -45,7 +46,7 @@ function ParadeScreen({ onHome }: { onHome: () => void }) {
       <ParadeHeader onHome={onHome} step={save.step} />
       {round ? (
         <RoundScene
-          key={serial} round={round} place={placeOf(save.parades)} teaching={save.parades === 0 && (won ? save.step - 1 : save.step) === 0}
+          key={serial} round={round} place={placeOf(save.parades)} teaching={save.parades === 0 && save.step === 0}
           onAnswer={(count) => {
             const { save: next, right } = answer(latest.current, count)
             if (right) setWon(latest.current.round)

@@ -18,11 +18,13 @@ import { usePerformance } from './usePerformance'
 import { useSettled } from './useSettled'
 
 const IDLE_MS = 7000
+/** To meet the newcomer, or to begin once more. */
+const GO_ON_MS = 5000
 const NEVER_MS = 1e9
 
 interface Props {
   parades: number
-  /** This parade has marched before, so that one may go on. */
+  /** This parade has marched before, so that nobody joins again. */
   marched: boolean
   onMarch: (unit: Member[]) => void
   onNext: () => void
@@ -43,6 +45,8 @@ export function MakeScene({ parades, marched, onMarch, onNext }: Props) {
   const [heard, setHeard] = useState(0)
   /** Who has joined with this march, once it is over. */
   const [guest, setGuest] = useState<Newcomer | null>(null)
+  /** Counts whoever was made to sound, for the waiting after the march. */
+  const [sounded, setSounded] = useState(0)
   // Fast fingers can touch again before React has drawn the last one.
   const latest = useRef({ phase: 'make', counts: [] as number[], hits: 0 })
 
@@ -97,8 +101,9 @@ export function MakeScene({ parades, marched, onMarch, onNext }: Props) {
 
   const filling = useSettled(phase === 'make' && hits > 0 ? touches : null, settle)
   const teaching = parades === 0 && !marched
-  const mayGoOn = phase === 'done' || (phase === 'make' && marched && counts.length === 0 && hits === 0)
-  const firstWait = phase === 'march' ? NEVER_MS : teaching && phase === 'make' ? 600 : IDLE_MS
+  // Only what sounds holds it back: a finger on the sky may be asking for the next one.
+  useSettled(phase === 'done' ? sounded : null, onNext, { ms: GO_ON_MS, anyTouch: false })
+  const firstWait = phase !== 'make' ? NEVER_MS : teaching ? 700 : IDLE_MS
   const idle = useIdleHint(`${phase}-${counts.length}-${hits}`, firstWait, IDLE_MS)
 
   return (
@@ -107,8 +112,8 @@ export function MakeScene({ parades, marched, onMarch, onNext }: Props) {
         place={placeOf(parades)} size={ROW_MAX} rolling={rolling}
         pose={phase === 'done' || moment.place === 'all' ? 'joy' : phase === 'march' && moment.serial % 2 === 1 ? 'down' : 'up'}
         cocoLabel={S.answer} onCoco={settle}
-        petals={phase === 'done' || moment.place === 'all'} onNext={mayGoOn ? onNext : undefined}
-        guest={guest && <Guest who={guest} />}
+        petals={phase === 'done' || moment.place === 'all'}
+        guest={guest && <Guest who={guest} onSound={() => setSounded((n) => n + 1)} />}
       >
         {Array.from({ length: ROW_MAX }, (_, i) => {
           const turn = i === open
@@ -122,6 +127,7 @@ export function MakeScene({ parades, marched, onMarch, onNext }: Props) {
                 light={turn ? 'turn' : undefined} quiet={turn || count === 0} filling={turn ? filling : undefined} unit={phase !== 'make' && count > 0 ? Math.floor(i / MADE) : undefined}
                 onTouch={() => {
                   if (turn || count === 0) return
+                  setSounded((n) => n + 1)
                   // During the march, everything fits the chord of the moment.
                   playNotes(turnOf(memberAt(i, count), chordAt(typeof moment.place === 'number' ? moment.place : i, ROW_MAX)))
                 }}
@@ -131,7 +137,7 @@ export function MakeScene({ parades, marched, onMarch, onNext }: Props) {
         })}
       </Stage>
       <BigInstrument instrument={instrument} away={phase === 'march'} touches={touches} onHit={hit} />
-      {idle && phase !== 'march' && hits === 0 && (mayGoOn ? <GuideHand key="next" at=".next" /> : <GuideHand key="hit" at=".big-instrument" />)}
+      {idle && phase === 'make' && hits === 0 && <GuideHand at=".big-instrument" />}
     </>
   )
 }
@@ -139,7 +145,7 @@ export function MakeScene({ parades, marched, onMarch, onNext }: Props) {
 const isInstrument = (who: Newcomer): who is Instrument => INSTRUMENTS.includes(who as Instrument)
 
 /** Somebody new, who comes up beside ココ and sounds. */
-function Guest({ who }: { who: Newcomer }) {
+function Guest({ who, onSound }: { who: Newcomer; onSound: () => void }) {
   const sound = (delay: number) => {
     const member: Pick<Member, 'friend' | 'instrument'> = isInstrument(who) ? { friend: 'unicorn', instrument: who } : { friend: who as Friend, instrument: 'bell' }
     return playNotes(turnOf({ ...member, count: 3 }, 'C'), delay)
@@ -149,7 +155,10 @@ function Guest({ who }: { who: Newcomer }) {
     // Once, when it comes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const touch = useTouch(() => void sound(0))
+  const touch = useTouch(() => {
+    sound(0)
+    onSound()
+  })
   return (
     <button type="button" className="plain-button guest" aria-label={isInstrument(who) ? INSTRUMENT_NAMES[who] : FRIEND_NAMES[who]} {...touch}>
       {isInstrument(who) ? <InstrumentArt instrument={who} /> : <FriendArt friend={who} />}

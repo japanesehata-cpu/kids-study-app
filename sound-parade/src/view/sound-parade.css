@@ -81,20 +81,6 @@
   }
 }
 
-.next-place {
-  position: absolute;
-  z-index: 5;
-  right: 12px;
-  bottom: 42%;
-}
-
-.next {
-  width: 84px;
-  height: 76px;
-  background: var(--pink-pale);
-  font-size: 36px;
-}
-
 /* One line, whatever the number: that is how a pattern shows. The first is on the left. */
 .row {
   position: absolute;
@@ -107,6 +93,14 @@
   align-items: flex-end;
   width: min(100% - 14px, 760px);
   transform: translateX(-50%);
+  /* Nobody pressed anything, so it has to show that these are the next ones. */
+  animation: walk-in 0.7s ease-out;
+}
+
+@keyframes walk-in {
+  from {
+    transform: translateX(calc(-50% + 100cqw));
+  }
 }
 
 .slot {
@@ -350,7 +344,7 @@
   opacity: 0.35;
 }
 
-/* Somebody new, across from the arrow. */
+/* Somebody new. */
 .guest {
   position: absolute;
   z-index: 5;

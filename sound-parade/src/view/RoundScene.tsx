@@ -13,7 +13,10 @@ import { useIdleHint } from './useIdleHint'
 import { usePerformance } from './usePerformance'
 import { useSettled } from './useSettled'
 
-const BEFORE_FIRST_MS = 700
+/** The row has walked in by then (.row in sound-parade.css). */
+const BEFORE_FIRST_MS = 900
+/** To be glad, and to look at the two colors once more. */
+const GO_ON_MS = 2500
 const IDLE_MS = 7000
 const NEVER_MS = 1e9
 
@@ -94,10 +97,12 @@ export function RoundScene({ round, place, teaching, onAnswer, onNext }: Props) 
   }
 
   const filling = useSettled(phase === 'hit' && hits > 0 ? touches : null, settle)
+  // An impatient finger must not hold it back.
+  useSettled(phase === 'done' ? 0 : null, onNext, { ms: GO_ON_MS, anyTouch: false })
 
   const over = phase === 'finale' || phase === 'done'
   // Never while they play. In the first round almost at once, but the instrument has to be up.
-  const firstWait = phase !== 'hit' && phase !== 'done' ? NEVER_MS : !teaching || phase === 'done' ? IDLE_MS : 600
+  const firstWait = phase !== 'hit' ? NEVER_MS : teaching ? 600 : IDLE_MS
   const idle = useIdleHint(`${phase}-${hits}`, firstWait, IDLE_MS)
   const cueOf = (i: number) => (moment.place === i || moment.place === 'all' ? moment.serial : 0)
   const litOf = (i: number) => {
@@ -111,7 +116,7 @@ export function RoundScene({ round, place, teaching, onAnswer, onNext }: Props) 
       <Stage
         place={place} size={size} pose={phase === 'done' || moment.place === 'all' ? 'joy' : playing && moment.serial % 2 === 1 ? 'down' : 'up'}
         cocoLabel={hits > 0 ? S.answer : S.listen} onCoco={settle} listen={phase === 'hit' && hits === 0}
-        petals={phase === 'done' || moment.place === 'all'} onNext={phase === 'done' ? onNext : undefined}
+        petals={phase === 'done' || moment.place === 'all'}
       >
         {members.map((member, i) => {
           const waiting = i === open && !over
@@ -130,8 +135,7 @@ export function RoundScene({ round, place, teaching, onAnswer, onNext }: Props) 
         })}
       </Stage>
       <BigInstrument instrument={answerOf(round).instrument} away={phase !== 'hit'} touches={touches} onHit={hit} />
-      {idle && phase === 'hit' && hits === 0 && <GuideHand key="hit" at=".big-instrument" />}
-      {idle && phase === 'done' && <GuideHand key="next" at=".next" />}
+      {idle && phase === 'hit' && hits === 0 && <GuideHand at=".big-instrument" />}
     </>
   )
 }

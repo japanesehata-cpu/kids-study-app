@@ -17,7 +17,6 @@ export const S = {
   home: 'おうち',
   soundOn: 'おと あり',
   soundOff: 'おと なし',
-  next: 'つぎへ',
   listen: 'もういちど きく',
   answer: 'できた',
   inRow: ({ friend, instrument, count }: Member) => `れつの ${FRIEND_NAMES[friend]} ${INSTRUMENT_NAMES[instrument]} ${count}かい`,

@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type UIEvent } from 'react'
 import type { Category } from '../domain/types'
 import type { DictionaryKey } from '../i18n/dictionary'
 import { CATEGORY_META } from '../domain/categoryMeta'
-import { INTRO_KEY_BY_CATEGORY, selfIntroCacheKey } from '../domain/selfIntro'
 import { useI18n } from '../i18n/I18nContext'
 import { speak, type SpeechLang } from '../lib/tts'
 import { getContext } from '../lib/sfx'
+import { CharacterIntroButton } from '../components/characters/CharacterIntroButton'
 import { CharacterPortrait } from '../components/characters/CharacterPortrait'
 import { characterThemes } from '../components/characters/characterThemes'
 import { LanguageToggle } from '../components/LanguageToggle'
@@ -124,15 +124,6 @@ export function HomeScreen({
     return () => clearInterval(id)
   }, [])
 
-  function handleIntroduce(category: Category) {
-    const speechLang: SpeechLang = lang === 'ja' ? 'ja-JP' : 'en-US'
-    // A pre-rendered file exists only for the Japanese intros (see
-    // scripts/voice-prompts.md) — English already goes through the browser's own
-    // TTS regardless of device, so there's nothing to gain from caching it too.
-    const cacheKey = lang === 'ja' ? selfIntroCacheKey(category) : undefined
-    speak(t(INTRO_KEY_BY_CATEGORY[category]), speechLang, characterThemes[category].voiceProfile, cacheKey)
-  }
-
   return (
     <div className="screen">
       <div className="top-bar top-bar-home">
@@ -157,15 +148,7 @@ export function HomeScreen({
           onScroll={(e: UIEvent<HTMLDivElement>) => updateAtEnd(e.currentTarget)}
         >
           {ALL_CATEGORIES.map((category, i) => (
-            <button
-              key={category}
-              type="button"
-              className={`character-intro-button ${wavingIndex === i ? 'is-waving' : ''}`.trim()}
-              aria-label={t('introduceCharacterHint')}
-              onClick={() => handleIntroduce(category)}
-            >
-              <CharacterPortrait theme={characterThemes[category]} mood="happy" size={110} phase={i * 0.37} />
-            </button>
+            <CharacterIntroButton key={category} category={category} size={110} phase={i * 0.37} waving={wavingIndex === i} />
           ))}
         </div>
       </div>

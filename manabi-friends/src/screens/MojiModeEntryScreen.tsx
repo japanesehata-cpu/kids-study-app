@@ -1,8 +1,7 @@
 import { useI18n } from '../i18n/I18nContext'
 import { CategoryHeader } from '../components/CategoryHeader'
 import { ScreenTopBar } from '../components/ScreenTopBar'
-import { CharacterPortrait } from '../components/characters/CharacterPortrait'
-import { characterThemes } from '../components/characters/characterThemes'
+import { CharacterIntroButton } from '../components/characters/CharacterIntroButton'
 
 type MojiScript = 'hiragana' | 'katakana' | 'alphabet'
 
@@ -35,7 +34,8 @@ export function MojiModeEntryScreen({ script, onSelect, onBack, onHome }: MojiMo
       </ScreenTopBar>
 
       <div className="screen-body">
-        <CharacterPortrait theme={characterThemes[script]} mood="happy" size={150} className="character-portrait--hero" />
+        <CharacterIntroButton category={script} size={150} waving portraitClassName="character-portrait--hero" />
+        <p className="hint-caption">{t('introduceCharacterHint')}</p>
 
         <p className="subtitle">{t('modeEntryTitle')}</p>
 

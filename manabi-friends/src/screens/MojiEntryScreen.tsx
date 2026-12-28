@@ -1,6 +1,5 @@
 import { useI18n } from '../i18n/I18nContext'
-import { CharacterPortrait } from '../components/characters/CharacterPortrait'
-import { characterThemes } from '../components/characters/characterThemes'
+import { CharacterIntroButton } from '../components/characters/CharacterIntroButton'
 import { CategoryHeader } from '../components/CategoryHeader'
 import { ScreenTopBar } from '../components/ScreenTopBar'
 
@@ -27,7 +26,8 @@ export function MojiEntryScreen({ onSelect, onBack, onHome }: MojiEntryScreenPro
       </ScreenTopBar>
 
       <div className="screen-body">
-        <CharacterPortrait theme={characterThemes.hiragana} mood="happy" size={150} className="character-portrait--hero" />
+        <CharacterIntroButton category="hiragana" size={150} waving portraitClassName="character-portrait--hero" />
+        <p className="hint-caption">{t('introduceCharacterHint')}</p>
 
         <p className="subtitle">{t('mojiEntryTitle')}</p>
 

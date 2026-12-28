@@ -15,6 +15,7 @@ import { Stage } from './Stage'
 import { FRIEND_NAMES, INSTRUMENT_NAMES, S } from './strings'
 import { useIdleHint } from './useIdleHint'
 import { usePerformance } from './usePerformance'
+import { useSettled } from './useSettled'
 
 const IDLE_MS = 7000
 const NEVER_MS = 1e9
@@ -27,8 +28,8 @@ interface Props {
   onNext: () => void
 }
 
-/** The child's own rule, made just as a round is answered: hit the instrument, tell ココ. That
- * for the first two; the others repeat them, and off they march. */
+/** The child's own rule, made just as a round is answered: hit the instrument, rest the hand.
+ * That for the first two; the others repeat them, and off they march. */
 export function MakeScene({ parades, marched, onMarch, onNext }: Props) {
   const [{ friends, instrument }] = useState(() => castFor(companyAfter(parades), newcomerAfter(parades - 1), random))
   const { moment, play } = usePerformance()
@@ -69,7 +70,8 @@ export function MakeScene({ parades, marched, onMarch, onNext }: Props) {
     setTouches((n) => n + 1)
   }
 
-  const askCoco = () => {
+  /** The hand rests, or ココ was touched. */
+  const settle = () => {
     const now = latest.current
     if (now.phase !== 'make' || now.hits === 0) return
     now.counts = [...now.counts, now.hits]
@@ -93,17 +95,18 @@ export function MakeScene({ parades, marched, onMarch, onNext }: Props) {
     })
   }
 
+  const filling = useSettled(phase === 'make' && hits > 0 ? touches : null, settle)
   const teaching = parades === 0 && !marched
   const mayGoOn = phase === 'done' || (phase === 'make' && marched && counts.length === 0 && hits === 0)
-  const firstWait = phase === 'march' ? NEVER_MS : teaching && phase === 'make' ? (hits > 0 ? 2000 : 600) : IDLE_MS
-  const idle = useIdleHint(`${phase}-${counts.length}-${hits}`, firstWait, teaching && hits > 0 ? 2000 : IDLE_MS)
+  const firstWait = phase === 'march' ? NEVER_MS : teaching && phase === 'make' ? 600 : IDLE_MS
+  const idle = useIdleHint(`${phase}-${counts.length}-${hits}`, firstWait, IDLE_MS)
 
   return (
     <>
       <Stage
         place={placeOf(parades)} size={ROW_MAX} rolling={rolling}
         pose={phase === 'done' || moment.place === 'all' ? 'joy' : phase === 'march' && moment.serial % 2 === 1 ? 'down' : 'up'}
-        cocoLabel={S.answer} onCoco={askCoco} offer={hits > 0 ? 'arrow' : undefined}
+        cocoLabel={S.answer} onCoco={settle}
         petals={phase === 'done' || moment.place === 'all'} onNext={mayGoOn ? onNext : undefined}
         guest={guest && <Guest who={guest} />}
       >
@@ -116,7 +119,7 @@ export function MakeScene({ parades, marched, onMarch, onNext }: Props) {
               <Performer
                 member={memberAt(i, Math.max(1, count))} marks={count} cue={moment.place === i || moment.place === 'all' ? moment.serial : 0} hits={turn ? touches : 0}
                 label={turn ? S.yourTurn(friend) : count > 0 ? S.inRow(memberAt(i, count)) : S.later(friend)}
-                light={turn ? 'turn' : undefined} quiet={turn || count === 0} unit={phase !== 'make' && count > 0 ? Math.floor(i / MADE) : undefined}
+                light={turn ? 'turn' : undefined} quiet={turn || count === 0} filling={turn ? filling : undefined} unit={phase !== 'make' && count > 0 ? Math.floor(i / MADE) : undefined}
                 onTouch={() => {
                   if (turn || count === 0) return
                   // During the march, everything fits the chord of the moment.
@@ -128,7 +131,7 @@ export function MakeScene({ parades, marched, onMarch, onNext }: Props) {
         })}
       </Stage>
       <BigInstrument instrument={instrument} away={phase === 'march'} touches={touches} onHit={hit} />
-      {idle && phase !== 'march' && (mayGoOn ? <GuideHand key="next" at=".next" /> : <GuideHand key={hits > 0 ? 'coco' : 'hit'} at={hits > 0 ? '.coco' : '.big-instrument'} />)}
+      {idle && phase !== 'march' && hits === 0 && (mayGoOn ? <GuideHand key="next" at=".next" /> : <GuideHand key="hit" at=".big-instrument" />)}
     </>
   )
 }

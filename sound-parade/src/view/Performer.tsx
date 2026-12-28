@@ -36,6 +36,8 @@ interface Props {
   /** Hops once whenever this grows: its instrument was hit. */
   hits?: number
   lit?: number
+  /** Its notes are about to be the answer. */
+  filling?: number
   label: string
   onTouch: () => void
   /** Light at its feet: the child plays for this one. */
@@ -47,7 +49,7 @@ interface Props {
 }
 
 /** One of the row. */
-export function Performer({ member, marks, cue, hits = 0, lit, label, onTouch, light, quiet, unit }: Props) {
+export function Performer({ member, marks, cue, hits = 0, lit, filling, label, onTouch, light, quiet, unit }: Props) {
   const { friend, instrument, count } = member
   const controls = useAnimationControls()
   const [touches, setTouches] = useState(0)
@@ -77,7 +79,7 @@ export function Performer({ member, marks, cue, hits = 0, lit, label, onTouch, l
           <InstrumentArt instrument={instrument} />
         </span>
       </motion.span>
-      <Marks count={marks} cue={turns} atOnce={seen.byHit} lit={lit} />
+      <Marks count={marks} cue={turns} atOnce={seen.byHit} lit={lit} filling={filling} />
     </button>
   )
 }

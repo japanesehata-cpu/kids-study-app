@@ -91,16 +91,52 @@ it.each([1, 2, 4, 5, 6, 9])('does not take %i hits for three', (times) => {
   expect(loadSave()).toMatchObject({ step: 1, round: null })
 })
 
-it('waits as long as it takes, and tells nothing before ココ is asked', () => {
+it('takes the hits for the answer once the hand has rested, without any button', () => {
   start({ round: ROUND })
   wait(LONG)
-  for (let i = 0; i < 5; i++) {
+  hit(3)
+  expect(document.querySelectorAll('.coco-play')).toHaveLength(0)
+  wait(2900)
+  expect(loadSave().step).toBe(0)
+  wait(200)
+  expect(loadSave()).toMatchObject({ step: 1, round: null })
+})
+
+it('waits for ever for the first hit, and for a slow child between two', () => {
+  start({ round: ROUND })
+  wait(LONG)
+  wait(LONG)
+  expect(loadSave().round).toMatchObject({ misses: 0 })
+  for (let i = 1; i <= 3; i++) {
     press(DRUM)
-    wait(LONG)
-    expect(loadSave().round).toMatchObject({ misses: 0 })
+    wait(2800)
+    expect(marks()[3]).toBe(i)
+    // Nothing tells whether it is right.
+    expect(loadSave()).toMatchObject({ step: 0, round: { misses: 0 } })
+    expect(document.querySelectorAll('.filling')).toHaveLength(1)
     expect(document.querySelectorAll('.unit, .petals, .lit')).toHaveLength(0)
-    expect(screen.queryByRole('button', { name: S.next })).toBeNull()
   }
+  // Hearing somebody again is no rest.
+  fireEvent.pointerDown(document.querySelectorAll('.performer')[1])
+  wait(2800)
+  expect(loadSave().step).toBe(0)
+  wait(300)
+  expect(loadSave().step).toBe(1)
+})
+
+it('does not take the hits for the answer while the phone is put away', () => {
+  start({ round: ROUND })
+  wait(LONG)
+  hit(2)
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  act(() => void document.dispatchEvent(new Event('visibilitychange')))
+  wait(LONG)
+  expect(loadSave().round).toMatchObject({ misses: 0 })
+  hidden.mockRestore()
+  act(() => void document.dispatchEvent(new Event('visibilitychange')))
+  hit(1)
+  wait(3100)
+  expect(loadSave().step).toBe(1)
 })
 
 it('lets the child hit only when they have played, and hear them again', () => {
@@ -181,15 +217,17 @@ describe("one's own parade", () => {
     expect(document.querySelectorAll('.slot.later')).toHaveLength(5)
   })
 
-  it('goes on to the next friend only when ココ is told, and not without a hit', () => {
+  it('goes on to the next friend when the hand has rested, and not without a hit', () => {
     start({ step: 3 })
     press(S.answer)
-    big()
-    big()
     wait(LONG)
+    big()
+    big()
+    wait(2900)
+    expect(document.querySelectorAll('.performer.turn')).toHaveLength(1)
     expect(marks()).toEqual([2, 0, 0, 0, 0, 0])
-    press(S.answer)
-    // A second tap on ココ is no answer for the second friend.
+    wait(200)
+    // A tap on ココ is no answer for the second friend.
     press(S.answer)
     wait(LONG)
     expect(loadSave().marched).toBe(false)
@@ -243,8 +281,8 @@ describe("one's own parade", () => {
     expect(document.querySelector('.guide-hand')).not.toBeNull()
     big()
     expect(document.querySelector('.guide-hand')).toBeNull()
-    wait(2100)
-    expect(document.querySelector('.guide-hand')).not.toBeNull()
+    wait(2900)
+    expect(document.querySelector('.guide-hand')).toBeNull()
     press(S.answer)
     make(1)
     wait(1072 * 11)
@@ -280,8 +318,8 @@ it('shows how to answer in the very first round, and later only after a while', 
   expect(hand()).not.toBeNull()
   press(DRUM)
   expect(hand()).toBeNull()
-  wait(2100)
-  expect(hand()).not.toBeNull()
+  wait(2900)
+  expect(hand()).toBeNull()
   cleanup()
   start({ round: ROUND, parades: 1 })
   wait(700 + 4500)

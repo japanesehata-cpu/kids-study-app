@@ -257,6 +257,30 @@
   font-size: min(var(--slot) * 0.4, 5.1cqh);
 }
 
+/* Full when the hand has rested long enough (useSettled.ts). */
+.marks {
+  isolation: isolate;
+}
+
+.filling {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: #ffb3d1;
+  animation: fill 3s linear both;
+}
+
+@keyframes fill {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
 .mark {
   display: block;
   width: 1em;

@@ -11,6 +11,7 @@ import { Stage } from './Stage'
 import { S } from './strings'
 import { useIdleHint } from './useIdleHint'
 import { usePerformance } from './usePerformance'
+import { useSettled } from './useSettled'
 
 const BEFORE_FIRST_MS = 700
 const IDLE_MS = 7000
@@ -26,7 +27,7 @@ interface Props {
   onNext: () => void
 }
 
-/** Listen, find out how often the last one has to sound, hit it as often, and tell ココ. */
+/** Listen, find out how often the last one has to sound, hit it as often, and rest the hand. */
 export function RoundScene({ round, place, teaching, onAnswer, onNext }: Props) {
   const { members, open, unit } = round
   const size = members.length
@@ -70,7 +71,8 @@ export function RoundScene({ round, place, teaching, onAnswer, onNext }: Props) 
     setTouches((n) => n + 1)
   }
 
-  const askCoco = () => {
+  /** The hand rests, or ココ was touched: without a hit she lets them play again. */
+  const settle = () => {
     if (phase !== 'hit') return
     const tried = count.current
     if (tried === 0) {
@@ -91,10 +93,12 @@ export function RoundScene({ round, place, teaching, onAnswer, onNext }: Props) 
     })
   }
 
+  const filling = useSettled(phase === 'hit' && hits > 0 ? touches : null, settle)
+
   const over = phase === 'finale' || phase === 'done'
   // Never while they play. In the first round almost at once, but the instrument has to be up.
-  const firstWait = phase !== 'hit' && phase !== 'done' ? NEVER_MS : !teaching || phase === 'done' ? IDLE_MS : hits > 0 ? 2000 : 600
-  const idle = useIdleHint(`${phase}-${hits}`, firstWait, teaching && hits > 0 ? 2000 : IDLE_MS)
+  const firstWait = phase !== 'hit' && phase !== 'done' ? NEVER_MS : !teaching || phase === 'done' ? IDLE_MS : 600
+  const idle = useIdleHint(`${phase}-${hits}`, firstWait, IDLE_MS)
   const cueOf = (i: number) => (moment.place === i || moment.place === 'all' ? moment.serial : 0)
   const litOf = (i: number) => {
     if (i !== model) return 0
@@ -106,7 +110,7 @@ export function RoundScene({ round, place, teaching, onAnswer, onNext }: Props) 
     <>
       <Stage
         place={place} size={size} pose={phase === 'done' || moment.place === 'all' ? 'joy' : playing && moment.serial % 2 === 1 ? 'down' : 'up'}
-        cocoLabel={hits > 0 ? S.answer : S.listen} onCoco={askCoco} offer={phase !== 'hit' ? undefined : hits > 0 ? 'arrow' : 'note'}
+        cocoLabel={hits > 0 ? S.answer : S.listen} onCoco={settle} listen={phase === 'hit' && hits === 0}
         petals={phase === 'done' || moment.place === 'all'} onNext={phase === 'done' ? onNext : undefined}
       >
         {members.map((member, i) => {
@@ -115,7 +119,7 @@ export function RoundScene({ round, place, teaching, onAnswer, onNext }: Props) 
             <span key={i} className="slot">
               <Performer
                 member={waiting ? { ...member, count: Math.max(1, hits) } : member} cue={waiting && phase !== 'compare' ? 0 : cueOf(i)} hits={waiting ? touches : 0}
-                marks={waiting ? hits : i < heard ? member.count : 0} lit={litOf(i)}
+                marks={waiting ? hits : i < heard ? member.count : 0} lit={litOf(i)} filling={waiting && phase === 'hit' ? filling : undefined}
                 label={waiting ? S.yourTurn(member.friend) : S.inRow(member)} light={waiting ? 'turn' : undefined} quiet={waiting} unit={over ? Math.floor(i / unit) : undefined}
                 onTouch={() => {
                   if (!waiting && phase === 'hit') playNotes(turnOf(member, chordAt(i, size)))
@@ -126,7 +130,7 @@ export function RoundScene({ round, place, teaching, onAnswer, onNext }: Props) 
         })}
       </Stage>
       <BigInstrument instrument={answerOf(round).instrument} away={phase !== 'hit'} touches={touches} onHit={hit} />
-      {idle && phase === 'hit' && <GuideHand key={hits > 0 ? 'coco' : 'hit'} at={hits > 0 ? '.coco' : '.big-instrument'} />}
+      {idle && phase === 'hit' && hits === 0 && <GuideHand key="hit" at=".big-instrument" />}
       {idle && phase === 'done' && <GuideHand key="next" at=".next" />}
     </>
   )

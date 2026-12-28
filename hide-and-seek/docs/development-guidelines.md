@@ -39,6 +39,7 @@ npm run dev:hide-and-seek    # http://localhost:5180/kids-study-app/hide-and-see
 - ElevenLabs で作る。声と指示文は `scripts/voice-prompts.md` のものにそろえる。
 - ダウンロードした音声は `voice/` に置き、`scripts/prepare_voices.py` で切り分けて仕上げる。
 - 作った声は、言葉として聞き取れるかだけでなく、耳で聞いて自然かを確かめる。呼び声は、節がついているかも確かめる。
+- 言葉の高低（「だれ」「どこ」は1つ目の音が高い、など）が違う声は、作り直すか、`scripts/retune.py` で高さを直す。
 - 呼び声の長さを変えたら、`RoundScene` と `FinaleScene` の始まりの長さも合わせる。
 
 ## 3. テスト方針

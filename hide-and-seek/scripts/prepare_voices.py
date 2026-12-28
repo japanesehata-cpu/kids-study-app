@@ -14,6 +14,8 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+from retune import retuned
+
 APP = Path(__file__).resolve().parent.parent
 OUT = APP / 'public' / 'voice'
 ANIMALS = ['rabbit', 'chick', 'bear', 'kitten', 'puppy', 'squirrel', 'penguin', 'sheep', 'lion', 'owl', 'unicorn', 'dragon']
@@ -21,11 +23,21 @@ SPECIALS = ['strawberryFairy', 'mermaid', 'starWizard', 'flowerFairy', 'smallPri
             'angel', 'grapeWitch', 'rainbowQueen', 'shoemaker']
 # Which recording, and which of the things said in it, counted from 0.
 TAKES = {
-    'ready': ('koko-sung', 0), 'found': ('koko-calls-1', 5), 'who': ('koko-calls-2', 9), 'where': ('koko-calls-2', 12),
-    'hidden-low': ('forest-low', 0), 'hidden-high': ('forest-high', 0), 'boo-low': ('forest-low', 3), 'boo-high': ('forest-high', 3),
+    'ready': ('koko-sung', 0), 'found': ('koko-found', 1), 'who': ('koko-ask', 0), 'where': ('koko-ask', 1),
+    'hidden-low': ('forest-low', 0), 'hidden-high': ('forest-high-2', 0), 'boo-low': ('forest-low', 3), 'boo-high': ('forest-high', 3),
     **{name: ('koko-animals', i) for i, name in enumerate(ANIMALS)},
     **{name: ('koko-specials', i) for i, name in enumerate(SPECIALS)},
+    'sunFairy': ('koko-specials-2', 6),
 }
+# The melody of the ones that came out with a wrong one: (seconds, half tone), see retune.py.
+MELODIES = {
+    # High, down at つけ, and slowly up again.
+    'found': [(0, 64), (0.14, 66.5), (0.24, 67), (0.57, 67), (0.82, 61), (0.95, 61.5), (1.08, 62.5), (1.3, 65)],
+    # だ and ど are the high ones, not れ and こ.
+    'who': [(0, 64), (0.12, 65.5), (0.24, 66), (0.29, 63), (0.37, 61), (0.46, 59), (0.56, 57.5), (0.8, 57), (1, 59)],
+    'where': [(0, 64), (0.15, 65.5), (0.25, 66), (0.34, 62.5), (0.4, 61), (0.48, 59), (0.58, 57.5), (0.76, 57), (0.92, 59)],
+}
+EVENED = ('hidden-high', *MELODIES)
 FAR = ('hidden-low', 'hidden-high')
 # (seconds later, how loud)
 ECHOES = [(0.19, 0.3), (0.38, 0.13), (0.57, 0.05)]
@@ -43,6 +55,13 @@ def said(audio, rate, gap=0.4):
             parts.append([at, at])
     # A soft "h" begins before it gets that loud, and the voice dies away after it.
     return [audio[max(0, a * hop - rate // 25):(b + 2) * hop + rate // 12].copy() for a, b in parts if (b - a) * hop > rate // 5]
+
+
+def evened(audio, rate):
+    """Lifts the quieter syllables halfway to the loudest one, so that none of them gets lost."""
+    win = np.hanning(rate // 6)
+    level = np.sqrt(np.convolve(audio ** 2, win / win.sum(), 'same').clip(0))
+    return audio * np.clip(np.sqrt(level.max() / np.maximum(level, level.max() * 0.05)), 1, 1.8)
 
 
 def finished(audio, rate, far):
@@ -70,7 +89,12 @@ def main():
             audio, rate = sf.read(APP / 'voice' / f'{source}.mp3')
             recordings[source] = said(audio if audio.ndim == 1 else audio.mean(axis=1), rate), rate
         parts, rate = recordings[source]
-        audio = finished(parts[index].copy(), rate, name in FAR)
+        audio = parts[index].copy()
+        if name in MELODIES:
+            audio = retuned(audio, rate, MELODIES[name])
+        if name in EVENED:
+            audio = evened(audio, rate)
+        audio = finished(audio, rate, name in FAR)
         with tempfile.NamedTemporaryFile(suffix='.wav') as wav:
             sf.write(wav.name, audio, rate, subtype='PCM_16')
             subprocess.run(['afconvert', '-f', 'm4af', '-d', 'aac', '-b', '64000', wav.name, OUT / f'{name}.m4a'], check=True)

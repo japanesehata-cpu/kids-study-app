@@ -29,8 +29,8 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         icons: [
-          { src: 'icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: 'icon.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon-lulu.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icon-lulu.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
     }),

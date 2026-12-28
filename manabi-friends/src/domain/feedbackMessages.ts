@@ -215,7 +215,7 @@ export function buildFeedbackMessage(ctx: FeedbackContext, lang: Lang): Feedback
     const text = interpolate(pool[lang][idx], vars)
     const cacheKey =
       lang === 'ja'
-        ? `praise-${ctx.character}-${poolKey}${streakForKey !== null ? `-${streakForKey}` : ''}-${idx}`
+        ? `${praisePrefix(ctx.character)}-${poolKey}${streakForKey !== null ? `-${streakForKey}` : ''}-${idx}`
         : undefined
     return { text, speech: [{ text, cacheKey }] }
   }
@@ -293,10 +293,19 @@ export interface FeedbackCacheEntry {
   text: string
 }
 
+/** Characters whose praise was replaced by another take after it was published. Phones keep a
+ * recording for good once played, so the new take needs a new name (docs/architecture.md 5). */
+const NEWER_TAKE: Record<string, string> = { peko: 'peko2' }
+
+/** What the names of a character's praise recordings start with. */
+export function praisePrefix(character: string): string {
+  return `praise-${NEWER_TAKE[character] ?? character}`
+}
+
 /** Everything one character says for a correct answer. */
 export function enumeratePraiseCacheEntries(character: string): FeedbackCacheEntry[] {
   const entries: FeedbackCacheEntry[] = []
-  const prefix = `praise-${character}`
+  const prefix = praisePrefix(character)
 
   CORRECT_NORMAL.ja.forEach((template, idx) => {
     entries.push({ cacheKey: `${prefix}-normal-${idx}`, text: template })

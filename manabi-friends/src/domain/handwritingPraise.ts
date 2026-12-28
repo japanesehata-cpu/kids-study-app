@@ -1,4 +1,5 @@
 import type { Lang } from '../i18n/dictionary'
+import { praisePrefix } from './feedbackMessages'
 
 // Handwriting practice is a no-count free-practice mode (see HandwritingScreen) — there is
 // no wrong answer, so this is praise only, never correction. Kept as its own small pool
@@ -19,7 +20,7 @@ export interface HandwritingPraise {
 export function pickHandwritingPraise(lang: Lang, character: string): HandwritingPraise {
   const idx = Math.floor(Math.random() * PRAISE[lang].length)
   const text = PRAISE[lang][idx]
-  const cacheKey = lang === 'ja' ? `praise-${character}-writing-${idx}` : undefined
+  const cacheKey = lang === 'ja' ? `${praisePrefix(character)}-writing-${idx}` : undefined
   return { text, cacheKey }
 }
 

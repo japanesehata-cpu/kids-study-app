@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { praisePrefix } from '../feedbackMessages'
 import { HANDWRITING_PRAISE_JA, pickHandwritingPraise } from '../handwritingPraise'
 
 describe('pickHandwritingPraise', () => {
@@ -8,7 +9,7 @@ describe('pickHandwritingPraise', () => {
         const { text, cacheKey } = pickHandwritingPraise('ja', character)
         const idx = HANDWRITING_PRAISE_JA.indexOf(text)
         expect(idx).toBeGreaterThanOrEqual(0)
-        expect(cacheKey).toBe(`praise-${character}-writing-${idx}`)
+        expect(cacheKey).toBe(`${praisePrefix(character)}-writing-${idx}`)
       }
     }
   })

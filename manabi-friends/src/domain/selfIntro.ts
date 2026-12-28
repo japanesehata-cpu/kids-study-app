@@ -26,9 +26,13 @@ export const INTRO_KEY_BY_CATEGORY: Record<Category, DictionaryKey & `intro${str
   shapes: 'introKaku',
 }
 
+/** Self-introductions replaced by another take after they were published. */
+const NEWER_TAKE: Record<string, string> = { peko: 'peko2', money: 'money2' }
+
 /** The recording of it: introMomo -> self-intro-momo. Phones keep a recording for good once
  * played, so a new take published under the same name would never be heard there: change the
- * name too (docs/architecture.md 5). */
+ * name too, in NEWER_TAKE (docs/architecture.md 5). */
 export function selfIntroCacheKey(category: Category): string {
-  return `self-intro-${INTRO_KEY_BY_CATEGORY[category].slice('intro'.length).toLowerCase()}`
+  const name = INTRO_KEY_BY_CATEGORY[category].slice('intro'.length).toLowerCase()
+  return `self-intro-${NEWER_TAKE[name] ?? name}`
 }

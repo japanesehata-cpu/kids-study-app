@@ -15,6 +15,7 @@ export const S = {
   row: 'まほうの れつ',
   empty: 'あいている ところ',
   go: 'いくよ',
+  lap: 'かいめ',
   wish: 'ほしい もの',
   friend: 'おともだち',
   restart: 'はじめから',

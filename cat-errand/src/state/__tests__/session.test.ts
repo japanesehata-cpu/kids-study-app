@@ -1,8 +1,9 @@
 import { beforeEach, expect, it } from 'vitest'
 import { stubStorage } from '../../lib/__tests__/memoryStorage'
 import { seeded } from '../../lib/__tests__/seeded'
-import { kindAfter } from '../../rules/level'
-import { hintOf } from '../../rules/round'
+import { kindAfter, type Kind } from '../../rules/level'
+import { practiceOf } from '../../rules/practice'
+import { hintOf, makeRound } from '../../rules/round'
 import { SAVE_KEY, emptySave, eraseSave, loadSave, writeSave, type Save } from '../save'
 import { launch, layCard, play, takeCard } from '../session'
 
@@ -12,6 +13,8 @@ beforeEach(() => {
   // Node has no window.
   Object.assign(globalThis, { window: globalThis })
 })
+
+const ALL: Kind[] = ['jump', 'ring', 'fix']
 
 const solved = (save: Save): Save => {
   const hint = hintOf(save.round!)
@@ -32,9 +35,37 @@ it('goes on from round to round, and comes back to every one as it was left', ()
     expect(loadSave()).toEqual(save)
     const { run, save: next } = launch(save)!
     expect(run).toMatchObject({ arrived: true, first: true })
-    expect(next).toEqual({ version: 1, rounds: n + 1, round: null })
+    expect(next).toEqual({ version: 1, rounds: n + 1, round: null, practised: (['jump', 'ring', 'fix'] as const).filter((_, i) => n >= 4 + i * 2) })
     save = next
   }
+})
+
+it('gives a round of practice once for each kind, also to those who have played for long', () => {
+  const random = seeded(6)
+  const kinds: string[] = []
+  let save: Save = { ...emptySave(), rounds: 40 }
+  for (let n = 40; n < 60; n++) {
+    save = play(save, random)
+    if (save.round!.practice) kinds.push(save.round!.kind)
+    save = launch(solved(save))!.save
+  }
+  expect(kinds.sort()).toEqual(['fix', 'jump', 'ring'])
+})
+
+it('puts the practice in the place of a round that was left, but only if it is not done', () => {
+  const left: Save = { ...emptySave(), rounds: 12, round: makeRound(12, seeded(1)) }
+  // As it was kept before there was any practice.
+  const { practised, ...old } = left
+  expect(practised).toEqual([])
+  storage.set(SAVE_KEY, JSON.stringify(old))
+  expect(loadSave()).toEqual(left)
+  const begun = layCard(play(loadSave(), seeded(1)), 1)
+  expect(begun).toEqual({ ...left, round: { ...practiceOf('ring'), slots: [1, null] } })
+  expect(play(begun, seeded(1))).toBe(begun)
+  const known: Save = { ...left, practised: ['ring'] }
+  expect(play(known, seeded(1))).toBe(known)
+  const plain: Save = { ...emptySave(), rounds: 7, round: makeRound(7, seeded(1)) }
+  expect(play(plain, seeded(1))).toBe(plain)
 })
 
 it('lays cards from the left, and leaves a gap where one is taken out', () => {
@@ -62,7 +93,7 @@ it('keeps the row and counts the try when the kitten does not arrive', () => {
 })
 
 it('does not count a look at the row as it was given', () => {
-  const save = play({ ...emptySave(), rounds: 8 }, seeded(4))
+  const save = play({ ...emptySave(), rounds: 8, practised: ALL }, seeded(4))
   const { run, save: next } = launch(save)!
   expect(run.arrived).toBe(false)
   expect(next.round!.tries).toBe(0)
@@ -71,14 +102,14 @@ it('does not count a look at the row as it was given', () => {
 })
 
 it('keeps the town when the round is damaged', () => {
-  const save = play({ ...emptySave(), rounds: 8 }, seeded(5))
+  const save = play({ ...emptySave(), rounds: 8, practised: ALL }, seeded(5))
   const round = save.round!
   for (const bad of [
     null, 7, { ...round, cols: 9 }, { ...round, kind: 'maze' }, { ...round, goal: 99 }, { ...round, items: [] }, { ...round, hand: [{ side: 7, steps: 1 }] },
     { ...round, given: null }, { ...round, slots: [] }, { ...round, ring: { from: 9, size: 2, times: 2 } }, { ...round, rocks: Array.from({ length: 16 }, (_, i) => i) },
   ]) {
     storage.set(SAVE_KEY, JSON.stringify({ ...save, round: bad }))
-    expect(loadSave()).toEqual({ version: 1, rounds: 8, round: null })
+    expect(loadSave()).toEqual({ version: 1, rounds: 8, round: null, practised: ALL })
   }
   storage.set(SAVE_KEY, JSON.stringify({ ...save, round: { ...round, slots: [1, 1, 'x'] } }))
   expect(loadSave().round!.slots).toEqual([1, null, null])

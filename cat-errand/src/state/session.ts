@@ -1,9 +1,19 @@
+import { kindAfter, type Kind } from '../rules/level'
+import { practiceOf } from '../rules/practice'
 import type { Random } from '../rules/random'
 import { makeRound, runOf, type Round, type Run } from '../rules/round'
 import type { Save } from './save'
 
-/** Goes on with the round that was left, or begins a new one. */
-export const play = (save: Save, random: Random): Save => (save.round ? save : { ...save, round: makeRound(save.rounds, random) })
+const isKnown = (save: Save, kind: Kind) => kind === 'plain' || save.practised.includes(kind)
+
+/** Goes on with the round that was left, or begins a new one. The first of a kind is for practice;
+ * it even takes the place of one that was left, by a child who may not have understood it. */
+export function play(save: Save, random: Random): Save {
+  const { round, rounds } = save
+  const kind = round?.kind ?? kindAfter(rounds)
+  if (!isKnown(save, kind)) return round?.practice ? save : { ...save, round: practiceOf(kind) }
+  return round ? save : { ...save, round: makeRound(rounds, random) }
+}
 
 const withSlot = (save: Save, round: Round, place: number, card: number | null): Save => ({ ...save, round: { ...round, slots: round.slots.map((old, i) => (i === place ? card : old)) } })
 
@@ -25,7 +35,10 @@ export function launch(save: Save): { save: Save; run: Run } | null {
   const { round } = save
   if (!round || round.slots.every((card) => card === null)) return null
   const run = runOf(round)
-  if (run.arrived) return { run, save: { ...save, rounds: save.rounds + 1, round: null } }
+  if (run.arrived) {
+    const practised = round.practice && !isKnown(save, round.kind) ? [...save.practised, round.kind] : save.practised
+    return { run, save: { ...save, rounds: save.rounds + 1, round: null, practised } }
+  }
   // To see first where a row goes wrong that was given like that is no try of the child's own.
   const asGiven = round.given !== null && round.slots.every((card, i) => card === round.given![i])
   return { run, save: { ...save, round: { ...round, tries: round.tries + (asGiven ? 0 : 1) } } }

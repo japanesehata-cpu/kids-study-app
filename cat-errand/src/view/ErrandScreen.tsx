@@ -29,24 +29,28 @@ interface Props {
 /** One round. Give it a new key for the next. */
 export function ErrandScreen({ round, rounds, onLay, onTake, onLaunch, onArrive, onHome }: Props) {
   const [trail, setTrail] = useState<number[]>([])
-  const [mark, setMark] = useState<number | null>(null)
+  const [mark, setMark] = useState<{ place: number; lap: number } | null>(null)
   const [full, setFull] = useState(0)
   const { walking, start, stop } = useWalk({
     onArrive,
     onReturn: (run) => {
       setTrail(run.steps.filter((step) => step.fate === 'on').map((step) => step.to!))
-      setMark(run.steps[run.steps.length - 1].slot)
+      const { slot, lap } = run.steps[run.steps.length - 1]
+      setMark({ place: slot, lap })
     },
   })
   const wanted = useHint(walking === null, round.tries)
   const friend = friendAfter(rounds)
   const gifts = useMemo(() => giftsFor(friend, round.items.length), [friend, round.items.length])
 
-  // The very first round shows how it is done.
-  const firstEver = rounds === 0 && !walking
-  const helps = !walking && (wanted || firstEver)
+  // A round of practice shows how it is done.
+  const shows = round.practice === true && !walking
+  const helps = !walking && (wanted || shows)
   const next = useMemo(() => (helps ? hintOf(round) : null), [helps, round])
-  const hint = firstEver ? null : next
+  const hint = shows ? null : next
+  // What is wrong in a row that was given is seen best by trying it.
+  const triesFirst = round.given !== null && !mark && round.slots.every((card, i) => card === round.given![i])
+  const guide = shows && !triesFirst ? next : null
   useEffect(() => {
     if (hint) playFidget()
   }, [hint])
@@ -96,14 +100,14 @@ export function ErrandScreen({ round, rounds, onLay, onTake, onLaunch, onArrive,
         <FieldArt field={round} friend={friend} gifts={gifts} walking={walking} trail={trail} />
       </div>
       <div className="desk" style={{ '--slots': round.slots.length, '--in-line': round.hand.length > 5 ? 3 : round.hand.length } as CSSProperties}>
-        <SpellRow round={round} active={step?.slot ?? null} lap={step?.lap ?? 0} mark={mark} hint={hint && 'slot' in hint ? hint.slot : null} full={full} onTake={take}>
+        <SpellRow round={round} active={step?.slot ?? null} lap={step?.lap ?? 0} mark={mark} hint={hint && 'slot' in hint ? hint.slot : null} guide={guide && 'slot' in guide ? guide.slot : null} full={full} onTake={take}>
           <BigButton className={`go${ready && !walking ? '' : ' off'}`} onClick={go}>
             {S.go}
             <span className="go-star"><PictureArt name="wand" emoji="🪄" /></span>
-            {firstEver && next === null && <GuideHand />}
+            {shows && guide === null && <GuideHand />}
           </BigButton>
         </SpellRow>
-        <Hand round={round} hint={hint && 'card' in hint ? hint.card : null} guide={firstEver && next && 'card' in next ? next.card : null} onLay={lay} />
+        <Hand round={round} hint={hint && 'card' in hint ? hint.card : null} guide={guide && 'card' in guide ? guide.card : null} onLay={lay} />
       </div>
     </div>
   )

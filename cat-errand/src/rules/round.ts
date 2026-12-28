@@ -1,6 +1,7 @@
 import { kindAfter, planAfter, type Kind, type Plan } from './level'
+import { practiceOf } from './practice'
 import { below, shuffled, type Random } from './random'
-import { RIGHT, SIDES, neighbour, orderOf, sameCard, walkOf, type Card, type Field, type Ring, type Walk } from './walk'
+import { SIDES, neighbour, orderOf, sameCard, walkOf, type Card, type Field, type Ring, type Walk } from './walk'
 
 export interface Round extends Field {
   kind: Kind
@@ -12,6 +13,8 @@ export interface Round extends Field {
   given: number[] | null
   /** Walks that did not arrive. */
   tries: number
+  /** A hand shows what to touch, one after the other. */
+  practice?: true
 }
 
 export const cardsOf = ({ hand, slots }: Pick<Round, 'hand' | 'slots'>): (Card | null)[] => slots.map((i) => (i === null ? null : hand[i]))
@@ -54,23 +57,17 @@ export function hintOf(round: Round): Hint | null {
   return { card: round.hand.findIndex((card, i) => !round.slots.includes(i) && sameCard(card, round.hand[best[empty]])) }
 }
 
-/** The very first round, and what is left if nothing else can be made: straight on, twice. */
-const simplest = (): Round => ({
-  kind: 'plain', cols: 3, rows: 3, start: 3, goal: 5, items: [4], ponds: [], rocks: [],
-  hand: [{ side: RIGHT, steps: 1 }, { side: RIGHT, steps: 1 }], slots: [null, null], ring: null, given: null, tries: 0,
-})
-
 /** Only a few in a hundred attempts fail to give a round within a hundred, so this is never reached. */
 const ATTEMPTS_MAX = 20000
 
 export function makeRound(rounds: number, random: Random): Round {
-  if (rounds === 0) return simplest()
+  if (rounds === 0) return practiceOf('plain')
   const [kind, plan] = [kindAfter(rounds), planAfter(rounds)]
   for (let i = 0; i < ATTEMPTS_MAX; i++) {
     const round = attempt(kind, plan, random)
     if (round) return round
   }
-  return simplest()
+  return practiceOf('plain')
 }
 
 function attempt(kind: Kind, plan: Plan, random: Random): Round | null {

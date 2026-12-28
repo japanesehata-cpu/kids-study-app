@@ -10,9 +10,11 @@ export interface Save {
   /** Finished so far. The town, who asks and the difficulty follow from it. */
   rounds: number
   round: Round | null
+  /** The kinds whose round of practice is done. */
+  practised: Kind[]
 }
 
-export const emptySave = (): Save => ({ version: 1, rounds: 0, round: null })
+export const emptySave = (): Save => ({ version: 1, rounds: 0, round: null, practised: [] })
 
 export function writeSave(save: Save): void {
   writeJson(SAVE_KEY, save)
@@ -35,7 +37,7 @@ const isRing = (v: unknown, places: number): v is Ring | null =>
 
 function readRound(raw: unknown): Round | null {
   if (!isRecord(raw)) return null
-  const { kind, cols, rows, start, goal, items, ponds, rocks, hand, slots, ring, given, tries } = raw
+  const { kind, cols, rows, start, goal, items, ponds, rocks, hand, slots, ring, given, tries, practice } = raw
   if (!KINDS.includes(kind as Kind) || !isSide(cols) || !isSide(rows) || !isCount(tries)) return null
   const isCell = (v: unknown): v is number => isCount(v) && v < cols * rows
   const areCells = (v: unknown): v is number[] => Array.isArray(v) && v.every(isCell)
@@ -46,7 +48,7 @@ function readRound(raw: unknown): Round | null {
   const filled = Array.isArray(given) && given.length === slots.length && given.every(isInHand) ? given : null
   if (kind === 'fix' && !filled) return null
   const round: Round = {
-    kind: kind as Kind, cols, rows, start, goal, items, ponds, rocks, hand, ring, given: filled, tries,
+    kind: kind as Kind, cols, rows, start, goal, items, ponds, rocks, hand, ring, given: filled, tries, ...(practice === true && { practice }),
     // A card that is damaged, or there twice, goes back to the hand.
     slots: slots.map((v, i) => (isInHand(v) && slots.indexOf(v) === i ? v : null)),
   }
@@ -57,5 +59,5 @@ function readRound(raw: unknown): Round | null {
 export function loadSave(): Save {
   const raw = readJson(SAVE_KEY)
   if (!isRecord(raw)) return emptySave()
-  return { version: 1, rounds: isCount(raw.rounds) ? raw.rounds : 0, round: readRound(raw.round) }
+  return { version: 1, rounds: isCount(raw.rounds) ? raw.rounds : 0, round: readRound(raw.round), practised: KINDS.filter((kind) => Array.isArray(raw.practised) && raw.practised.includes(kind)) }
 }

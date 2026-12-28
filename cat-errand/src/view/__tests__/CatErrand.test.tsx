@@ -26,7 +26,7 @@ const lay = (card: number) => fireEvent.pointerDown(document.querySelector(`[dat
 const take = (place: number) => fireEvent.pointerDown(document.querySelector(`[data-place="${place}"] button`)!)
 const phase = () => document.querySelector('.walker')?.getAttribute('data-phase')
 const cat = () => document.querySelector('.cat')!.getAttribute('src')!.match(/cat-(\w+)/)![1]
-const store = (rounds: number, round: Round) => storage.set(SAVE_KEY, JSON.stringify({ ...emptySave(), rounds, round }))
+const store = (rounds: number, round: Round) => storage.set(SAVE_KEY, JSON.stringify({ ...emptySave(), rounds, round, practised: ['jump', 'ring', 'fix'] }))
 const open = (rounds: number, round = makeRound(rounds, seeded(rounds + 1))) => {
   store(rounds, round)
   render(<App />)
@@ -206,14 +206,80 @@ it('shows the hand in the first round only, card after card and then the button'
   expect(document.querySelector('.guide-hand')).toBeNull()
 })
 
-it('writes how often the ring goes round, and lights the laps', () => {
+it('shows what the ring will use again, and lights it when its time comes', () => {
   open(6)
-  expect(screen.getByRole('group', { name: '2かい' })).toBeTruthy()
+  expect(screen.getByRole('group', { name: '2かい' }).textContent).toContain('2かいめ')
+  const copies = () => [...document.querySelectorAll('.copy')].map((copy) => copy.querySelector('.card-art')?.outerHTML ?? null)
+  const laid = () => [0, 1].map((place) => document.querySelector(`[data-place="${place}"] .card-art`)?.outerHTML ?? null)
+  expect(copies()).toEqual([null, null])
+  lay(1)
+  expect(copies()).toEqual(laid())
+  expect(copies()[0]).not.toBeNull()
+  take(0)
+  expect(copies()).toEqual([null, null])
   solve()
+  expect(copies()).toEqual(laid())
   press('いくよ')
-  expect(document.querySelectorAll('.ring-laps .done')).toHaveLength(now() ? 0 : 1)
-  for (let i = 0; i < 60 && phase() === 'walk' && document.querySelectorAll('.ring-laps .done').length < 2; i++) wait(100)
-  expect(document.querySelectorAll('.ring-laps .done')).toHaveLength(2)
+  const seen: string[] = []
+  for (let i = 0; i < 60 && phase() === 'walk'; i++) {
+    expect(document.querySelectorAll('.active')).toHaveLength(1)
+    const now = `${document.querySelector('.lap.now b')!.textContent}${document.querySelector('.active')!.classList.contains('copy') ? ' copy' : ''}`
+    if (seen[seen.length - 1] !== now) seen.push(now)
+    wait(100)
+  }
+  expect(seen).toEqual(['1', '2 copy'])
+})
+
+it('sways the copy too when the walk went wrong the second time round', () => {
+  const random = seeded(3)
+  const fails = (round: Round) => rowsOf(4, 2).find((slots) => {
+    const { end, steps } = runOf({ ...round, slots })
+    return end !== 'arrived' && steps[steps.length - 1].lap === 2
+  })
+  let round = makeRound(12, random)
+  while (!fails(round)) round = makeRound(12, random)
+  open(12, round)
+  fails(round)!.forEach(lay)
+  press('いくよ')
+  wait(9000)
+  expect(document.querySelectorAll('.mark')).toHaveLength(1)
+  expect(document.querySelector('.place-for-card.marked .mark')).not.toBeNull()
+  expect(document.querySelectorAll('.copy.marked')).toHaveLength(1)
+})
+
+it.each([[4, 'jump'], [6, 'ring'], [8, 'fix']])('leads by the hand through the first round of a kind: %i, %s', (rounds, kind) => {
+  storage.set(SAVE_KEY, JSON.stringify({ version: 1, rounds, round: makeRound(rounds, seeded(2)) }))
+  render(<App />)
+  press('あそぶ')
+  expect(now()).toMatchObject({ kind, practice: true, cols: 3 })
+  const pointed = () => {
+    expect(document.querySelectorAll('.guide-hand')).toHaveLength(1)
+    return document.querySelector('.guide-hand')!.parentElement!
+  }
+  const touched: string[] = []
+  for (let i = 0; i < 9 && loadSave().rounds === rounds; i++) {
+    const place = pointed()
+    const button = place.matches('button') ? place : place.querySelector('button')!
+    touched.push(button.getAttribute('aria-label') ?? button.textContent!)
+    if (place.matches('button')) {
+      fireEvent.click(place)
+      if (loadSave().rounds === rounds) wait(9000)
+    } else fireEvent.pointerDown(button)
+  }
+  expect(touched).toEqual({
+    jump: ['みぎに ジャンプ', 'うえに 1', 'いくよ'],
+    ring: ['みぎに 1', 'うえに 1', 'いくよ'],
+    fix: ['いくよ', 'まほうの れつ したに 1', 'みぎに 1', 'いくよ'],
+  }[kind])
+  expect(loadSave()).toMatchObject({ rounds: rounds + 1, practised: [kind] })
+})
+
+it('points at the card to take out when another was laid in practice', () => {
+  storage.set(SAVE_KEY, JSON.stringify({ version: 1, rounds: 4 }))
+  render(<App />)
+  press('あそぶ')
+  lay(1)
+  expect(document.querySelector('[data-place="0"] .guide-hand')).not.toBeNull()
 })
 
 it('goes on where it was left, and shows only the streets that are open', () => {

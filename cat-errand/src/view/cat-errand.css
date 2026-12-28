@@ -476,56 +476,92 @@
   65%, 85% { transform: rotate(7deg) scale(1.07); }
 }
 
-/* What is inside comes again. */
+/* What is inside comes again: under the cards lie their copies, in the room that the cards take. */
 .ring {
+  --copy: calc(var(--card) * 0.6);
   position: relative;
   display: flex;
+  flex-direction: column;
   gap: 6px;
-  padding: 5px;
+  padding: 8px 5px 5px;
   border-radius: 20px;
   background: #ffd9e7;
   box-shadow: 0 0 0 3px #ef7fa8;
 }
 
-.ring-times {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% - 2px);
-  z-index: 2;
+.ring-row {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 10px 3px 7px;
+  gap: 6px;
+}
+
+.ring-row.again {
+  justify-content: space-between;
+  gap: 4px;
+  padding-top: 5px;
+  border-top: 2.5px dashed #ef9dbb;
+}
+
+.lap {
+  flex: 1;
+  color: #b8406d;
+  font-size: calc(var(--card) * 0.17);
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.lap b {
+  font-size: 1.45em;
+}
+
+.ring > .lap {
+  position: absolute;
+  left: 8px;
+  bottom: calc(100% - 7px);
+  z-index: 2;
+  padding: 2px 8px 3px;
   border: 2.5px solid var(--line);
-  border-radius: 14px;
+  border-radius: 12px;
   background: #ef7fa8;
   color: #fff;
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 1.15;
-  white-space: nowrap;
-  transform: translateX(-50%);
+  font-size: 12px;
 }
 
-.loop-art {
-  width: 18px;
-  height: 18px;
+.ring > .lap.now {
+  background: #ffd34d;
+  color: var(--line);
 }
 
-.ring-laps {
-  display: flex;
-  gap: 3px;
+.again .lap.now {
+  padding: 3px 0;
+  border-radius: 8px;
+  background: #ffd34d;
+  color: var(--line);
 }
 
-.ring-laps i {
-  width: 9px;
-  height: 9px;
-  border: 1.5px solid #fff;
-  border-radius: 50%;
+.copy {
+  position: relative;
+  flex: none;
+  width: var(--copy);
+  height: var(--copy);
+  border: 2px dashed #ef9dbb;
+  border-radius: 24%;
 }
 
-.ring-laps .done {
-  background: #ffe173;
+.copy-card {
+  position: absolute;
+  inset: -2px;
+}
+
+.copy.active {
+  z-index: 1;
+  box-shadow: 0 0 0 4px #ffd34d, 0 0 14px 5px rgba(255, 211, 77, 0.8);
+}
+
+.copy.marked {
+  animation: sway 1.4s ease-in-out infinite;
 }
 
 .errand[data-kind='ring'] .spell {
@@ -773,6 +809,10 @@
     --card: min(62px, 15dvh);
     max-width: calc(var(--card) * 3 + 24px);
   }
+
+  /* The copies need the height of a second line. */
+  .errand[data-kind='ring'] .hand { max-width: none; flex-wrap: nowrap; }
+  .errand[data-kind='ring'] .desk { gap: 6px; margin-top: 0; }
 
   .street {
     --unit: 62dvh;

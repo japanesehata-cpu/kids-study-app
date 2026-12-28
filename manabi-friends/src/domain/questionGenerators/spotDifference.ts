@@ -1,5 +1,5 @@
 import type { Level, SpotDifferenceQuestion } from '../types'
-import { SPOT_PICTURES, type SpotChange } from '../spotPictures'
+import { SPOT_PICTURES, type SpotChange, type SpotPicture } from '../spotPictures'
 import { shuffle } from '../../lib/shuffle'
 
 /** Per level: how many differences, and which sizes they may have (1 large, 2 medium,
@@ -52,8 +52,10 @@ function pickDifferences(changes: SpotChange[], level: Level): SpotChange[] {
   return picked
 }
 
-export function generateSpotDifferenceQuestion(level: Level): SpotDifferenceQuestion {
-  const picture = SPOT_PICTURES[Math.floor(Math.random() * SPOT_PICTURES.length)]
+export function generateSpotDifferenceQuestion(
+  level: Level,
+  picture: SpotPicture = SPOT_PICTURES[Math.floor(Math.random() * SPOT_PICTURES.length)],
+): SpotDifferenceQuestion {
   return {
     id: `spot-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     category: 'spotDifference',

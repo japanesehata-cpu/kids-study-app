@@ -488,6 +488,12 @@ export function generateQuestionSet(
   // Sudoku boards are expensive to generate (classic runs a solver) — one draw per slot is
   // enough there.
   const cheap = category !== 'sudoku'
+  // There are only a few scenes, so the least recently seen one is looked up: random draws
+  // now and then missed the last unseen scene and showed one from the previous round.
+  const spotScene = () => {
+    const age = (scene: string) => lastAsked.get(`spot:${scene}`) ?? -1
+    return shuffle(SPOT_PICTURES).reduce((a, b) => (age(b.id) < age(a.id) ? b : a))
+  }
   const askedLastRound = (q: Question) => rank(q) >= recent.length - setSize
 
   const seen = new Set(questions.map(questionSignature))
@@ -497,7 +503,10 @@ export function generateQuestionSet(
     let best: Question | null = null
     for (let i = 0; i < (cheap ? MAX_CANDIDATES_PER_SLOT : 1); i++) {
       if (best && i >= CANDIDATES_PER_SLOT && !askedLastRound(best)) break
-      const candidate = generateFreshQuestion(category, level, clockMode, sudokuMode)
+      const candidate =
+        category === 'spotDifference'
+          ? generateSpotDifferenceQuestion(level, spotScene())
+          : generateFreshQuestion(category, level, clockMode, sudokuMode)
       if (seen.has(questionSignature(candidate))) continue
       if (!best || rank(candidate) < rank(best)) best = candidate
       if (rank(best) === -1) break

@@ -17,7 +17,7 @@ import { generateMissingOperandQuestion } from '../questionGenerators/missingOpe
 import { generateMoneyQuestion } from '../questionGenerators/money'
 import { distance, generateSpotDifferenceQuestion, MIN_DISTANCE } from '../questionGenerators/spotDifference'
 import { generateSubtractionQuestion } from '../questionGenerators/subtraction'
-import { generateSudokuQuestion } from '../questionGenerators/sudoku'
+import { targetBlanks } from '../questionGenerators/sudoku'
 import { SPOT_PICTURES } from '../spotPictures'
 import type { AnswerRecord, ArithmeticQuestion, Category, Level, LogicQuestion, ProgressState } from '../types'
 import { getWordById } from '../wordBank'
@@ -188,7 +188,7 @@ describe('GAME_PICKS', () => {
     const boards = [...withPreview('miniSudoku'), ...withPreview('classicSudoku')]
     expect(boards).toHaveLength(6)
     for (const { level, sudokuMode, preview } of boards) {
-      expect(blanks(preview.grid)).toBe(blanks(generateSudokuQuestion(level, sudokuMode!).grid))
+      expect(blanks(preview.grid)).toBe(targetBlanks(level, sudokuMode!))
       const block = Math.sqrt(preview.grid.length)
       const seen = preview.grid.flatMap((row, r) =>
         row.flatMap((v, c) => (v === null ? [] : [`r${r} ${v}`, `c${c} ${v}`, `b${Math.floor(r / block)},${Math.floor(c / block)} ${v}`])),

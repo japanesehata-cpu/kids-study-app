@@ -164,10 +164,6 @@ const BLANK_COUNT: Record<Level, number> = {
   6: 10,
 }
 
-function blankCountForLevel(level: Level): number {
-  return BLANK_COUNT[level]
-}
-
 function generateMiniSudokuQuestion(level: Level): SudokuQuestion {
   const solutionNums = randomSolution()
   // Every level's blanks must be solvable only by using the full row/column/2x2-block
@@ -176,7 +172,7 @@ function generateMiniSudokuQuestion(level: Level): SudokuQuestion {
   // does — see its comment — but that alone doesn't mean the block rule is actually needed
   // to find the unique answer for a given blank set; this makes sure it always is).
   const blanks =
-    pickBlanks(solutionNums, blankCountForLevel(level)) ??
+    pickBlanks(solutionNums, targetBlanks(level, 'mini')) ??
     // Astronomically unlikely at this grid size, but a single blank is provably always
     // uniquely determined by its own row — a safe fallback that can never fail to find one.
     pickBlanks(solutionNums, 1)!
@@ -213,12 +209,17 @@ const CLASSIC_GIVENS: Record<Level, number> = {
   6: 26,
 }
 
+/** How many cells a level aims to leave empty. A classic board may stop a little short of it
+ * (see CLASSIC_GIVENS). */
+export function targetBlanks(level: Level, mode: SudokuMode): number {
+  return mode === 'classic' ? 81 - CLASSIC_GIVENS[level] : BLANK_COUNT[level]
+}
+
 const CLASSIC_SYMBOLS = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
 
 function generateClassicSudokuQuestion(level: Level): SudokuQuestion {
   const solutionNums = generateFullGrid()
-  const targetBlanks = 81 - CLASSIC_GIVENS[level]
-  const puzzleNums = digHoles(solutionNums, targetBlanks)
+  const puzzleNums = digHoles(solutionNums, targetBlanks(level, 'classic'))
 
   const solution = solutionNums.map((row) => row.map((v) => CLASSIC_SYMBOLS[v - 1]))
   const grid: (string | null)[][] = puzzleNums.map((row) =>

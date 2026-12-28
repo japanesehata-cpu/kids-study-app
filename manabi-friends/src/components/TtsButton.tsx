@@ -1,4 +1,5 @@
 import { speak, speakSequence, type SpeechLang, type SpeechPart, type VoiceProfile } from '../lib/tts'
+import { SpeakerIcon } from './SpeakerIcon'
 
 interface TtsButtonProps {
   text: string
@@ -22,27 +23,15 @@ export function TtsButton({ text, lang, label, size = 72, voiceProfile, cacheKey
   // this button appears on nearly every quiz screen and its old fixed px size was a real
   // contributor to needing a scroll on a phone.
   const width = typeof size === 'number' ? `clamp(44px, 8vh, ${size}px)` : size
-  const fontSize = typeof size === 'number' ? `clamp(20px, 3.6vh, ${size * 0.45}px)` : `calc(${size} * 0.42)`
   return (
     <button
       type="button"
+      className="tts-button"
       onClick={() => (parts ? speakSequence(parts, lang, voiceProfile) : speak(text, lang, voiceProfile, cacheKey))}
       aria-label={label}
-      style={{
-        width,
-        height: width,
-        borderRadius: '50%',
-        border: 'none',
-        background: 'var(--color-accent)',
-        boxShadow: '0 4px 0 var(--color-accent-dark)',
-        fontSize,
-        cursor: 'pointer',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
+      style={{ width, height: width }}
     >
-      🔊
+      <SpeakerIcon />
     </button>
   )
 }

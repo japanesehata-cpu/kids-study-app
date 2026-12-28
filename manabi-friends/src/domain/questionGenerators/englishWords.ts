@@ -72,7 +72,7 @@ function buildQuestion(
 }
 
 /** Shown a picture, choose the matching written word — its own category/entry point (see
- * LevelSelectScreen) with independent level progression, rather than one mode mixed
+ * GamePickScreen) with independent level progression, rather than one mode mixed
  * randomly into a shared "englishWords" category. */
 export function generateEnglishSpellingQuestion(level: Level): EnglishWordQuestion {
   return buildQuestion('englishSpelling', 'lookAndPick', level)

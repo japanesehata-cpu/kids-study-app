@@ -11,6 +11,9 @@ import { characterThemes } from '../components/characters/characterThemes'
 import { playCorrectSfx } from '../lib/sfx'
 import { useCorrectCelebration } from '../components/CorrectCelebration'
 import { shuffle } from '../lib/shuffle'
+import { PRACTICE_SET_SIZE } from '../domain/practice'
+import { ProgressStars } from '../components/QuizFlourishes'
+import { QuizPrompt } from '../components/QuizHead'
 import { ScreenTopBar } from '../components/ScreenTopBar'
 
 type KanaCategory = 'hiragana' | 'katakana'
@@ -56,7 +59,7 @@ type Phase = 'tracing' | 'reveal'
 export function KanaTraceScreen({ category, onBack, onHome }: KanaTraceScreenProps) {
   const { t, lang } = useI18n()
   const { celebrate, celebration } = useCorrectCelebration()
-  const [order] = useState<KanaEntry[]>(() => shuffle(traceDeckFor(category)))
+  const [order] = useState<KanaEntry[]>(() => shuffle(traceDeckFor(category)).slice(0, PRACTICE_SET_SIZE))
   const [index, setIndex] = useState(0)
   const [phase, setPhase] = useState<Phase>('tracing')
   // See KanjiTraceScreen.tsx's identical comment: setIndex clamps on write (not just
@@ -91,14 +94,17 @@ export function KanaTraceScreen({ category, onBack, onHome }: KanaTraceScreenPro
         <CategoryHeader category={category} />
       </ScreenTopBar>
 
-      <p className="trace-progress">
-        {t('kanjiTraceProgress', { current: String(index + 1), total: String(order.length) })}
-      </p>
+      <ProgressStars
+        total={order.length}
+        index={index}
+        results={Array(phase === 'reveal' ? index + 1 : index).fill(true)}
+        label={t('quizProgress', { current: index + 1, total: order.length })}
+      />
 
       <div className="screen-body">
         {phase === 'tracing' && (
           <>
-            <p className="subtitle">{t('tracePrompt')}</p>
+            <QuizPrompt category={category} text={t('tracePrompt')} />
             <KanjiTraceCanvas
               key={entry.id}
               char={entry.char}

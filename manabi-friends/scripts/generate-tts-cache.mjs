@@ -33,11 +33,9 @@
 import { writeFile, mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { dictionary } from '../src/i18n/dictionary.ts'
 import { characterThemes } from '../src/components/characters/characterThemes.ts'
 import { CATEGORY_META } from '../src/domain/categoryMeta.ts'
 import { counterBank } from '../src/domain/counterBank.ts'
-import { oppositeWords, oppositeWordKey } from '../src/domain/oppositeBank.ts'
 import { hiraganaBank, hiraganaSpeechPhrase, speechSafeChar } from '../src/domain/hiraganaBank.ts'
 import { katakanaBank, katakanaSpeechPhrase } from '../src/domain/katakanaBank.ts'
 import { kanjiBank, kanjiSpeechPhrase, kanjiSpokenReading } from '../src/domain/kanjiBank.ts'
@@ -212,42 +210,13 @@ function buildJobs() {
     })
   }
 
-  // Every prompt sentence that DOESN'T vary per-question (only the equation/board content
-  // does) — these are the bulk of what a real visitor hears once VOICEVOX/Piper aren't
-  // reachable (they're both localhost-only, so a deployed site can never reach them; only
-  // this static cache works cross-device). Keep the key in sync with computeAutoSpeech in
-  // src/screens/QuizScreen.tsx.
+  // The prompts that are the same every time (「いま なんじ？」 and the like) are recorded with
+  // ElevenLabs, see voice-prompts.md.
   const speakerFor = (category) => characterThemes[category].voiceProfile.voicevoxSpeaker
-  const fixedPrompts = [
-    { cacheKey: 'prompt-logic-pattern', dictKey: 'logicPatternPrompt', category: 'logic' },
-    { cacheKey: 'prompt-logic-oddoneout', dictKey: 'logicOddOneOutPrompt', category: 'logic' },
-    { cacheKey: 'prompt-logic-compare-max', dictKey: 'logicCompareMaxPrompt', category: 'logic' },
-    { cacheKey: 'prompt-logic-compare-min', dictKey: 'logicCompareMinPrompt', category: 'logic' },
-    { cacheKey: 'prompt-clock', dictKey: 'clockPrompt', category: 'clock' },
-    { cacheKey: 'prompt-sudoku', dictKey: 'sudokuPrompt', category: 'sudoku' },
-    { cacheKey: 'prompt-sudoku-classic', dictKey: 'sudokuPromptClassic', category: 'sudoku' },
-    { cacheKey: 'prompt-addition-missing', dictKey: 'missingOperandPrompt', category: 'addition' },
-    { cacheKey: 'prompt-subtraction-missing', dictKey: 'missingOperandPrompt', category: 'subtraction' },
-    { cacheKey: 'prompt-english-look', dictKey: 'lookPrompt', category: 'englishSpelling' },
-    { cacheKey: 'prompt-money-target', dictKey: 'moneyTargetPrompt', category: 'money' },
-  ]
-  for (const { cacheKey, dictKey, category } of fixedPrompts) {
-    const { name: speakerName, style: styleName } = speakerFor(category)
-    jobs.push({ cacheKey, text: dictionary[dictKey].ja, speakerName, styleName })
-  }
-
-  // ろんり「はんたいことば」 — one question sentence per prompt word, in logic's voice.
-  for (const word of oppositeWords) {
-    jobs.push({
-      cacheKey: `prompt-opposite-${oppositeWordKey(word)}`,
-      text: dictionary.logicOppositePrompt.ja.replace('{word}', word),
-      ...(({ name, style }) => ({ speakerName: name, styleName: style }))(speakerFor('logic')),
-    })
-  }
 
   // 助数詞 redesign — each counterBank entry carries its own full hand-authored sentence
   // (not a shared dictKey template, since the item name differs per entry), so it's
-  // enumerated straight from the bank itself rather than through fixedPrompts above.
+  // enumerated straight from the bank itself.
   const { name: countingSpeakerName, style: countingStyleName } = speakerFor('counting')
   for (const counter of counterBank) {
     jobs.push({
@@ -396,55 +365,13 @@ function buildJobs() {
   // feedbackMessages.ts for the source of truth this is generated from — never hand-edit
   // these entries here, since a mismatch would silently produce the wrong file's audio.
   //
-  // まちがいさがし is left out of this and the result lines below: everything みつ says is
-  // recorded with ElevenLabs instead.
+  // まちがいさがし is left out: everything みつ says is recorded with ElevenLabs. So are the other
+  // characters' result screens and the lines for a failed board.
   const voicevoxCategories = CATEGORY_META.filter(({ category }) => category !== 'spotDifference')
   for (const { category } of voicevoxCategories) {
     const { name: speakerName, style: styleName } = speakerFor(category)
     for (const { cacheKey, text } of enumerateFeedbackCacheEntries(category)) {
       jobs.push({ cacheKey, text, speakerName, styleName })
-    }
-  }
-
-  // Every result-screen announcement piece ("よくがんばったね！" and friends, see
-  // ResultScreen.tsx) — this was never cached at all (always a single live-synthesized
-  // sentence), which combined with a since-fixed race condition (a stale leftover segment
-  // from the previous question's feedback chain could cancel it after this screen mounted)
-  // made it look completely silent on a deployed visit rather than just uncached/robotic.
-  // Bounded by the set-size picker (5 or 10 questions, so score and best-streak both have a
-  // small fixed range of possible values) — fully enumerable per category's voice, same as
-  // the per-answer feedback above. Keep this in sync with ResultScreen.tsx's own cache-key
-  // construction by hand, since (unlike feedback) these strings live in dictionary.ts, not
-  // a Node-importable domain module.
-  const interpolate = (template, vars) =>
-    template.replace(/\{(\w+)\}/g, (match, key) => (key in vars ? String(vars[key]) : match))
-  for (const { category } of voicevoxCategories) {
-    const { name: speakerName, style: styleName } = speakerFor(category)
-    const prefix = `result-${category}`
-    jobs.push({
-      cacheKey: `${prefix}-title`,
-      text: dictionary.resultTitle.ja,
-      speakerName,
-      styleName,
-    })
-    for (const total of [5, 10]) {
-      for (let correct = 0; correct <= total; correct++) {
-        jobs.push({
-          cacheKey: `${prefix}-score-${total}-${correct}`,
-          text: interpolate(dictionary.resultScoreSpeech.ja, { total, correct }),
-          speakerName,
-          styleName,
-        })
-      }
-    }
-    jobs.push({ cacheKey: `${prefix}-levelup`, text: dictionary.resultLevelUp.ja, speakerName, styleName })
-    for (let streak = 3; streak <= 10; streak++) {
-      jobs.push({
-        cacheKey: `${prefix}-beststreak-${streak}`,
-        text: interpolate(dictionary.resultBestStreak.ja, { streak }),
-        speakerName,
-        styleName,
-      })
     }
   }
 

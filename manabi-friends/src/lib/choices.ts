@@ -4,7 +4,7 @@ import { shuffle } from './shuffle'
  * round-tens question (e.g. correct=60 draws distractors like 50/70/80, the same "which
  * tens place" mistake a child could plausibly make) so a ±1/±2 default step doesn't try to
  * fit distractors within `min`/`max` that a scaled-up correct value has long since made too
- * narrow to work at all (see the ArithmeticQuestionView choices computation in
+ * narrow to work at all (see the choices computation in
  * QuizScreen.tsx for why ★4's tens branch needs this). */
 export function generateNumericChoices(correct: number, min = 0, max = 20, step = 1): number[] {
   const choices = new Set<number>([correct])

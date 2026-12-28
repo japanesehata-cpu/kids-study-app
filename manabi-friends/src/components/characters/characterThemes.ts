@@ -121,12 +121,12 @@ const BASE_THEMES: Record<Exclude<Category, 'kanji2'>, CharacterTheme> = {
       kokoroVoice: 'af_nicole',
     },
   },
-  // sudoku is reached via a button on logic's own level-select (see LevelSelectScreen.tsx)
+  // sudoku is reached via a button on logic's own level-select (see GamePickScreen.tsx)
   // rather than the home grid — same mascot/voice as logic since it's a mode within it,
   // not a separate skill with its own character (mirrors englishListening reusing
   // englishSpelling's hana above).
   // Reached via a secondary button on addition's own level-select (see
-  // LevelSelectScreen.tsx) — arithmetic's own extension, reusing momo's theme/voice
+  // GamePickScreen.tsx) — arithmetic's own extension, reusing momo's theme/voice
   // rather than introducing a new mascot, same reasoning as sudoku reusing koko's above.
   missingOperandAddition: {
     id: 'momo',

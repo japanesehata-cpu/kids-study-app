@@ -1,21 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { MotionConfig } from 'framer-motion'
 import type { AnswerRecord, Category, Level, ProgressState, SetResult } from './domain/types'
-import { applySetResult, createInitialProgress, loadProgress, persistProgress, SET_SIZE } from './domain/progress'
-import type { PickSubject } from './domain/gamePicks'
+import { applySetResult, createInitialProgress, loadProgress, persistProgress } from './domain/progress'
+import { GAME_PICKS, isQuizPick, MAIN_CATEGORY, type GamePick, type MojiScript, type PickSubject } from './domain/gamePicks'
 import type { ClockMode } from './domain/questionGenerators/clock'
 import type { SudokuMode } from './domain/questionGenerators/sudoku'
 import type { KanjiGrade } from './domain/kanjiBank'
 import { I18nProvider } from './i18n/I18nContext'
 import { HomeScreen } from './screens/HomeScreen'
-import { LevelSelectScreen } from './screens/LevelSelectScreen'
-import { EnglishEntryScreen } from './screens/EnglishEntryScreen'
 import { MojiEntryScreen } from './screens/MojiEntryScreen'
-import { MojiModeEntryScreen } from './screens/MojiModeEntryScreen'
-import { KanjiEntryScreen } from './screens/KanjiEntryScreen'
 import { KanjiTraceScreen } from './screens/KanjiTraceScreen'
 import { WordTraceScreen } from './screens/WordTraceScreen'
-import { AdditionEntryScreen } from './screens/AdditionEntryScreen'
 import { GamePickScreen } from './screens/GamePickScreen'
 import { HandwritingScreen } from './screens/HandwritingScreen'
 import { KanaTraceScreen } from './screens/KanaTraceScreen'
@@ -42,20 +37,15 @@ const FOCUS_SCREENS: ReadonlySet<Screen['name']> = new Set([
   'wordTrace',
 ])
 
-/** 見本選び offers no 5もん/10もん choice; もういちど on the result screen is how to play on. */
-const PICK_SET_SIZE = 5
+/** Nobody is asked how many: もういちど on the result screen is how to play on. */
+const SET_SIZE = 5
 
 type Screen =
   | { name: 'home' }
-  | { name: 'englishEntry' }
   | { name: 'mojiEntry' }
-  | { name: 'mojiModeEntry'; script: 'hiragana' | 'katakana' | 'alphabet' }
-  | { name: 'kanjiEntry' }
   | { name: 'kanjiTrace'; grade: KanjiGrade }
   | { name: 'wordTrace' }
-  | { name: 'additionEntry' }
   | { name: 'gamePick'; subject: PickSubject }
-  | { name: 'levelSelect'; category: Category; sudokuMode?: SudokuMode }
   | { name: 'handwriting'; category: 'hiragana' | 'katakana' | 'alphabet' }
   | { name: 'handwritingTrace'; category: 'hiragana' | 'katakana' | 'alphabet' }
   | { name: 'quiz'; category: Category; level: Level; setSize: number; clockMode?: ClockMode; sudokuMode?: SudokuMode }
@@ -71,16 +61,37 @@ type Screen =
   | { name: 'parentGate' }
   | { name: 'progress' }
 
-function AppContent() {
+/** The category whose room a screen is in: its color and pictures fill the backdrop. */
+function roomOf(screen: Screen, kanjiGrade: KanjiGrade): Category | null {
+  switch (screen.name) {
+    case 'quiz':
+    case 'result':
+    case 'handwriting':
+    case 'handwritingTrace':
+      return screen.category
+    case 'gamePick':
+      return MAIN_CATEGORY[screen.subject === 'kanji' && kanjiGrade === 2 ? 'kanji2' : screen.subject]
+    case 'mojiEntry':
+      return 'hiragana'
+    case 'kanjiTrace':
+      return 'kanji'
+    case 'wordTrace':
+      return 'englishSpelling'
+    default:
+      return null
+  }
+}
+
+function AppContent({ onRoomChange }: { onRoomChange: (category: Category | null) => void }) {
   const [progress, setProgress] = useState<ProgressState>(() => loadProgress())
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
-  // Remembered across visits to KanjiEntryScreen (which remounts each time) so a child
+  // Remembered across visits to かんじ's 見本選び (which remounts each time) so a child
   // working on grade 2 isn't bounced back to grade 1 every time they return.
   const [kanjiGrade, setKanjiGrade] = useState<KanjiGrade>(1)
   // Every screen below Home keeps a "もどる" (back one step) button alongside "ホームへ" (go
   // straight home) — this stack is what makes "one step back" actually mean the screen the
-  // player came from, not always Home, e.g. Quiz -> LevelSelect, or LevelSelect ->
-  // EnglishEntry when that's how English was reached.
+  // player came from, not always Home, e.g. Quiz -> 見本選び, or
+  // 見本選び -> MojiEntry when that's how a script was reached.
   const [, setHistory] = useState<Screen[]>([])
 
   useEffect(() => {
@@ -91,6 +102,9 @@ function AppContent() {
     setBgmMode(FOCUS_SCREENS.has(screen.name) ? 'focus' : 'normal')
     setAtSafePoint(screen.name === 'home')
   }, [screen.name])
+
+  const room = roomOf(screen, kanjiGrade)
+  useEffect(() => onRoomChange(room), [room, onRoomChange])
 
   // A double tap on any navigation button (a level, ←, ⌂, a result-screen button) used to
   // fire twice before the first navigation rendered: pushing the same screen onto the
@@ -202,87 +216,44 @@ function AppContent() {
     goHome()
   }
 
+  function openPick(subject: PickSubject, pick: GamePick) {
+    if (isQuizPick(pick)) {
+      const { category, level, clockMode, sudokuMode } = pick
+      // A 9×9 board is one big puzzle, not a set of small questions.
+      navigate({ name: 'quiz', category, level, setSize: sudokuMode === 'classic' ? 1 : SET_SIZE, clockMode, sudokuMode })
+    } else if (pick.open === 'sudokuClassic') {
+      navigate({ name: 'gamePick', subject: 'sudokuClassic' })
+    } else if (subject === 'english') {
+      navigate({ name: 'wordTrace' })
+    } else if (subject === 'kanji' || subject === 'kanji2') {
+      navigate({ name: 'kanjiTrace', grade: kanjiGrade })
+    } else {
+      const category = subject as MojiScript
+      navigate(pick.open === 'trace' ? { name: 'handwritingTrace', category } : { name: 'handwriting', category })
+    }
+  }
+
   function renderScreen() {
     switch (screen.name) {
       case 'home':
         return (
           <HomeScreen
             onSelectCategory={(category) => {
-              // counting has no ★ levels at all (助数詞 redesign — see CATEGORY_MAX_LEVEL) —
-              // skip straight to a fixed-size round, same treatment as englishSentence
-              // elsewhere. subtraction/logic go to the one-screen picture chooser
-              // (GamePickScreen); addition still has its own mode chooser, see
-              // AdditionEntryScreen.
-              if (category === 'counting') {
-                navigate({ name: 'quiz', category, level: 1, setSize: SET_SIZE })
-              } else if (category === 'addition') {
-                navigate({ name: 'additionEntry' })
-              } else if (category === 'subtraction' || category === 'logic') {
-                navigate({ name: 'gamePick', subject: category })
-              } else {
-                navigate({ name: 'levelSelect', category })
-              }
+              // counting has no ★ levels at all (助数詞 redesign — see CATEGORY_MAX_LEVEL), so
+              // there is nothing to pick.
+              if (category === 'counting') navigate({ name: 'quiz', category, level: 1, setSize: SET_SIZE })
+              else if (category in GAME_PICKS) navigate({ name: 'gamePick', subject: category as PickSubject })
             }}
-            onOpenEnglishEntry={() => navigate({ name: 'englishEntry' })}
+            onOpenEnglishEntry={() => navigate({ name: 'gamePick', subject: 'english' })}
             onOpenMojiEntry={() => navigate({ name: 'mojiEntry' })}
-            onOpenKanjiEntry={() => navigate({ name: 'kanjiEntry' })}
+            onOpenKanjiEntry={() => navigate({ name: 'gamePick', subject: 'kanji' })}
             onOpenParentGate={() => navigate({ name: 'parentGate' })}
-          />
-        )
-      case 'englishEntry':
-        return (
-          <EnglishEntryScreen
-            onSelect={(category) => {
-              // englishSentence has no ★ levels at all (see CATEGORY_MAX_LEVEL) — skip
-              // straight to a fixed-size round instead of a level-select screen that would
-              // only ever show a single, pointless "★1" button.
-              if (category === 'englishSentence') {
-                navigate({ name: 'quiz', category, level: 1, setSize: SET_SIZE })
-              } else if (category === 'wordTrace') {
-                // Unscored practice activity, not a Category — same direct-navigation
-                // treatment as kanjiEntry's 'trace' option (see KanjiTraceScreen).
-                navigate({ name: 'wordTrace' })
-              } else {
-                navigate({ name: 'levelSelect', category })
-              }
-            }}
-            onBack={goBack}
-            onHome={goHome}
           />
         )
       case 'mojiEntry':
         return (
           <MojiEntryScreen
-            onSelect={(script) => navigate({ name: 'mojiModeEntry', script })}
-            onBack={goBack}
-            onHome={goHome}
-          />
-        )
-      case 'mojiModeEntry':
-        return (
-          <MojiModeEntryScreen
-            script={screen.script}
-            onSelect={(mode) =>
-              mode === 'practice'
-                ? navigate({ name: 'levelSelect', category: screen.script })
-                : mode === 'trace'
-                  ? navigate({ name: 'handwritingTrace', category: screen.script })
-                  : navigate({ name: 'handwriting', category: screen.script })
-            }
-            onBack={goBack}
-            onHome={goHome}
-          />
-        )
-      case 'kanjiEntry':
-        return (
-          <KanjiEntryScreen
-            grade={kanjiGrade}
-            onChangeGrade={setKanjiGrade}
-            onSelect={(mode) =>
-              mode === 'trace'
-                ? navigate({ name: 'kanjiTrace', grade: kanjiGrade })
-                : navigate({ name: 'levelSelect', category: kanjiGrade === 2 ? 'kanji2' : 'kanji' })
-            }
+            onSelect={(script) => navigate({ name: 'gamePick', subject: script })}
             onBack={goBack}
             onHome={goHome}
           />
@@ -291,42 +262,21 @@ function AppContent() {
         return <KanjiTraceScreen key={screen.grade} grade={screen.grade} onBack={goBack} onHome={goHome} />
       case 'wordTrace':
         return <WordTraceScreen onBack={goBack} onHome={goHome} />
-      case 'additionEntry':
-        return (
-          <AdditionEntryScreen
-            onSelect={(mode) =>
-              navigate({ name: 'levelSelect', category: mode === 'practice' ? 'addition' : 'missingOperandAddition' })
-            }
-            onBack={goBack}
-            onHome={goHome}
-          />
-        )
-      case 'gamePick':
+      case 'gamePick': {
+        const subject = screen.subject === 'kanji' && kanjiGrade === 2 ? 'kanji2' : screen.subject
         return (
           <GamePickScreen
-            subject={screen.subject}
+            // The 9×9 boards' picks open from ろんり's: a new screen, not the same one changed.
+            key={screen.subject}
+            subject={subject}
             progress={progress}
-            onPick={({ category, level, sudokuMode }) =>
-              sudokuMode === 'classic'
-                ? navigate({ name: 'levelSelect', category, sudokuMode })
-                : navigate({ name: 'quiz', category, level, setSize: PICK_SET_SIZE, sudokuMode })
-            }
+            onPick={(pick) => openPick(subject, pick)}
+            onChangeGrade={setKanjiGrade}
             onBack={goBack}
             onHome={goHome}
           />
         )
-      case 'levelSelect':
-        return (
-          <LevelSelectScreen
-            category={screen.category}
-            initialSudokuMode={screen.sudokuMode}
-            onSelectLevel={(level, setSize, clockMode, sudokuMode) =>
-              navigate({ name: 'quiz', category: screen.category, level, setSize, clockMode, sudokuMode })
-            }
-            onBack={goBack}
-            onHome={goHome}
-          />
-        )
+      }
       case 'handwriting':
         return <HandwritingScreen category={screen.category} onBack={goBack} onHome={goHome} />
       case 'handwritingTrace':
@@ -396,6 +346,7 @@ function AppContent() {
 }
 
 function App() {
+  const [room, setRoom] = useState<Category | null>(null)
   return (
     // reducedMotion="never": the flourishes (mascots, はなまる, the medal) play even with the
     // phone's "reduce motion" setting on, which is often on for iPhones — without them the app
@@ -403,9 +354,9 @@ function App() {
     // screen slide is stopped for that setting (theme.css).
     <MotionConfig reducedMotion="never">
       <I18nProvider>
-        <FloatingBackdrop />
+        <FloatingBackdrop category={room} />
         <FitToViewport>
-          <AppErrorBoundary>{(resetKey) => <AppContent key={resetKey} />}</AppErrorBoundary>
+          <AppErrorBoundary>{(resetKey) => <AppContent key={resetKey} onRoomChange={setRoom} />}</AppErrorBoundary>
         </FitToViewport>
       </I18nProvider>
     </MotionConfig>

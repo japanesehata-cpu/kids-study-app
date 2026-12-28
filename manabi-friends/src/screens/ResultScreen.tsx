@@ -14,7 +14,7 @@ import { ScreenTopBar } from '../components/ScreenTopBar'
 interface ResultScreenProps {
   result: SetResult
   onRetry: () => void
-  /** one step back — LevelSelectScreen, to pick a different level instead of the same one again */
+  /** one step back — GamePickScreen, to pick a different level instead of the same one again */
   onBack: () => void
   onBackHome: () => void
 }
@@ -37,12 +37,10 @@ export function ResultScreen({ result, onRetry, onBack, onBackHome }: ResultScre
     let cancelled = false
 
     const speechLang = lang === 'ja' ? 'ja-JP' : 'en-US'
-    // cacheKey is only meaningful in ja (see scripts/generate-tts-cache.mjs's result-speech
-    // entries) — score/best-streak are bounded by the set-size picker (5 or 10 questions),
-    // so every reachable combination is pre-rendered per category's voice, the same
-    // fix applied to the per-answer feedback that used to be the only cached speech here.
+    // Recorded in Japanese only (scripts/voice-prompts.md): every score and streak a set of
+    // 5 questions, or one 9×9 すうどく, can end in.
     const cacheable = lang === 'ja'
-    const prefix = resultPrefix(result.category)
+    const prefix = resultPrefix(characterThemes[result.category].id)
     const segments: { text: string; cacheKey?: string }[] = [
       { text: t('resultTitle'), cacheKey: cacheable ? `${prefix}-title` : undefined },
       {

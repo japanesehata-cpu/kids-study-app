@@ -10,6 +10,9 @@ import { characterThemes } from '../components/characters/characterThemes'
 import { playCorrectSfx } from '../lib/sfx'
 import { useCorrectCelebration } from '../components/CorrectCelebration'
 import { shuffle } from '../lib/shuffle'
+import { PRACTICE_SET_SIZE } from '../domain/practice'
+import { ProgressStars } from '../components/QuizFlourishes'
+import { QuizPrompt } from '../components/QuizHead'
 import { CategoryHeader } from '../components/CategoryHeader'
 import { ScreenTopBar } from '../components/ScreenTopBar'
 
@@ -20,7 +23,7 @@ interface WordTraceScreenProps {
 
 type Phase = 'tracing' | 'reveal'
 
-/** えいご「たんご」なぞる practice — reached via EnglishEntryScreen, NOT a Category (see
+/** えいご「たんご」なぞる practice — reached via GamePickScreen, NOT a Category (see
  * App.tsx's Screen union), the same escape hatch KanjiTraceScreen/AlphabetTraceScreen use
  * for unscored trace activities. Covers the 26 words in wordTraceBank (one per A-Z starting
  * letter, reusing alphabetBank's own mnemonic associations — see that file's own comment).
@@ -36,7 +39,7 @@ type Phase = 'tracing' | 'reveal'
 export function WordTraceScreen({ onBack, onHome }: WordTraceScreenProps) {
   const { t, lang } = useI18n()
   const { celebrate, celebration } = useCorrectCelebration()
-  const [wordOrder] = useState<string[]>(() => shuffle(wordTraceBank))
+  const [wordOrder] = useState<string[]>(() => shuffle(wordTraceBank).slice(0, PRACTICE_SET_SIZE))
   const [wordIndex, setWordIndex] = useState(0)
   const [letterIndex, setLetterIndex] = useState(0)
   const [phase, setPhase] = useState<Phase>('tracing')
@@ -85,9 +88,12 @@ export function WordTraceScreen({ onBack, onHome }: WordTraceScreenProps) {
         <CategoryHeader category="englishSpelling" labelKey="englishEntryWordLabel" />
       </ScreenTopBar>
 
-      <p className="trace-progress">
-        {t('kanjiTraceProgress', { current: String(wordIndex + 1), total: String(wordOrder.length) })}
-      </p>
+      <ProgressStars
+        total={wordOrder.length}
+        index={wordIndex}
+        results={Array(phase === 'reveal' ? wordIndex + 1 : wordIndex).fill(true)}
+        label={t('quizProgress', { current: wordIndex + 1, total: wordOrder.length })}
+      />
 
       <div className="screen-body">
         {phase === 'tracing' && (
@@ -109,7 +115,7 @@ export function WordTraceScreen({ onBack, onHome }: WordTraceScreenProps) {
                 </span>
               ))}
             </p>
-            <p className="subtitle">{t('tracePrompt')}</p>
+            <QuizPrompt category="englishSpelling" text={t('tracePrompt')} />
             <KanjiTraceCanvas
               key={`${entry.id}-${letterIndex}`}
               char={currentLetter}

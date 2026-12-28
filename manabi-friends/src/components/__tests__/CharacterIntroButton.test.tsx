@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { createInitialProgress } from '../../domain/progress'
 import { I18nProvider } from '../../i18n/I18nContext'
 import { speak } from '../../lib/tts'
 import { MojiEntryScreen } from '../../screens/MojiEntryScreen'
-import { MojiModeEntryScreen } from '../../screens/MojiModeEntryScreen'
+import { GamePickScreen } from '../../screens/GamePickScreen'
 
 vi.mock('../../lib/tts', async (original) => ({ ...(await original<typeof import('../../lib/tts')>()), speak: vi.fn(async () => {}) }))
 
@@ -21,7 +22,7 @@ it.each([
   ['katakana', 'self-intro-peko2', 'カタカナ'],
   ['alphabet', 'self-intro-aru2', 'こもじ'],
 ] as const)('%s: the mascot introduces itself with the recording for that script', (script, recording, word) => {
-  render(<I18nProvider><MojiModeEntryScreen script={script} onSelect={noop} onBack={noop} onHome={noop} /></I18nProvider>)
+  render(<I18nProvider><GamePickScreen subject={script} progress={createInitialProgress()} onPick={noop} onChangeGrade={noop} onBack={noop} onHome={noop} /></I18nProvider>)
   expect(speak).not.toHaveBeenCalled()
   tapMascot()
   expect(speak).toHaveBeenCalledTimes(1)

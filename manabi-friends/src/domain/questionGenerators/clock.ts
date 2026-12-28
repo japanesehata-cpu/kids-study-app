@@ -61,7 +61,7 @@ export function buildSetTimePrompt(hour: number, minute: number, lang: Lang): st
   return lang === 'ja' ? `とけいを ${timeText}に あわせてね` : `Set the clock to ${timeText}.`
 }
 
-/** `mode` is chosen explicitly by the player up front (see LevelSelectScreen's clock mode
+/** `mode` is chosen explicitly by the player up front (see GamePickScreen's clock mode
  * toggle) rather than randomized per question — "read the clock" (recognition, 4 choices)
  * and "set the hands" (production, dragging) are two different skills/modes, not two
  * difficulties, so mixing them within one round used to defeat the point of picking a

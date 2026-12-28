@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type {
   AnswerRecord,
   ArithmeticQuestion,
@@ -51,14 +51,13 @@ import { ShapeIcon } from '../components/ShapeIcon'
 import { SpotDifferenceBoard } from '../components/SpotDifferenceBoard'
 import { SudokuBoard } from '../components/SudokuBoard'
 import { MoneyBoard } from '../components/MoneyBoard'
-import { NumberPad } from '../components/NumberPad'
 import { OddOneOutScene } from '../components/OddOneOutScene'
 import { CharacterPortrait } from '../components/characters/CharacterPortrait'
-import { characterThemes, type CharacterTheme } from '../components/characters/characterThemes'
+import { characterThemes } from '../components/characters/characterThemes'
 import { CorrectCelebration } from '../components/CorrectCelebration'
-import { PeekingMascot, QuizProgressStars } from '../components/QuizFlourishes'
+import { PeekingMascot, ProgressStars } from '../components/QuizFlourishes'
+import { QuizHead, QuizPrompt } from '../components/QuizHead'
 import { CategoryHeader } from '../components/CategoryHeader'
-import { useResponsiveSize } from '../lib/useResponsiveSize'
 import { oppositeWordKey } from '../domain/oppositeBank'
 import { clockTimeSpeech, SET_TIME_PROMPT_AFTER, SET_TIME_PROMPT_BEFORE } from '../domain/answerSpeech'
 import { computeAnswerSpeech } from '../domain/answerSpeechFor'
@@ -68,13 +67,13 @@ interface QuizScreenProps {
   category: Category
   level: Level
   setSize: number
-  /** category === 'clock' only — see LevelSelectScreen's mode toggle. */
+  /** category === 'clock' only — see GamePickScreen's mode toggle. */
   clockMode?: ClockMode
-  /** category === 'sudoku' only — see LevelSelectScreen's mode toggle. */
+  /** category === 'sudoku' only — see GamePickScreen's mode toggle. */
   sudokuMode?: SudokuMode
   progress: ProgressState
   onComplete: (answers: AnswerRecord[]) => void
-  /** one step back — LevelSelectScreen */
+  /** one step back — GamePickScreen */
   onExit: () => void
   onHome: () => void
 }
@@ -116,17 +115,6 @@ function isArithmetic(q: Question): q is ArithmeticQuestion {
     q.category === 'missingOperandAddition' ||
     q.category === 'missingOperandSubtraction'
   )
-}
-
-/** Plain たしざん/ひきざん up to this level answer by tapping one of 4 choices instead of the
- * number pad — the youngest players recognize the right number far more easily than they
- * produce it, and the pad's extra step (type, then ✓) was too much at ★1-2. □のけいさん and
- * every higher level keep the pad. */
-const ARITHMETIC_CHOICE_MAX_LEVEL = 2
-
-function usesNumberPad(q: ArithmeticQuestion): boolean {
-  const isPlain = q.category === 'addition' || q.category === 'subtraction'
-  return !(isPlain && q.level <= ARITHMETIC_CHOICE_MAX_LEVEL)
 }
 
 function isLogic(q: Question): q is LogicQuestion {
@@ -212,8 +200,7 @@ function equationSpeech(
   // spoken value-by-value — a fixed instruction instead avoids needing per-value TTS cache
   // entries for every possible blanked equation. Text matches dictionary.ts's
   // missingOperandPrompt exactly (hardcoded, not `t(...)`, since this function has no
-  // access to the translator — but it's what the on-screen subtitle also shows, see
-  // ArithmeticQuestionView, so the manual "listen again" button and the auto-speak effect
+  // access to the translator — but it's what the on-screen bubble also shows, so the manual "listen again" button and the auto-speak effect
   // both driven by this function stay in sync with what's displayed).
   if (q.blank) {
     return lang === 'ja'
@@ -253,8 +240,8 @@ function computeAutoSpeech(
     if (question.blank) {
       const cacheKey = ja
         ? question.operator === 'addition'
-          ? 'prompt-addition-missing'
-          : 'prompt-subtraction-missing'
+          ? 'prompt-momo-missing'
+          : 'prompt-sora-missing'
         : undefined
       return { text, speechLang: sl, cacheKey }
     }
@@ -263,21 +250,26 @@ function computeAutoSpeech(
     return { text, speechLang: sl, cacheKey }
   }
   if (isLogic(question) && question.kind === 'opposite') {
-    return {
-      text: t('logicOppositePrompt', { word: question.promptWord! }),
-      speechLang,
-      cacheKey: ja ? `prompt-opposite-${oppositeWordKey(question.promptWord!)}` : undefined,
-    }
+    const word = question.promptWord!
+    const text = t('logicOppositePrompt', { word })
+    // 「ながい。」+「はんたいの いみは、どれかな？」, so one question sentence serves every word.
+    const parts = ja
+      ? [
+          { text: word, cacheKey: `word-koko-${oppositeWordKey(word)}` },
+          { text: t('logicOppositeQuestion'), cacheKey: 'prompt-koko-opposite' },
+        ]
+      : undefined
+    return { text, speechLang, parts }
   }
   if (isLogic(question)) {
     const cacheKey = ja
       ? question.kind === 'pattern'
-        ? 'prompt-logic-pattern'
+        ? 'prompt-koko-pattern'
         : question.kind === 'oddOneOut'
-          ? 'prompt-logic-oddoneout'
+          ? 'prompt-koko-oddoneout'
           : question.compareGoal === 'max'
-            ? 'prompt-logic-compare-max'
-            : 'prompt-logic-compare-min'
+            ? 'prompt-koko-compare-max'
+            : 'prompt-koko-compare-min'
       : undefined
     return { text: t(logicPromptKey(question)), speechLang, cacheKey }
   }
@@ -312,20 +304,17 @@ function computeAutoSpeech(
         : undefined
       return { text, speechLang, parts }
     }
-    return { text: t('clockPrompt'), speechLang, cacheKey: ja ? 'prompt-clock' : undefined }
+    return { text: t('clockPrompt'), speechLang, cacheKey: ja ? 'prompt-toki-clock' : undefined }
   }
   if (isSpotDifference(question)) {
-    // No spoken prompt either — see SpotDifferenceBoard.tsx's own comment: the category
-    // header already says "まちがいさがし", and there's no per-question content (like a
-    // target time or amount) this instruction would otherwise be the only place to convey.
-    return { text: '', speechLang }
+    return { text: t('spotDifferencePrompt'), speechLang, cacheKey: ja ? 'prompt-mitsu-look' : undefined }
   }
   if (isSudoku(question)) {
     const isClassic = question.mode === 'classic'
     return {
       text: t(isClassic ? 'sudokuPromptClassic' : 'sudokuPrompt'),
       speechLang,
-      cacheKey: ja ? (isClassic ? 'prompt-sudoku-classic' : 'prompt-sudoku') : undefined,
+      cacheKey: ja ? (isClassic ? 'prompt-koko-classic' : 'prompt-koko-sudoku') : undefined,
     }
   }
   if (isCounting(question)) {
@@ -340,7 +329,7 @@ function computeAutoSpeech(
     // The target amount varies per question (unbounded, unlike sudoku's fixed prompt), so
     // it's shown on-screen (see MoneyBoard.tsx's .money-target) rather than spoken inline
     // — the spoken instruction itself stays one fixed, cacheable sentence.
-    return { text: t('moneyTargetPrompt'), speechLang, cacheKey: ja ? 'prompt-money-target' : undefined }
+    return { text: t('moneyTargetPrompt'), speechLang, cacheKey: ja ? 'prompt-peko-money' : undefined }
   }
   if (isShapes(question)) {
     const cacheKey = ja
@@ -370,87 +359,7 @@ function computeAutoSpeech(
   if (question.mode === 'listenAndPick') {
     return { text: question.word, speechLang: 'en-US', cacheKey: `word-en-${question.wordId}` }
   }
-  return { text: t('lookPrompt'), speechLang, cacheKey: ja ? 'prompt-english-look' : undefined }
-}
-
-function ArithmeticQuestionView({
-  question,
-  lang,
-  voiceProfile,
-  cacheKey,
-  missingOperandPrompt,
-}: {
-  question: ArithmeticQuestion
-  lang: Lang
-  voiceProfile: VoiceProfile
-  cacheKey?: string
-  /** Only rendered/used when question.blank is set — see the subtitle below. */
-  missingOperandPrompt: string
-}) {
-  const { text, speechLang } = equationSpeech(question, lang)
-  const symbol = question.operator === 'addition' ? '+' : '−'
-
-  return (
-    <div className="quiz-prompt-stack">
-      {question.blank && <p className="subtitle">{missingOperandPrompt}</p>}
-      {/* ★4's round-tens questions can have a 20-90 operand — rendering that many apple
-          emoji would be absurd, which is exactly why ★4 sets showVisual: false (see
-          questionGenerators/addition.ts). A persisted pre-★4 question's showVisual is
-          always true (that field didn't exist as a meaningful toggle before ★4), so
-          checking it here can't hide the visual for any older ★1-3 question. */}
-      {question.operator === 'addition' && question.showVisual !== false && (
-        <div className="addition-visual">
-          <div className="addition-visual-group">
-            {Array.from({ length: question.operandA }).map((_, i) => (
-              <span key={i} className="addition-visual-item">
-                🍎
-              </span>
-            ))}
-          </div>
-          <span className="addition-visual-plus">+</span>
-          <div className="addition-visual-group">
-            {Array.from({ length: question.operandB }).map((_, i) => (
-              <span key={i} className="addition-visual-item">
-                🍎
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-      {/* Same reasoning as the addition block above. */}
-      {question.operator === 'subtraction' && question.showVisual !== false && (
-        <div className="subtraction-visual-row">
-          {Array.from({ length: question.operandA }).map((_, i) => (
-            <span
-              key={i}
-              className={`subtraction-visual-item ${i < question.operandB ? 'removed' : ''}`}
-            >
-              🍎
-            </span>
-          ))}
-        </div>
-      )}
-      {question.blank ? (
-        <div className="equation-text">
-          {question.blank === 'operandA' ? (
-            <span className="equation-blank" />
-          ) : (
-            question.operandA
-          )}{' '}
-          {symbol}{' '}
-          {question.blank === 'operandB' ? <span className="equation-blank" /> : question.operandB} ={' '}
-          {question.answer}
-        </div>
-      ) : question.story ? (
-        <p className="story-text">{question.story[lang]}</p>
-      ) : (
-        <div className="equation-text">
-          {question.operandA} {symbol} {question.operandB} = ?
-        </div>
-      )}
-      <TtsButton text={text} lang={speechLang} label="listen" voiceProfile={voiceProfile} cacheKey={cacheKey} />
-    </div>
-  )
+  return { text: t('lookPrompt'), speechLang, cacheKey: ja ? 'prompt-hana-look' : undefined }
 }
 
 type AutoSpeech = ReturnType<typeof computeAutoSpeech>
@@ -458,19 +367,21 @@ type AutoSpeech = ReturnType<typeof computeAutoSpeech>
 /** 問題画面の3つの欄 (docs/functional-design.md 3.3): choice questions are laid out as a
  * fixed-height 問題文の欄 (the prompt; it turns into the feedback once answered, so nothing
  * below it moves), a 問いの欄 holding what is being asked as large as it fits, and a 答えの欄
- * whose 2×2 buttons stretch to fill the rest. Boards (おかね, すうどく, まちがいさがし), the
- * clock, □をもとめる, the number pad and なかまはずれ keep their own layouts. */
+ * whose 2×2 buttons stretch to fill the rest. A question answered on its own board (おかね,
+ * すうどく, まちがいさがし, なかまはずれ, とけい「あわせる」) is laid out by renderBoard instead. */
 function usesQuizLayout(q: Question): boolean {
-  if (isArithmetic(q)) return !q.blank && !usesNumberPad(q)
   if (isLogic(q)) return q.kind !== 'oddOneOut'
+  if (isClock(q)) return q.kind !== 'setTime'
   return (
+    isArithmetic(q) ||
     isHiragana(q) ||
     isKatakana(q) ||
     isKanji(q) ||
     isAlphabet(q) ||
     isCounting(q) ||
     isEnglishSentence(q) ||
-    isEnglishWord(q)
+    isEnglishWord(q) ||
+    isShapes(q)
   )
 }
 
@@ -482,6 +393,9 @@ const LAYOUT_ICON_SIZE = 'min(38cqh, 40cqw)'
 /** 問いの欄 : 答えの欄 when the question is only a sound: the speaker needs little room, the
  * letters or pictures to choose from need a lot. */
 const LISTEN_SHARE: [number, number] = [7, 13]
+
+/** とけい「よむ」: the face is the question, and four short times to choose from. */
+const CLOCK_SHARE: [number, number] = [13, 7]
 
 /** Letter questions' explanations are one short line (「こ」は「こま」の「こ」だよ), so their
  * 問題文の欄 needs less height than a counting or English one. */
@@ -497,56 +411,6 @@ const FIT_STIMULUS = 'quiz-layout--fit'
  * "sushi"は すし」), and はんたいことば can list two meanings — one line more than the rest. */
 const LONG_EXPLANATION = 'quiz-layout--long-explanation'
 
-/** The 問題文の欄 itself. Its height is fixed (so answering never moves what's below), but how
- * many lines the prompt or the wrong-answer reply wraps to depends on the phone — a fixed
- * font size fitted on one size still got clipped on another (iPhone 393×852). So after each
- * render this shrinks the text step by step (--head-fit) until everything fits. */
-function QuizHead({ children, fitKey }: { children: ReactNode; fitKey: string }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const fit = () => {
-      let scale = 1
-      el.style.setProperty('--head-fit', '1')
-      while (el.scrollHeight > el.clientHeight && scale > 0.6) {
-        scale = Math.round((scale - 0.05) * 100) / 100
-        el.style.setProperty('--head-fit', String(scale))
-      }
-    }
-    fit()
-    // Re-fit only when something outside this fitting changes the size: the mascot image
-    // finishing loading, or the window resizing. (A ResizeObserver on the content would also
-    // fire on the resizes fit() itself causes, and loop forever.)
-    el.addEventListener('load', fit, true)
-    window.addEventListener('resize', fit)
-    return () => {
-      el.removeEventListener('load', fit, true)
-      window.removeEventListener('resize', fit)
-    }
-  }, [fitKey])
-  return (
-    <div ref={ref} className="quiz-head">
-      {children}
-    </div>
-  )
-}
-
-/** The 問題文の欄 before answering: the category's character asks the question in a speech
- * bubble — the same mascot-and-bubble row the feedback replaces it with, so the slot is
- * filled both before and after answering. */
-function QuizPrompt({ text, speech, theme }: { text: string; speech?: ReactNode; theme: CharacterTheme }) {
-  return (
-    <div className="quiz-prompt">
-      <CharacterPortrait theme={theme} mood="happy" size={120} className="quiz-feedback-portrait" />
-      <p className="quiz-prompt-bubble">{text}</p>
-      {/* Beside the bubble, not under it: one row is what fits the fixed-height slot on every
-          phone (stacked, the bubble's top and the button's bottom were clipped on an iPhone). */}
-      {speech && <div className="quiz-prompt-speaker">{speech}</div>}
-    </div>
-  )
-}
-
 /** Rough on-screen width of a label in ems (kana/kanji ≈ 1, Latin and digits ≈ 0.62), for
  * sizing the 答えの欄's text so the longest choice still fits its button on one line. */
 function labelWidthEm(label: string): number {
@@ -555,9 +419,13 @@ function labelWidthEm(label: string): number {
   return width
 }
 
+function Filled({ on, children }: { on: boolean; children: ReactNode }) {
+  return on ? <span className="equation-filled">{children}</span> : children
+}
+
 /** Apples above the equation, in one row when few (3 + 2 = ?) and in two rows when many
  * (row 1: the first group, row 2: + the second), each as large as the row allows. */
-function ArithmeticStimulus({ question, lang }: { question: ArithmeticQuestion; lang: Lang }) {
+function ArithmeticStimulus({ question, lang, answered }: { question: ArithmeticQuestion; lang: Lang; answered: boolean }) {
   const symbol = question.operator === 'addition' ? '+' : '−'
   // ★4's round tens (20+30) set showVisual: false — that many apples would be absurd.
   const visual = question.showVisual !== false
@@ -587,6 +455,11 @@ function ArithmeticStimulus({ question, lang }: { question: ArithmeticQuestion; 
   }
   const appleSize = `min(calc(var(--stimulus-max) * ${rows.length === 1 ? 0.45 : 0.3}), calc(92cqw / ${units}))`
 
+  // Answered: the right number drops into the □ or the ?, so the finished equation is read
+  // off the picture instead of off a sentence.
+  const operand = (side: 'operandA' | 'operandB') =>
+    question.blank !== side ? question[side] : answered ? <Filled on>{question[side]}</Filled> : <span className="equation-blank" />
+
   return (
     <div className="arithmetic-stimulus">
       {rows.length > 0 && (
@@ -601,8 +474,9 @@ function ArithmeticStimulus({ question, lang }: { question: ArithmeticQuestion; 
       {question.story ? (
         <p className="story-text">{question.story[lang]}</p>
       ) : (
-        <div className="equation-text">
-          {question.operandA} {symbol} {question.operandB} = ?
+        <div className={`equation-text${question.blank ? ' equation-text--missing' : ''}`}>
+          {operand('operandA')} {symbol} {operand('operandB')} ={' '}
+          {question.blank || answered ? <Filled on={!question.blank}>{question.answer}</Filled> : '?'}
         </div>
       )}
     </div>
@@ -642,9 +516,7 @@ function quizLayoutParts(
     voiceProfile,
     autoSpeech,
     selected,
-    theme,
   }: {
-    theme: CharacterTheme
     t: (key: DictionaryKey, vars?: Record<string, string | number>) => string
     lang: Lang
     voiceProfile: VoiceProfile
@@ -672,26 +544,38 @@ function quizLayoutParts(
     return {
       prompt: (
         <QuizPrompt
-          theme={theme}
-          text={t(question.operator === 'addition' ? 'additionPrompt' : 'subtractionPrompt')}
+          category={question.category}
+          text={t(question.blank ? 'missingOperandPrompt' : question.operator === 'addition' ? 'additionPrompt' : 'subtractionPrompt')}
           speech={<TtsButton text={text} lang={speechLang} label="listen" voiceProfile={voiceProfile} cacheKey={autoSpeech.cacheKey} />}
         />
       ),
-      stimulus: <ArithmeticStimulus question={question} lang={lang} />,
+      stimulus: <ArithmeticStimulus question={question} lang={lang} answered={selected !== null} />,
       className: FIT_STIMULUS,
     }
   }
   if (isCounting(question)) {
     // The counted pictures are the question itself.
     return {
-      prompt: <QuizPrompt theme={theme} text={autoSpeech.text} speech={promptSpeaker} />,
+      prompt: <QuizPrompt category={question.category} text={autoSpeech.text} speech={promptSpeaker} />,
       stimulus: <CountingStimulus question={question} />,
       className: FIT_STIMULUS,
     }
   }
+  if (isClock(question)) {
+    return {
+      prompt: <QuizPrompt category={question.category} text={autoSpeech.text} speech={promptSpeaker} />,
+      stimulus: (
+        <div className="clock-read-face">
+          <ClockFace hour={question.hour} minute={question.minute} />
+        </div>
+      ),
+      share: CLOCK_SHARE,
+      className: LONG_EXPLANATION,
+    }
+  }
   if (isHiragana(question)) {
     return {
-      prompt: <QuizPrompt theme={theme} text={t('hiraganaListenPrompt')} />,
+      prompt: <QuizPrompt category={question.category} text={t('hiraganaListenPrompt')} />,
       stimulus: bigSpeaker(hiraganaSpeechPhrase(getHiraganaById(question.charId)), 'ja-JP', `hiragana-${question.charId}`),
       share: LISTEN_SHARE,
       className: SHORT_HEAD,
@@ -699,7 +583,7 @@ function quizLayoutParts(
   }
   if (isKatakana(question)) {
     return {
-      prompt: <QuizPrompt theme={theme} text={t('katakanaListenPrompt')} />,
+      prompt: <QuizPrompt category={question.category} text={t('katakanaListenPrompt')} />,
       stimulus: bigSpeaker(katakanaSpeechPhrase(getKatakanaById(question.charId)), 'ja-JP', `katakana-${question.charId}`),
       share: LISTEN_SHARE,
       className: SHORT_HEAD,
@@ -707,7 +591,7 @@ function quizLayoutParts(
   }
   if (isKanji(question)) {
     return {
-      prompt: <QuizPrompt theme={theme} text={t('kanjiListenPrompt')} />,
+      prompt: <QuizPrompt category={question.category} text={t('kanjiListenPrompt')} />,
       stimulus: bigSpeaker(kanjiSpeechPhrase(getKanjiById(question.charId)), 'ja-JP', `kanji-${question.charId}`),
       share: LISTEN_SHARE,
     }
@@ -719,7 +603,7 @@ function quizLayoutParts(
       return {
         prompt: (
           <QuizPrompt
-            theme={theme}
+            category={question.category}
             text={t('alphabetCaseMatchPrompt')}
             speech={<TtsButton text={alphabetSpeechPhrase(entry)} lang="en-US" label="listen" voiceProfile={voiceProfile} cacheKey={cacheKey} />}
           />
@@ -730,7 +614,7 @@ function quizLayoutParts(
     }
     // See computeAutoSpeech's isAlphabet branch for why this speaks the mnemonic phrase.
     return {
-      prompt: <QuizPrompt theme={theme} text={t('alphabetListenPrompt')} />,
+      prompt: <QuizPrompt category={question.category} text={t('alphabetListenPrompt')} />,
       stimulus: bigSpeaker(alphabetSpeechPhrase(entry), 'en-US', cacheKey),
       share: LISTEN_SHARE,
       className: SHORT_HEAD,
@@ -740,7 +624,7 @@ function quizLayoutParts(
     // No picture on purpose: the only way to answer is to have understood the spoken
     // English (a matching picture tested noun recognition instead of listening).
     return {
-      prompt: <QuizPrompt theme={theme} text={t('englishSentencePrompt')} />,
+      prompt: <QuizPrompt category={question.category} text={t('englishSentencePrompt')} />,
       stimulus: bigSpeaker(question.question, 'en-US', `sentence-${question.sentenceId}`),
       share: LISTEN_SHARE,
       className: LONG_EXPLANATION,
@@ -749,20 +633,20 @@ function quizLayoutParts(
   if (isEnglishWord(question)) {
     if (question.mode === 'listenAndPick') {
       return {
-        prompt: <QuizPrompt theme={theme} text={t('listenPrompt')} />,
+        prompt: <QuizPrompt category={question.category} text={t('listenPrompt')} />,
         stimulus: bigSpeaker(question.word, 'en-US', `word-en-${question.wordId}`),
         share: LISTEN_SHARE,
         className: LONG_EXPLANATION,
       }
     }
     return {
-      prompt: <QuizPrompt theme={theme} text={t('lookPrompt')} />,
+      prompt: <QuizPrompt category={question.category} text={t('lookPrompt')} />,
       stimulus: <WordIcon wordId={question.wordId} size="min(94cqh, 78cqw)" />,
       className: LONG_EXPLANATION,
     }
   }
   if (isLogic(question)) {
-    const prompt = <QuizPrompt theme={theme} text={t(logicPromptKey(question))} speech={promptSpeaker} />
+    const prompt = <QuizPrompt category={question.category} text={t(logicPromptKey(question))} speech={promptSpeaker} />
     if (question.kind === 'pattern') {
       // The trailing slot fills with the picked symbol once answered, instead of a static "?".
       const slotState = selected === null ? '' : selected === question.answer ? 'correct' : 'incorrect'
@@ -799,6 +683,14 @@ function quizLayoutParts(
     // compare: the numbers to compare ARE the choices, so the 答えの欄 takes the whole card.
     return { prompt, stimulus: null }
   }
+  if (isShapes(question)) {
+    // pickShape (★1/★6): the prompt names the shape and the choices are the shapes. Otherwise
+    // one shape is shown and the prompt asks about it.
+    return {
+      prompt: <QuizPrompt category={question.category} text={autoSpeech.text} speech={promptSpeaker} />,
+      stimulus: question.kind === 'pickShape' ? null : <ShapeIcon shape={question.shapeId as ShapeId} size={140} />,
+    }
+  }
   return { prompt: null, stimulus: null }
 }
 
@@ -823,140 +715,50 @@ function shapesPromptText(
   return t('shapeNamePrompt')
 }
 
-function ClockQuestionView({
-  question,
-  promptText,
-  lang,
-  voiceProfile,
-  cacheKey,
-  answered,
-}: {
-  question: ClockQuestion
-  promptText: string
-  lang: Lang
-  voiceProfile: VoiceProfile
-  cacheKey?: string
-  answered: boolean
-}) {
-  const speechLang: SpeechLang = lang === 'ja' ? 'ja-JP' : 'en-US'
-  // The clock is the whole question, so it's sized from the screen (see .clock-read-face),
-  // as large as fits — the old 72-160px face was hard to read.
-  return (
-    <div className="quiz-prompt-stack">
-      <div className="clock-read-face">
-        <ClockFace hour={question.hour} minute={question.minute} />
-      </div>
-      <p className="subtitle">{promptText}</p>
-      {/* Nothing left to replay once answered — hiding it makes room for the feedback
-          below without shrinking the clock. */}
-      {!answered && (
-        <TtsButton text={promptText} lang={speechLang} label="listen" voiceProfile={voiceProfile} cacheKey={cacheKey} />
-      )}
-    </div>
-  )
-}
-
 /** ★2+'s "production" clock question: told a target time, drag the hands to set it —
  * InteractiveClock owns the drag mechanics (see that component), this just tracks the
  * latest value it reports and turns "できた！" into the same `"H:M"` choice string
  * multipleChoice clock questions already use, so isCorrectChoice's existing clock
  * branch checks it with no changes needed. Starts the hands away from the target so
  * "できた" can't be tapped for free. */
-function ClockSetTimeView({
+function ClockSetTimeBoard({
   question,
-  promptText,
   doneLabel,
-  lang,
-  voiceProfile,
-  cacheKey,
-  parts,
   onSubmit,
   disabled,
 }: {
   question: ClockQuestion
-  promptText: string
   doneLabel: string
-  lang: Lang
-  voiceProfile: VoiceProfile
-  cacheKey?: string
-  parts?: SpeechPart[]
   onSubmit: (choice: string) => void
   disabled: boolean
 }) {
-  const speechLang: SpeechLang = lang === 'ja' ? 'ja-JP' : 'en-US'
-  const startTotalMinutes = useMemo(() => {
-    const targetTotal = (question.hour % 12) * 60 + question.minute
-    // Any fixed offset away from the target works — this just has to not already be the
-    // answer when the clock first renders.
-    return (targetTotal + 180) % 720
-  }, [question])
+  // Any fixed offset away from the target works — this just has to not already be the
+  // answer when the clock first renders.
+  const startTotalMinutes = ((question.hour % 12) * 60 + question.minute + 180) % 720
   // Seeded from the same starting position InteractiveClock renders at, so tapping
   // "できた" without ever touching the hands reports that starting time — not a stale
   // {0, 0} placeholder — and correctly comes up wrong.
-  const startHour12 = Math.floor(startTotalMinutes / 60) % 12 || 12
-  const current = useRef({ hour: startHour12, minute: startTotalMinutes % 60 })
+  const current = useRef({ hour: Math.floor(startTotalMinutes / 60) % 12 || 12, minute: startTotalMinutes % 60 })
 
   return (
-    <div className="quiz-prompt-stack">
-      <p className="subtitle">{promptText}</p>
-      {/* Once answered, these two have nothing left to do (できた！ is disabled) — hiding
-          them makes room for the feedback below without shrinking the big clock. */}
-      {!disabled && (
-        <TtsButton
-          text={promptText}
-          lang={speechLang}
-          label="listen"
-          voiceProfile={voiceProfile}
-          cacheKey={cacheKey}
-          parts={parts}
-        />
-      )}
+    <div className="clock-set-board">
       <InteractiveClock
-        key={question.id}
-        large
         minuteStep={question.minute % 5 === 0 ? 5 : 1}
         initialTotalMinutes={startTotalMinutes}
-        hintText=""
         onChange={(hour12, minute) => {
           current.current = { hour: hour12, minute }
         }}
+        disabled={disabled}
       />
-      {!disabled && (
-        <button
-          type="button"
-          className="primary-button"
-          onClick={() => onSubmit(`${current.current.hour}:${current.current.minute}`)}
-        >
-          {doneLabel}
-        </button>
-      )}
-    </div>
-  )
-}
-
-/** pickShape (★1/★6): the prompt itself names the target shape, and the 4 choices are the
- * rendered shapes — no big stimulus icon here. pickName/countSides (★2-★5): one shape is
- * rendered as the stimulus and the prompt asks a fixed question about it. */
-function ShapeQuestionView({
-  question,
-  promptText,
-  lang,
-  voiceProfile,
-  cacheKey,
-}: {
-  question: ShapeQuestion
-  promptText: string
-  lang: Lang
-  voiceProfile: VoiceProfile
-  cacheKey?: string
-}) {
-  const speechLang: SpeechLang = lang === 'ja' ? 'ja-JP' : 'en-US'
-
-  return (
-    <div className="quiz-prompt-stack">
-      {question.kind !== 'pickShape' && <ShapeIcon shape={question.shapeId as ShapeId} size={140} />}
-      <p className="subtitle">{promptText}</p>
-      <TtsButton text={promptText} lang={speechLang} label="listen" voiceProfile={voiceProfile} cacheKey={cacheKey} />
+      {/* Keeps its place once answered, so the clock doesn't move. */}
+      <button
+        type="button"
+        className={`primary-button ${disabled ? 'is-reserved' : ''}`.trim()}
+        disabled={disabled}
+        onClick={() => onSubmit(`${current.current.hour}:${current.current.minute}`)}
+      >
+        {doneLabel}
+      </button>
     </div>
   )
 }
@@ -994,7 +796,7 @@ function renderChoiceContent(question: Question, choice: Choice, lang: Lang, ico
     // pickShape (★1/★6): the prompt names a shape, so the choices themselves ARE the
     // shapes (production direction). pickName (★2/★4/★5)/countSides (★3): the choices
     // are name/number LABELS about the one shape already shown as the stimulus
-    // (recognition direction) — see ShapeQuestionView.
+    // (recognition direction).
     if (question.kind === 'pickShape') return <ShapeIcon shape={choice as ShapeId} size={typeof iconSize === 'number' ? iconSize : 72} />
     if (question.kind === 'countSides') return <span style={{ fontSize: 40 }}>{choice}</span>
     return dictionary[SHAPE_NAME_KEY[choice as string]][lang]
@@ -1062,7 +864,7 @@ export function QuizScreen({
     // A clock/sudoku reviewQueue can hold items from BOTH modes (saved across different
     // rounds) — filter to the mode chosen this round so a stray review item from the other
     // mode can't resurface mid-round, which would recreate the exact per-round mode mixing
-    // these toggles were built to remove (see LevelSelectScreen's mode toggles). A mini
+    // these toggles were built to remove (see GamePickScreen's mode toggles). A mini
     // sudoku item resurfacing during classic play would be structurally wrong to even
     // render (16 cells vs 81), not just an unwanted mix.
     const reviewQueue =
@@ -1084,12 +886,6 @@ export function QuizScreen({
   const [feedbackText, setFeedbackText] = useState('')
   const [explanationText, setExplanationText] = useState('')
   const [celebrationKey, setCelebrationKey] = useState(0)
-  // WordIcon/HiraganaChar/ShapeIcon choice tiles were fixed at 72px regardless of viewport
-  // height — the single biggest non-shrinking cost once a question's answered (4 tiles plus
-  // the feedback banner/explanation/portrait/button all stacked below), causing a genuine
-  // #root overflow (and so an iOS rubber-band bounce) on content-heavy categories at
-  // ordinary phone heights, e.g. englishListening ★5. See the mobile-first-policy memory.
-  const choiceIconSize = useResponsiveSize(72, 0.075, 44)
 
   // The per-answer feedback speech below is a chain of several `speak()` calls
   // (segment-by-segment, with real network/audio latency between them) that isn't tied to
@@ -1105,6 +901,8 @@ export function QuizScreen({
   // per tap ("1 / 9 もんせいかい" after a 5-question round) and skipping a question per
   // extra tap on "つぎへ".
   const answeredIndexRef = useRef(-1)
+  /** True from a right answer until the next question, unless the child touches the screen. */
+  const autoNextRef = useRef(false)
   const advancedFromIndexRef = useRef(-1)
   useEffect(() => {
     // Explicitly set true on setup, not just relying on useRef's initial value — React 18
@@ -1137,9 +935,7 @@ export function QuizScreen({
       // themselves round tens (50/70/80, not 58/61) — the same "which tens place" mistake a
       // child could plausibly make, rather than an arbitrary off-by-one/two.
       const isTens = question.operandA % 10 === 0 && question.operandB % 10 === 0 && question.operandA >= 10
-      if (isTens) return generateNumericChoices(target, 10, 90, 10)
-      const max = question.operator === 'subtraction' ? 15 : 19
-      return generateNumericChoices(target, 0, max)
+      return isTens ? generateNumericChoices(target, 10, 110, 10) : generateNumericChoices(target, 0, 30)
     }
     if (isLogic(question)) return question.choices
     if (isHiragana(question)) return question.choiceIds
@@ -1229,6 +1025,32 @@ export function QuizScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [question, lang])
 
+  // The latest handleNext, for the timer that outlives the render it was started in.
+  const handleNextRef = useRef(() => {})
+  useEffect(() => {
+    handleNextRef.current = handleNext
+  })
+
+  /** 正解のあとの自動の「つぎへ」: once `spoken` settles, but no sooner than there is time to
+   * look at the answer. A touch in between means the child is still looking: then it waits
+   * for つぎへ like a wrong answer does. */
+  function scheduleNext(spoken: Promise<unknown>, hasExplanation: boolean) {
+    const from = index
+    autoNextRef.current = true
+    const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+    void Promise.all([pause(hasExplanation ? 3500 : 2200), Promise.race([spoken, pause(8000)])]).then(() => {
+      if (isMountedRef.current && autoNextRef.current && answeredIndexRef.current === from) handleNextRef.current()
+    })
+  }
+  useEffect(() => {
+    if (selected === null) return
+    const stay = () => {
+      autoNextRef.current = false
+    }
+    window.addEventListener('pointerdown', stay)
+    return () => window.removeEventListener('pointerdown', stay)
+  }, [selected])
+
   function handleSelect(choice: Choice) {
     if (selected !== null || answeredIndexRef.current === index) return
     answeredIndexRef.current = index
@@ -1283,13 +1105,14 @@ export function QuizScreen({
     setFeedbackText(feedback.text)
     // Shown as text only — the reasoning reads fine on the page but is skipped for
     // speech, since narrating every explanation would make each answer noticeably slower.
-    setExplanationText(buildExplanation(question, lang, correct, choice))
+    const explanation = buildExplanation(question, lang, correct, choice)
+    setExplanationText(explanation)
 
     const speechLang: SpeechLang = lang === 'ja' ? 'ja-JP' : 'en-US'
     // Spoken as separate segments (see feedbackMessages.ts) so every part but the answer
     // itself — which is effectively unbounded — can be pre-cached, instead of one long
     // sentence that always falls back to the generic browser voice on a deployed site.
-    feedback.speech
+    const spoken = feedback.speech
       .reduce(
         (chain, segment) =>
           chain.then(() => {
@@ -1306,42 +1129,45 @@ export function QuizScreen({
       .then(() => {
         if (!isMountedRef.current) return
         if (isHiragana(question)) {
-          speak(
+          return speak(
             hiraganaSpeechPhrase(getHiraganaById(question.charId)),
             'ja-JP',
             voiceProfile,
             `hiragana-${question.charId}`,
           )
         } else if (isKatakana(question)) {
-          speak(
+          return speak(
             katakanaSpeechPhrase(getKatakanaById(question.charId)),
             'ja-JP',
             voiceProfile,
             `katakana-${question.charId}`,
           )
         } else if (isKanji(question)) {
-          speak(kanjiSpeechPhrase(getKanjiById(question.charId)), 'ja-JP', voiceProfile, `kanji-${question.charId}`)
+          return speak(kanjiSpeechPhrase(getKanjiById(question.charId)), 'ja-JP', voiceProfile, `kanji-${question.charId}`)
         } else if (isAlphabet(question)) {
           // See computeAutoSpeech's isAlphabet branch for why this speaks the mnemonic phrase.
           const entry = getAlphabetById(question.letterId)
-          speak(alphabetSpeechPhrase(entry), 'en-US', voiceProfile, `alphabet-letter-${question.letterId}`)
+          return speak(alphabetSpeechPhrase(entry), 'en-US', voiceProfile, `alphabet-letter-${question.letterId}`)
         } else if (isEnglishWord(question) && correct) {
           // An incorrect answer already speaks the word correctly in en-US as part of the
           // feedback sentence above (see buildFeedbackMessage) — repeating it here too
           // would say it twice in a row, once inside the sentence and once standalone.
-          speak(question.word, 'en-US', voiceProfile, `word-en-${question.wordId}`)
+          return speak(question.word, 'en-US', voiceProfile, `word-en-${question.wordId}`)
         } else if (isEnglishSentence(question) && correct) {
           // Same reasoning as englishWord above — an incorrect answer already speaks the
           // color word via the feedback sentence's {answer} segment.
           const colorWord = getWordById(question.correctWordId).word
-          speak(colorWord, 'en-US', voiceProfile, `word-en-${question.correctWordId}`)
+          return speak(colorWord, 'en-US', voiceProfile, `word-en-${question.correctWordId}`)
         }
       })
+      .catch(() => {})
+    if (correct) scheduleNext(spoken, explanation !== '')
   }
 
   function handleNext() {
     if (advancedFromIndexRef.current === index || answeredIndexRef.current !== index) return
     advancedFromIndexRef.current = index
+    autoNextRef.current = false
     if (index + 1 < questions.length) {
       setIndex(index + 1)
       setSelected(null)
@@ -1352,7 +1178,6 @@ export function QuizScreen({
     }
   }
 
-  const isOddOneOut = isLogic(question) && question.kind === 'oddOneOut'
   const feedbackBlock = selected !== null && (
     <div className="quiz-feedback">
       <div className="quiz-feedback-row">
@@ -1375,7 +1200,7 @@ export function QuizScreen({
           <p className="explanation-text">{explanationText}</p>
         </div>
       ) : (
-        <p className="explanation-text">{explanationText}</p>
+        explanationText && <p className="explanation-text">{explanationText}</p>
       )}
     </div>
   )
@@ -1383,7 +1208,7 @@ export function QuizScreen({
   // Re-fit the 問題文の欄 whenever what it shows changes: a new question, the answer, the language.
   const headFitKey = `${question.id}|${selected === null ? '' : String(selected)}|${lang}|${feedbackText}|${explanationText}`
   const layoutParts = usesQuizLayout(question)
-    ? quizLayoutParts(question, { t, lang, voiceProfile, autoSpeech, selected, theme: characterThemes[category] })
+    ? quizLayoutParts(question, { t, lang, voiceProfile, autoSpeech, selected })
     : null
   // The longest text choice still fits its stretched button on one line.
   const choiceFont = `min(26cqh, calc(40cqw / ${Math.max(
@@ -1393,6 +1218,105 @@ export function QuizScreen({
       return typeof content === 'string' || typeof content === 'number' ? labelWidthEm(String(content)) + 0.4 : 1.4
     }),
   ).toFixed(2)}))`
+  const board = (prompt: ReactNode, content: ReactNode, className = '') => (
+    <div className={`board-layout ${className}`.trim()}>
+      <QuizHead fitKey={headFitKey}>{feedbackBlock || prompt}</QuizHead>
+      {content}
+    </div>
+  )
+  // まちがいさがし has no もういちど きく: its question never changes, and the bubble needs the
+  // width for the found marks and hearts.
+  const prompt = (text: string, status?: ReactNode) => (
+    <QuizPrompt
+      category={category}
+      text={text}
+      status={status}
+      speech={
+        !isSpotDifference(question) &&
+        autoSpeech.text && (
+          <TtsButton
+            text={autoSpeech.text}
+            lang={autoSpeech.speechLang}
+            label="listen"
+            voiceProfile={voiceProfile}
+            cacheKey={autoSpeech.cacheKey}
+            parts={autoSpeech.parts}
+          />
+        )
+      }
+    />
+  )
+
+  /** A question answered on its own board rather than by choosing one of four. */
+  function renderBoard() {
+    if (isLogic(question)) {
+      return board(
+        prompt(t(logicPromptKey(question))),
+        <div className="oddoneout-board">
+          <OddOneOutScene
+            key={question.id}
+            question={question}
+            selected={selected}
+            onSelect={(choice) => handleSelect(choice)}
+            voiceProfile={voiceProfile}
+          />
+        </div>,
+      )
+    }
+    if (isClock(question)) {
+      return board(
+        prompt(autoSpeech.text),
+        <ClockSetTimeBoard
+          key={question.id}
+          question={question}
+          doneLabel={t('handwritingDoneButton')}
+          onSubmit={(choice) => handleSelect(choice)}
+          disabled={selected !== null}
+        />,
+      )
+    }
+    if (isSpotDifference(question)) {
+      return (
+        <SpotDifferenceBoard
+          key={question.id}
+          question={question}
+          onAllFound={() => handleSelect(SPOT_DIFFERENCE_DONE)}
+          onFailed={() => handleSelect(SPOT_DIFFERENCE_FAILED)}
+          disabled={selected !== null}
+        >
+          {(status, content) => board(prompt(autoSpeech.text, status), content, 'board-layout--low-head')}
+        </SpotDifferenceBoard>
+      )
+    }
+    if (isMoney(question)) {
+      return (
+        <MoneyBoard
+          key={question.id}
+          question={question}
+          onComplete={() => handleSelect(MONEY_DONE)}
+          onFailed={() => handleSelect(MONEY_FAILED)}
+          disabled={selected !== null}
+        >
+          {(status, content) => board(prompt(t('moneyShortPrompt'), status), content)}
+        </MoneyBoard>
+      )
+    }
+    if (isSudoku(question)) {
+      return (
+        <SudokuBoard
+          key={question.id}
+          question={question}
+          onComplete={() => handleSelect(SUDOKU_DONE)}
+          onFailed={() => handleSelect(SUDOKU_FAILED)}
+          disabled={selected !== null}
+        >
+          {(status, content) => board(prompt(autoSpeech.text, status), content)}
+        </SudokuBoard>
+      )
+    }
+    return null
+  }
+
   const renderChoiceButtons = (iconSize: number | string) =>
     choices.map((choice) => (
       <button
@@ -1413,7 +1337,7 @@ export function QuizScreen({
       <ScreenTopBar onBack={onExit} onHome={onHome} confirmLeave={answers.length > 0}>
         <CategoryHeader category={category} />
       </ScreenTopBar>
-      <QuizProgressStars total={questions.length} index={index} answers={answers} label={t('quizProgress', { current: index + 1, total: questions.length })} />
+      <ProgressStars total={questions.length} index={index} results={answers.map((a) => a.correct)} label={t('quizProgress', { current: index + 1, total: questions.length })} />
 
       <div
         className={`card-panel quiz-card ${
@@ -1442,121 +1366,8 @@ export function QuizScreen({
               </div>
             </div>
           </div>
-        ) : isArithmetic(question) ? (
-          <ArithmeticQuestionView
-            question={question}
-            lang={lang}
-            voiceProfile={voiceProfile}
-            cacheKey={autoSpeech.cacheKey}
-            missingOperandPrompt={t('missingOperandPrompt')}
-          />
-        ) : isLogic(question) && question.kind === 'oddOneOut' ? (
-          // The pictures keep their place and size when the answer comes in: the prompt's
-          // slot (reserved at a fixed height) turns into the feedback instead.
-          <div className="oddoneout-layout">
-            <QuizHead fitKey={headFitKey}>
-              {feedbackBlock || (
-                <QuizPrompt
-                  theme={characterThemes[category]}
-                  text={t(logicPromptKey(question))}
-                  speech={
-                    <TtsButton
-                      text={autoSpeech.text}
-                      lang={autoSpeech.speechLang}
-                      label="listen"
-                      voiceProfile={voiceProfile}
-                      cacheKey={autoSpeech.cacheKey}
-                    />
-                  }
-                />
-              )}
-            </QuizHead>
-            <div className="oddoneout-board">
-              <OddOneOutScene
-                key={question.id}
-                question={question}
-                selected={selected}
-                onSelect={(choice) => handleSelect(choice)}
-                voiceProfile={voiceProfile}
-              />
-            </div>
-          </div>
-        ) : isClock(question) && question.kind === 'setTime' ? (
-          <ClockSetTimeView
-            key={question.id}
-            question={question}
-            promptText={autoSpeech.text}
-            doneLabel={t('handwritingDoneButton')}
-            lang={lang}
-            voiceProfile={voiceProfile}
-            cacheKey={autoSpeech.cacheKey}
-            parts={autoSpeech.parts}
-            onSubmit={(choice) => handleSelect(choice)}
-            disabled={selected !== null}
-          />
-        ) : isClock(question) ? (
-          <ClockQuestionView
-            question={question}
-            promptText={t('clockPrompt')}
-            lang={lang}
-            voiceProfile={voiceProfile}
-            cacheKey={autoSpeech.cacheKey}
-            answered={selected !== null}
-          />
-        ) : isSpotDifference(question) ? (
-          <SpotDifferenceBoard
-            key={question.id}
-            question={question}
-            onAllFound={() => handleSelect(SPOT_DIFFERENCE_DONE)}
-            onFailed={() => handleSelect(SPOT_DIFFERENCE_FAILED)}
-            disabled={selected !== null}
-          />
-        ) : isMoney(question) ? (
-          <MoneyBoard
-            key={question.id}
-            question={question}
-            promptText={autoSpeech.text}
-            onComplete={() => handleSelect(MONEY_DONE)}
-            onFailed={() => handleSelect(MONEY_FAILED)}
-            disabled={selected !== null}
-          />
-        ) : isShapes(question) ? (
-          <ShapeQuestionView
-            question={question}
-            promptText={autoSpeech.text}
-            lang={lang}
-            voiceProfile={voiceProfile}
-            cacheKey={autoSpeech.cacheKey}
-          />
         ) : (
-          isSudoku(question) && (
-            <SudokuBoard
-              key={question.id}
-              question={question}
-              promptText={t(question.mode === 'classic' ? 'sudokuPromptClassic' : 'sudokuPrompt')}
-              onComplete={() => handleSelect(SUDOKU_DONE)}
-              onFailed={() => handleSelect(SUDOKU_FAILED)}
-              disabled={selected !== null}
-            />
-          )
-        )}
-
-        {!isOddOneOut && !layoutParts && feedbackBlock}
-
-        {!layoutParts && (
-          <div className="quiz-answer-area">
-            {isArithmetic(question) && usesNumberPad(question) ? (
-              <NumberPad key={question.id} onSubmit={(n) => handleSelect(n)} disabled={selected !== null} />
-            ) : (
-              !isOddOneOut &&
-              !isSpotDifference(question) &&
-              !isSudoku(question) &&
-              !isMoney(question) &&
-              !(isClock(question) && question.kind === 'setTime') && (
-                <div className="choice-grid">{renderChoiceButtons(choiceIconSize)}</div>
-              )
-            )}
-          </div>
+          renderBoard()
         )}
       </div>
 

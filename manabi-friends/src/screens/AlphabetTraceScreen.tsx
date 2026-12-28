@@ -9,6 +9,9 @@ import { characterThemes } from '../components/characters/characterThemes'
 import { playCorrectSfx } from '../lib/sfx'
 import { useCorrectCelebration } from '../components/CorrectCelebration'
 import { shuffle } from '../lib/shuffle'
+import { PRACTICE_SET_SIZE } from '../domain/practice'
+import { ProgressStars } from '../components/QuizFlourishes'
+import { QuizPrompt } from '../components/QuizHead'
 import { ScreenTopBar } from '../components/ScreenTopBar'
 
 /** Example words with no fitting picture among images/words (queen). */
@@ -50,7 +53,7 @@ type Phase = 'tracing' | 'reveal'
 export function AlphabetTraceScreen({ onBack, onHome }: AlphabetTraceScreenProps) {
   const { t } = useI18n()
   const { celebrate, celebration } = useCorrectCelebration()
-  const [order] = useState<TraceEntry[]>(() => shuffle(TRACE_DECK))
+  const [order] = useState<TraceEntry[]>(() => shuffle(TRACE_DECK).slice(0, PRACTICE_SET_SIZE))
   const [index, setIndex] = useState(0)
   const [phase, setPhase] = useState<Phase>('tracing')
   // Clamped on write, and onBack guarded, against a stray double-fire of "next" (see
@@ -85,14 +88,17 @@ export function AlphabetTraceScreen({ onBack, onHome }: AlphabetTraceScreenProps
         <CategoryHeader category="alphabet" />
       </ScreenTopBar>
 
-      <p className="trace-progress">
-        {t('kanjiTraceProgress', { current: String(index + 1), total: String(order.length) })}
-      </p>
+      <ProgressStars
+        total={order.length}
+        index={index}
+        results={Array(phase === 'reveal' ? index + 1 : index).fill(true)}
+        label={t('quizProgress', { current: index + 1, total: order.length })}
+      />
 
       <div className="screen-body">
         {phase === 'tracing' && (
           <>
-            <p className="subtitle">{t('tracePrompt')}</p>
+            <QuizPrompt category="alphabet" text={t('tracePrompt')} />
             <KanjiTraceCanvas
               key={entry.id}
               char={entry.char}

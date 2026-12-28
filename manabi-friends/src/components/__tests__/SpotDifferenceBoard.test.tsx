@@ -13,7 +13,14 @@ function setup(question: SpotDifferenceQuestion) {
   const onFailed = vi.fn()
   const { container } = render(
     <I18nProvider>
-      <SpotDifferenceBoard question={question} onAllFound={onAllFound} onFailed={onFailed} disabled={false} />
+      <SpotDifferenceBoard question={question} onAllFound={onAllFound} onFailed={onFailed} disabled={false}>
+        {(status, board) => (
+          <>
+            {status}
+            {board}
+          </>
+        )}
+      </SpotDifferenceBoard>
     </I18nProvider>,
   )
   /** The differences of the upper picture. */

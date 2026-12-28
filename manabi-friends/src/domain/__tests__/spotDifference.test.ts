@@ -69,8 +69,9 @@ describe('まちがいさがし', () => {
       const scenes = first.map((q) => q.scene)
       expect(new Set(scenes).size).toBe(5)
       const next = generateQuestionSet('spotDifference', 2, [], 5, undefined, undefined, scenes.map((s) => `spot:${s}`))
-      const unseen = SPOT_PICTURES.map((p) => p.id).filter((id) => !scenes.includes(id))
-      expect((next as SpotDifferenceQuestion[]).map((q) => q.scene)).toEqual(expect.arrayContaining(unseen.slice(0, 5)))
+      const again = (next as SpotDifferenceQuestion[]).map((q) => q.scene)
+      expect(new Set(again).size).toBe(5)
+      expect(again.filter((scene) => scenes.includes(scene))).toEqual([])
     }
   })
 })

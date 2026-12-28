@@ -40,8 +40,7 @@ export const SET_SIZE = 10
 export const MAX_LEVEL: Level = 5
 
 /** logic/alphabet/clock/spotDifference are scaled to 3 steps (★1-3, ages 4/5/6)
- * instead of the original 5 — see LevelSelectScreen, which reads this to size its level
- * grid. englishSentence and counting are only 1 step (no ladder at all — each is a fixed
+ * instead of the original 5 — see GamePickScreen, which offers one picture per level. englishSentence and counting are only 1 step (no ladder at all — each is a fixed
  * vocabulary pool, not a difficulty progression; see the top-of-file comment in
  * questionGenerators/englishSentence.ts and counterBank.ts). addition/subtraction/
  * englishSpelling/englishListening/sudoku all go to
@@ -74,7 +73,7 @@ export const CATEGORY_MAX_LEVEL: Record<Category, Level> = {
   // No ★ levels at all (助数詞 redesign — see counterBank.ts/questionGenerators/
   // counting.ts) — same "fixed vocabulary pool, not a difficulty ladder" treatment as
   // englishSentence below. Reached directly from HomeScreen (no level-select screen in
-  // between, see App.tsx), always played at a fixed 10-question set size.
+  // between, see App.tsx).
   counting: 1,
   // Real ★ ladder (unlike counting/englishSentence above): ★1-2 are single-coin
   // recognition (small coins, then the full set), ★3-5 add coin combinations to total up
@@ -83,11 +82,9 @@ export const CATEGORY_MAX_LEVEL: Record<Category, Level> = {
   money: 5,
   // No ★ levels at all — see questionGenerators/englishSentence.ts's pickColorDistractors
   // comment for why the old ★1/★2 split was removed outright rather than kept. Reached
-  // directly from EnglishEntryScreen's chooser (no level-select screen in between, see
-  // App.tsx), always played at a fixed 10-question set size.
+  // from えいご's 見本選び (GamePickScreen).
   englishSentence: 1,
-  // Reached via a button on logic's own level-select (see LevelSelectScreen.tsx), same
-  // pattern as englishListening being reached via EnglishEntryScreen — an independent
+  // Reached from ろんり's 見本選び (GamePickScreen) — an independent
   // mode with its own progress, not mixed into logic's own random question mix. Only 3
   // steps (not 5) — see BLANK_COUNT in questionGenerators/sudoku.ts for why: blank count
   // 1-4-8 gave levels 1-3 with barely any headroom (the old ★5 at 8 blanks was reported
@@ -488,8 +485,8 @@ export function generateQuestionSet(
   // Sudoku boards are expensive to generate (classic runs a solver) — one draw per slot is
   // enough there.
   const cheap = category !== 'sudoku'
-  // There are only a few scenes, so the least recently seen one is looked up: random draws
-  // now and then missed the last unseen scene and showed one from the previous round.
+  // The least recently seen scene is looked up rather than left to random draws, which now
+  // and then missed the last unseen scene and showed one from the previous round.
   const spotScene = () => {
     const age = (scene: string) => lastAsked.get(`spot:${scene}`) ?? -1
     return shuffle(SPOT_PICTURES).reduce((a, b) => (age(b.id) < age(a.id) ? b : a))
@@ -554,7 +551,7 @@ function pickExtremes(
 }
 
 /**
- * Applies the results of a set played at `playedLevel` (chosen manually on LevelSelectScreen —
+ * Applies the results of a set played at `playedLevel` (chosen manually on GamePickScreen —
  * not necessarily the level currently stored in progress). Two strong sets in a row at the same
  * level bumps the stored level up by one (as a "try the next level" suggestion); the level is
  * never lowered automatically — going easier is always the player's manual choice.

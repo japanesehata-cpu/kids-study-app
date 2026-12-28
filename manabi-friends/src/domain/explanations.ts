@@ -71,15 +71,11 @@ const SHAPE_FORMAL_LABEL: Record<string, Record<Lang, string>> = {
   starFormal: { ja: 'ほしがた', en: 'star shape' },
 }
 
-/** One sentence explaining *why* the correct answer is correct — shown after every
- * question regardless of whether the player got it right, so a wrong answer is followed
- * by the same reasoning that shows what's actually true, not a guess at what specifically
- * confused them. `correct` only matters for spotDifference, whose "explanation" is really a
- * wrap-up of how the round went rather than a fixed fact — every other category's answer
- * (a sum, a clock time, ...) is the same regardless of outcome, so they ignore it.
- * `selectedChoice` is only read by englishSpelling/englishListening's wrong-answer branch,
- * to also name what the player actually picked (see that case) — every other category
- * ignores it, so passing it unconditionally from the call site is harmless. */
+/** One sentence explaining *why* the correct answer is correct, for a right and a wrong answer
+ * alike — or '' when the screen already shows it (docs/functional-design.md 3.3: the finished
+ * equation, the marked number), so nothing is said twice. `correct` only matters where the
+ * text differs by outcome. `selectedChoice` is only read by englishSpelling/englishListening's
+ * wrong-answer branch, to also name what the player actually picked. */
 export function buildExplanation(
   question: Question,
   lang: Lang,
@@ -87,30 +83,12 @@ export function buildExplanation(
   selectedChoice?: string | number,
 ): string {
   switch (question.category) {
-    case 'addition': {
-      const { operandA, operandB, answer } = question
-      return lang === 'ja'
-        ? `${operandA}と${operandB}を あわせると ${answer}に なるよ。`
-        : `${operandA} plus ${operandB} equals ${answer}.`
-    }
-    case 'subtraction': {
-      const { operandA, operandB, answer } = question
-      return lang === 'ja'
-        ? `${operandA}から ${operandB}を ひくと ${answer}が のこるよ。`
-        : `${operandA} minus ${operandB} leaves ${answer}.`
-    }
+    // The finished equation is on screen (QuizScreen fills in the ? and the □).
+    case 'addition':
+    case 'subtraction':
     case 'missingOperandAddition':
-    case 'missingOperandSubtraction': {
-      const { operandA, operandB, answer, operator, blank } = question
-      const missingValue = blank === 'operandA' ? operandA : blank === 'operandB' ? operandB : answer
-      return lang === 'ja'
-        ? operator === 'addition'
-          ? `${operandA}と${operandB}を あわせると ${answer}。 □には ${missingValue}が はいるよ。`
-          : `${operandA}から ${operandB}を ひくと ${answer}。 □には ${missingValue}が はいるよ。`
-        : operator === 'addition'
-          ? `${operandA} plus ${operandB} equals ${answer}. The blank is ${missingValue}.`
-          : `${operandA} minus ${operandB} leaves ${answer}. The blank is ${missingValue}.`
-    }
+    case 'missingOperandSubtraction':
+      return ''
     case 'englishSpelling':
     case 'englishListening': {
       const { word, translationJa } = question
@@ -186,15 +164,8 @@ export function buildExplanation(
           ? `${cycleText}の くりかえしだから、つぎは ${question.answer}だよ。`
           : `The pattern repeats ${cycleText}, so next comes ${question.answer}.`
       }
-      // compare
-      const numsText = question.choices.join(', ')
-      return question.compareGoal === 'max'
-        ? lang === 'ja'
-          ? `${numsText}の なかで、${question.answer}が いちばん おおきい かずだよ。`
-          : `Among ${numsText}, ${question.answer} is the biggest number.`
-        : lang === 'ja'
-          ? `${numsText}の なかで、${question.answer}が いちばん ちいさい かずだよ。`
-          : `Among ${numsText}, ${question.answer} is the smallest number.`
+      // compare: the right number is marked among the choices.
+      return ''
     }
     case 'hiragana': {
       const { char, charId } = question
@@ -232,15 +203,12 @@ export function buildExplanation(
       return lang === 'ja' ? `「${char}」は 「${reading}」と よむよ。` : `"${char}" is read "${reading}."`
     }
     case 'alphabet': {
-      if (question.kind === 'caseMatch') {
-        const { promptChar, answerChar } = question
-        return lang === 'ja'
-          ? `「${promptChar}」と「${answerChar}」は おなじ もじだよ。`
-          : `"${promptChar}" and "${answerChar}" are the same letter.`
-      }
+      // The letter heard is marked among the choices; a pair of cases is new to say.
+      if (question.kind !== 'caseMatch') return ''
+      const { promptChar, answerChar } = question
       return lang === 'ja'
-        ? `いまの おとは 「${question.answerChar}」だよ。`
-        : `That was the letter "${question.answerChar}."`
+        ? `「${promptChar}」と「${answerChar}」は おなじ もじだよ。`
+        : `"${promptChar}" and "${answerChar}" are the same letter.`
     }
     case 'clock': {
       const { hour, minute } = question
@@ -251,39 +219,20 @@ export function buildExplanation(
         : `The short hand points to ${hour} and the long hand points to ${minuteHandNumber}, so it's ${label}.`
     }
     case 'spotDifference': {
+      if (correct) return ''
       const count = question.differences.length
-      if (!correct) {
-        return lang === 'ja'
-          ? `ちがうところは ぜんぶで ${count}こ あったよ。またチャレンジしてね！`
-          : `There were ${count} differences in total. Give it another try!`
-      }
-      return lang === 'ja'
-        ? `ちがうところが ぜんぶで ${count}こ あったね。よく みつけられたよ！`
-        : `There were ${count} differences in total — great spotting!`
+      return lang === 'ja' ? `ちがうところは ぜんぶで ${count}こ あったよ。` : `There were ${count} differences in total.`
     }
     case 'counting': {
       const counter = getCounterById(question.counterId)
       const answer = question.answerReading
-      const written = `${question.count}${counter.kanji}`
-      // When the sound changes with the number, name the easy mistake next to it.
       const naive = naiveCounterReading(counter, question.count)
-      if (lang === 'ja') {
-        return naive !== answer
-          ? `「${naive}」じゃなくて 「${answer}」（${written}）と いうよ。`
-          : `こたえは 「${answer}」（${written}）だよ。`
-      }
-      return `The answer is "${answer}" (${written}).`
-    }
-    case 'money': {
-      const { targetAmount } = question
-      if (!correct) {
-        return lang === 'ja'
-          ? `もくひょうは ${targetAmount}えんだったよ。またチャレンジしてね！`
-          : `The target was ${targetAmount} yen. Give it another try!`
-      }
+      if (naive === answer) return ''
+      // The sound changes with the number: name the easy mistake next to it.
+      const written = `${question.count}${counter.kanji}`
       return lang === 'ja'
-        ? `${targetAmount}えん、ぴったり あつめられたね！`
-        : `You collected exactly ${targetAmount} yen!`
+        ? `「${naive}」じゃなくて 「${answer}」（${written}）と いうよ。`
+        : `It is "${answer}" (${written}), not "${naive}".`
     }
     case 'englishSentence': {
       // The question is spoken audio-only (no caption while answering, by design — see
@@ -294,17 +243,10 @@ export function buildExplanation(
         ? `"${question.question}" こたえは 「${answerEntry.translationJa}」だよ。`
         : `"${question.question}" The answer is ${answerEntry.word}.`
     }
-    case 'sudoku': {
-      const blankCount = question.grid.flat().filter((c) => c === null).length
-      if (!correct) {
-        return lang === 'ja'
-          ? `あいていた ${blankCount}マス あったよ。またチャレンジしてね！`
-          : `There were ${blankCount} empty squares. Give it another try!`
-      }
-      return lang === 'ja'
-        ? `あいていた ${blankCount}マス、ぜんぶ うめられたね！`
-        : `You filled in all ${blankCount} empty squares!`
-    }
+    // The board itself shows how it went.
+    case 'money':
+    case 'sudoku':
+      return ''
     case 'shapes': {
       if (question.kind === 'countSides') {
         const name = SHAPE_CASUAL_LABEL[question.shapeId as ShapeId][lang]

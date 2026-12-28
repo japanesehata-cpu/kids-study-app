@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { hiraganaBank, hiraganaSpeechPhrase, type HiraganaEntry } from '../domain/hiraganaBank'
 import { katakanaBank, katakanaSpeechPhrase, type KatakanaEntry } from '../domain/katakanaBank'
 import { alphabetBank, alphabetSpeechPhrase, getAlphabetById } from '../domain/alphabetBank'
@@ -13,6 +13,10 @@ import { speak, type SpeechLang } from '../lib/tts'
 import { playCorrectSfx } from '../lib/sfx'
 import { useCorrectCelebration } from '../components/CorrectCelebration'
 import { shuffle } from '../lib/shuffle'
+import { PRACTICE_SET_SIZE } from '../domain/practice'
+import { CharacterPortrait } from '../components/characters/CharacterPortrait'
+import { ProgressStars } from '../components/QuizFlourishes'
+import { QuizHead, QuizPrompt } from '../components/QuizHead'
 import { useResponsiveSize } from '../lib/useResponsiveSize'
 import { ScreenTopBar } from '../components/ScreenTopBar'
 
@@ -20,7 +24,7 @@ type HandwritingCategory = 'hiragana' | 'katakana' | 'alphabet'
 
 interface HandwritingScreenProps {
   category: HandwritingCategory
-  /** one step back — MojiModeEntryScreen, since that's the only screen that opens this one
+  /** one step back — GamePickScreen, since that's the only screen that opens this one
    * now (see that screen's own comment: きいてかく is reached directly, not through an
    * internal なぞる/きいてかく chooser here anymore — this screen is level-2-only). */
   onBack: () => void
@@ -72,16 +76,19 @@ function speechInfoFor(category: HandwritingCategory, entry: WritableEntry): { p
 
 /** きいて かく (listen & write) practice — shows no visual guide at all, the child hears
  * the reading/name and writes the glyph from memory. This is now always level-2: なぞる
- * (stroke-order trace) is reached directly from MojiModeEntryScreen via KanaTraceScreen/
+ * (stroke-order trace) is reached directly from GamePickScreen via KanaTraceScreen/
  * AlphabetTraceScreen instead of through this component (see that screen's own comment for
  * why the two used to be bundled here behind an internal chooser and no longer are). */
 export function HandwritingScreen({ category, onBack, onHome }: HandwritingScreenProps) {
   const { t, lang } = useI18n()
   const { celebrate, celebration } = useCorrectCelebration()
   const [index, setIndex] = useState(0)
-  const [order] = useState<WritableEntry[]>(() => shuffle(BANK_BY_CATEGORY[category]))
+  const [order] = useState<WritableEntry[]>(() => shuffle(BANK_BY_CATEGORY[category]).slice(0, PRACTICE_SET_SIZE))
   const [praise, setPraise] = useState<{ stars: number; text: string } | null>(null)
-  const entry = order[index % order.length]
+  const entry = order[index]
+  const isLast = index === order.length - 1
+  // Against a double tap on おわり, which would go back two screens.
+  const finishedRef = useRef(false)
   const voiceProfile = characterThemes[category].voiceProfile
   // Alphabet's cache key is keyed by the base letter, not the upper/lower entry id — the
   // same alphabet-letter-*.wav (see generate-alphabet-audio-en.py) covers both cases,
@@ -114,8 +121,14 @@ export function HandwritingScreen({ category, onBack, onHome }: HandwritingScree
   }
 
   function handleNext() {
+    if (isLast) {
+      if (finishedRef.current) return
+      finishedRef.current = true
+      onBack()
+      return
+    }
     setPraise(null)
-    setIndex((i) => (i + 1) % order.length)
+    setIndex((i) => Math.min(i + 1, order.length - 1))
   }
 
   return (
@@ -125,26 +138,35 @@ export function HandwritingScreen({ category, onBack, onHome }: HandwritingScree
         <CategoryHeader category={category} />
       </ScreenTopBar>
 
-      <div className="screen-body">
-        <p className="subtitle">{t('handwritingListenWritePrompt')}</p>
+      <ProgressStars
+        total={order.length}
+        index={index}
+        results={Array(praise ? index + 1 : index).fill(true)}
+        label={t('quizProgress', { current: index + 1, total: order.length })}
+      />
 
-        {!praise && (
-          <>
-            {category === 'alphabet' && (
-              <span className={`handwriting-case-badge handwriting-case-badge--${(entry as AlphabetWritableEntry).case}`}>
-                {t((entry as AlphabetWritableEntry).case === 'upper' ? 'handwritingCaseUpper' : 'handwritingCaseLower')}
-              </span>
-            )}
-            <TtsButton
-              text={speechPhrase}
-              lang={speechLang}
-              label="listen"
-              size={72}
-              voiceProfile={voiceProfile}
-              cacheKey={cacheKey}
+      <div className="screen-body">
+        <QuizHead fitKey={`${entry.id}|${praise?.text ?? ''}|${lang}`}>
+          {praise ? (
+            <div className="quiz-feedback-row">
+              <CharacterPortrait theme={characterThemes[category]} mood="celebrate" size={120} className="quiz-feedback-portrait" />
+              <div className="feedback-banner correct">{praise.text}</div>
+            </div>
+          ) : (
+            <QuizPrompt
+              category={category}
+              text={t('handwritingListenWritePrompt')}
+              status={
+                category === 'alphabet' && (
+                  <span className={`handwriting-case-badge handwriting-case-badge--${(entry as AlphabetWritableEntry).case}`}>
+                    {t((entry as AlphabetWritableEntry).case === 'upper' ? 'handwritingCaseUpper' : 'handwritingCaseLower')}
+                  </span>
+                )
+              }
+              speech={<TtsButton text={speechPhrase} lang={speechLang} label="listen" voiceProfile={voiceProfile} cacheKey={cacheKey} />}
             />
-          </>
-        )}
+          )}
+        </QuizHead>
 
         {praise ? (
           <div className="handwriting-praise">
@@ -156,9 +178,8 @@ export function HandwritingScreen({ category, onBack, onHome }: HandwritingScree
                 first chance to compare what they wrote against the real thing. */}
             <p className="hint-caption">{t('handwritingAnswerLabel')}</p>
             <HiraganaChar char={entry.char} size={charSize} />
-            <p className="handwriting-praise-text">{praise.text}</p>
             <button type="button" className="primary-button next-button" onClick={handleNext}>
-              {t('nextButton')}
+              {t(isLast ? 'reviewDoneButton' : 'nextButton')}
             </button>
           </div>
         ) : (

@@ -295,6 +295,17 @@ button:not(:disabled):active {
   pointer-events: none;
 }
 
+/* A category's own room: its mascot's color, with the same polka dots as Home's pink one. */
+.floating-backdrop.has-room {
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.55) 2.5px, transparent 3px) 0 0 / 28px 28px,
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--room) 24%, white),
+      color-mix(in srgb, var(--room) 50%, white)
+    );
+}
+
 .floating-item {
   position: absolute;
   bottom: -60px;

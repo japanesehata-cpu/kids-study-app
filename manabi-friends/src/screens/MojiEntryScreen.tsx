@@ -11,11 +11,8 @@ interface MojiEntryScreenProps {
   onHome: () => void
 }
 
-/** ひらがな/カタカナ/アルファベット are presented as a single combined home-screen card
- * (see HomeScreen) that opens this chooser instead of three separate cards — each remains
- * a fully separate category underneath, with its own independent level/progress and its
- * own "かく れんしゅう" handwriting mode (see LevelSelectScreen), this is just the entry
- * point. Modeled directly on EnglishEntryScreen's よむ/きく chooser. */
+/** もじ is one card on Home; this asks which of the three scripts, and each then has its own
+ * 見本選び (GamePickScreen) and its own level. */
 export function MojiEntryScreen({ onSelect, onBack, onHome }: MojiEntryScreenProps) {
   const { t } = useI18n()
 
@@ -33,16 +30,16 @@ export function MojiEntryScreen({ onSelect, onBack, onHome }: MojiEntryScreenPro
 
         <div className="level-grid mode-grid">
           <button type="button" className="level-button mode-card" onClick={() => onSelect('hiragana')}>
+            <span className="mode-card-glyph" aria-hidden="true">あ</span>
             <span className="mode-card-label">{t('categoryHiragana')}</span>
-            <span className="mode-card-description">{t('mojiHiraganaDescription')}</span>
           </button>
           <button type="button" className="level-button mode-card" onClick={() => onSelect('katakana')}>
+            <span className="mode-card-glyph" aria-hidden="true">ア</span>
             <span className="mode-card-label">{t('categoryKatakana')}</span>
-            <span className="mode-card-description">{t('mojiKatakanaDescription')}</span>
           </button>
           <button type="button" className="level-button mode-card" onClick={() => onSelect('alphabet')}>
+            <span className="mode-card-glyph" aria-hidden="true">Aa</span>
             <span className="mode-card-label">{t('categoryAlphabet')}</span>
-            <span className="mode-card-description">{t('mojiAlphabetDescription')}</span>
           </button>
         </div>
       </div>

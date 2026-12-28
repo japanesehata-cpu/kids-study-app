@@ -3,7 +3,7 @@ import { shuffle } from '../../lib/shuffle'
 import { countSolutions, digHoles, generateFullGrid } from './sudokuSolver'
 
 /** 'mini': the original 4x4 board. 'classic': a real 9x9 board (see sudokuSolver.ts) —
- * chosen via LevelSelectScreen's mode toggle the same way ClockMode is (see
+ * chosen via GamePickScreen's mode toggle the same way ClockMode is (see
  * questionGenerators/clock.ts), not a per-question random mix. */
 export type SudokuMode = 'mini' | 'classic'
 

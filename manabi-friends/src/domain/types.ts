@@ -59,7 +59,7 @@ export interface EnglishWordQuestion {
   id: string
   /** englishSpelling: shown a picture, choose the matching written word. englishListening:
    * hear the word spoken, choose the matching picture. Two separate category entry points
-   * (see LevelSelectScreen) with independent level progression, rather than one category
+   * (see GamePickScreen) with independent level progression, rather than one category
    * that randomly mixed both formats. */
   category: 'englishSpelling' | 'englishListening'
   level: Level

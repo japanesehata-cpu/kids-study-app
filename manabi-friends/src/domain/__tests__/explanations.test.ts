@@ -29,27 +29,29 @@ const GENERATORS: Array<() => Question> = [
 ]
 
 describe('buildExplanation', () => {
-  it('returns a non-empty sentence in both languages for every category', () => {
+  it('says something in both languages, or nothing in either', () => {
     for (const generate of GENERATORS) {
       for (let i = 0; i < 30; i++) {
         const question = generate()
-        for (const lang of ['ja', 'en'] as const) {
-          const explanation = buildExplanation(question, lang)
-          expect(typeof explanation).toBe('string')
-          expect(explanation.length).toBeGreaterThan(3)
-        }
+        const [ja, en] = [buildExplanation(question, 'ja'), buildExplanation(question, 'en')]
+        expect(ja === '').toBe(en === '')
+        if (ja) expect(Math.min(ja.length, en.length)).toBeGreaterThan(3)
       }
     }
   })
 
-  it('addition explanation states the correct arithmetic', () => {
-    const q = generateAdditionQuestion(1)
-    const ja = buildExplanation(q, 'ja')
-    const en = buildExplanation(q, 'en')
-    expect(ja).toContain(String(q.operandA))
-    expect(ja).toContain(String(q.operandB))
-    expect(ja).toContain(String(q.answer))
-    expect(en).toContain(String(q.answer))
+  it('leaves out what the screen already shows', () => {
+    expect(buildExplanation(generateAdditionQuestion(1), 'ja')).toBe('')
+    expect(buildExplanation(generateLogicQuestion(4), 'ja')).toBe('')
+    expect(buildExplanation(generateSpotDifferenceQuestion(1), 'ja', true)).toBe('')
+    expect(buildExplanation(generateSpotDifferenceQuestion(1), 'ja', false)).toContain('2こ')
+  })
+
+  it('names the counter reading only when the sound changes', () => {
+    for (let i = 0; i < 60; i++) {
+      const ja = buildExplanation(generateCountingQuestion(1), 'ja')
+      if (ja) expect(ja).toContain('じゃなくて')
+    }
   })
 
   it('hiragana explanation includes the character and never any romaji', () => {

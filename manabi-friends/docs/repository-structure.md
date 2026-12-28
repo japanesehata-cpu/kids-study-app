@@ -91,7 +91,7 @@ manabi-friends/
 | 対象 | 規則 | 例 |
 |---|---|---|
 | React の部品・画面 | パスカルケース `.tsx` | `CorrectCelebration.tsx`、`HomeScreen.tsx` |
-| 画面 | 末尾を `Screen`、入口画面は `EntryScreen` | `KanjiEntryScreen.tsx` |
+| 画面 | 末尾を `Screen`、入口画面は `EntryScreen` | `MojiEntryScreen.tsx` |
 | ロジック・データ | キャメルケース `.ts` | `progress.ts`、`kanjiBank.ts` |
 | 出題範囲のデータ | 末尾を `Bank` | `wordBank.ts`、`counterBank.ts` |
 | 問題の生成 | カテゴリ名と同じ | `questionGenerators/money.ts` |

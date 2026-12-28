@@ -1,27 +1,26 @@
 import { useEffect, useState } from 'react'
 import { playStarSfx } from '../lib/sfx'
-import type { AnswerRecord } from '../domain/types'
 import type { CharacterTheme } from './characters/characterThemes'
 
-/** The quiz's 「1 / 5 もん」 as a row of stars: each answered question lights up (a pink ★
+/** 「1 / 5 もん」 as a row of stars, in a quiz and in なぞる・きいて かく: each finished one lights up (a pink ★
  * that pops in for a correct answer, a soft grey one for a miss), and the current one
  * pulses gently. The text stays as the accessible label. */
-export function QuizProgressStars({
+export function ProgressStars({
   total,
   index,
-  answers,
+  results,
   label,
 }: {
   total: number
   index: number
-  answers: AnswerRecord[]
+  /** One per finished question: was it right? */
+  results: boolean[]
   label: string
 }) {
   return (
     <div className="quiz-progress-stars" role="img" aria-label={label}>
       {Array.from({ length: total }, (_, i) => {
-        const answer = answers[i]
-        const state = answer ? (answer.correct ? 'is-correct' : 'is-missed') : i === index ? 'is-current' : ''
+        const state = i < results.length ? (results[i] ? 'is-correct' : 'is-missed') : i === index ? 'is-current' : ''
         return (
           <span key={i} className={`quiz-progress-star ${state}`.trim()}>
             ★

@@ -1,8 +1,9 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import type { SpotDifferenceQuestion } from '../domain/types'
 import { SPOT_PICTURES, type SpotChange } from '../domain/spotPictures'
 import { useI18n } from '../i18n/I18nContext'
 import { playFoundSfx } from '../lib/sfx'
+import { Hearts } from './Hearts'
 
 /** Wrong taps allowed before the round ends in failure — a flat limit across every level,
  * matching the user's ask for a consistent "3 strikes" feel rather than a per-level value. */
@@ -21,6 +22,8 @@ interface SpotDifferenceBoardProps {
   onFailed: () => void
   /** True once the round is already complete (found or failed) — further taps become no-ops. */
   disabled: boolean
+  /** Places what's been found and the ハート left in the 問題文の欄, above the pictures. */
+  children: (status: ReactNode, board: ReactNode) => ReactNode
 }
 
 interface WrongTap {
@@ -133,7 +136,7 @@ function ScenePanel({
   )
 }
 
-export function SpotDifferenceBoard({ question, onAllFound, onFailed, disabled }: SpotDifferenceBoardProps) {
+export function SpotDifferenceBoard({ question, onAllFound, onFailed, disabled, children }: SpotDifferenceBoardProps) {
   const { t } = useI18n()
   const [foundIds, setFoundIds] = useState<Set<string>>(new Set())
   const [wrongTap, setWrongTap] = useState<WrongTap | null>(null)
@@ -180,24 +183,22 @@ export function SpotDifferenceBoard({ question, onAllFound, onFailed, disabled }
     />
   )
 
-  return (
+  return children(
+    <span className="spot-status">
+      <span
+        className="spot-found-marks"
+        role="img"
+        aria-label={t('spotDifferenceFoundCount', { found: foundIds.size, total: differences.length })}
+      >
+        {differences.map((id, i) => (
+          <span key={id} className={`spot-found-mark ${i < foundIds.size ? 'is-found' : ''}`.trim()} />
+        ))}
+      </span>
+      <Hearts wrong={wrongCount} max={MAX_WRONG_TAPS} />
+    </span>,
     <div className="spot-difference-board">
-      {/* No instructional text/TTS here — the category header above this board already
-          says "まちがいさがし" (spot the difference), and two pictures of the same scene read
-          as "find what's different" on their own. See the mobile-first-policy memory's
-          2026-09-29 note. */}
-      <div className="spot-counts">
-        <p className="spot-found-count">
-          {t('spotDifferenceFoundCount', { found: String(foundIds.size), total: String(differences.length) })}
-        </p>
-        <p className="spot-wrong-count">
-          {t('spotDifferenceWrongCount', { count: String(wrongCount), max: String(MAX_WRONG_TAPS) })}
-        </p>
-      </div>
-      <div className="spot-panels">
-        {renderPanel('top', inTop)}
-        {renderPanel('bottom', inBottom)}
-      </div>
-    </div>
+      {renderPanel('top', inTop)}
+      {renderPanel('bottom', inBottom)}
+    </div>,
   )
 }

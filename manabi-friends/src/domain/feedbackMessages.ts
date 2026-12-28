@@ -272,7 +272,7 @@ export function buildSpotDifferenceFailedFeedback(lang: Lang): FeedbackResult {
 export function buildSudokuFailedFeedback(lang: Lang): FeedbackResult {
   const idx = pickIndex(SUDOKU_FAILED[lang].length)
   const text = SUDOKU_FAILED[lang][idx]
-  const cacheKey = lang === 'ja' ? `feedback-sudoku-failed-${idx}` : undefined
+  const cacheKey = lang === 'ja' ? `failed-koko-${idx}` : undefined
   return { text, speech: [{ text, cacheKey }] }
 }
 
@@ -281,7 +281,7 @@ export function buildSudokuFailedFeedback(lang: Lang): FeedbackResult {
 export function buildMoneyFailedFeedback(lang: Lang): FeedbackResult {
   const idx = pickIndex(MONEY_FAILED[lang].length)
   const text = MONEY_FAILED[lang][idx]
-  const cacheKey = lang === 'ja' ? `feedback-money-failed-${idx}` : undefined
+  const cacheKey = lang === 'ja' ? `failed-peko-${idx}` : undefined
   return { text, speech: [{ text, cacheKey }] }
 }
 
@@ -329,11 +329,10 @@ export function enumeratePraiseCacheEntries(character: string): FeedbackCacheEnt
   return entries
 }
 
-/** What the names of a category's result-screen recordings start with. みつ says these, and
- * the lines for a failed round of まちがいさがし, in the ElevenLabs voice of its praise, so they
- * are named after the character; the other categories' are made by generate-tts-cache.mjs. */
-export function resultPrefix(category: Category): string {
-  return category === 'spotDifference' ? 'result-mitsu' : `result-${category}`
+/** What the names of a character's result-screen recordings start with. ずけい's かく has none
+ * yet (the category is hidden). */
+export function resultPrefix(character: string): string {
+  return `result-${character}`
 }
 
 /** Everything VOICEVOX says for a wrong answer, in one category's voice. */
@@ -360,24 +359,6 @@ export function enumerateFeedbackCacheEntries(category: Category): FeedbackCache
       if (afterText) {
         entries.push({ cacheKey: `${prefix}-incorrect-afterstreak-${justBrokeStreak}-${idx}-after`, text: afterText })
       }
-    })
-  }
-
-  if (category === 'sudoku') {
-    // Added along with the wrong-guess limit (see SudokuBoard.tsx's MAX_WRONG_GUESSES) —
-    // without this, buildSudokuFailedFeedback's text never gets a cached file and always
-    // falls back to the generic browser voice on a deployed site, unlike every other
-    // sudoku feedback line.
-    SUDOKU_FAILED.ja.forEach((text, idx) => {
-      entries.push({ cacheKey: `feedback-sudoku-failed-${idx}`, text })
-    })
-  }
-
-  if (category === 'money') {
-    // Added along with the coin-collection redesign's wrong-guess limit (see
-    // MoneyBoard.tsx's MAX_WRONG_GUESSES) — same reasoning as sudoku's branch above.
-    MONEY_FAILED.ja.forEach((text, idx) => {
-      entries.push({ cacheKey: `feedback-money-failed-${idx}`, text })
     })
   }
 

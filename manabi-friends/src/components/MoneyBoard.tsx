@@ -1,16 +1,17 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { MoneyQuestion } from '../domain/types'
 import { getCoinById } from '../domain/moneyBank'
 import { useI18n } from '../i18n/I18nContext'
 import { playFoundSfx, playIncorrectSfx } from '../lib/sfx'
-import { WordIcon } from './WordIcon'
+import { Hearts } from './Hearts'
 
 interface MoneyBoardProps {
   question: MoneyQuestion
-  promptText: string
   onComplete: () => void
   onFailed: () => void
   disabled: boolean
+  /** Places the ハート left in the 問題文の欄, above the board itself. */
+  children: (status: ReactNode, board: ReactNode) => ReactNode
 }
 
 /** Same anti-brute-force reasoning as SudokuBoard.tsx's MAX_WRONG_GUESSES — without a
@@ -31,10 +32,23 @@ const TRAY_COIN_SIZE = 'min(11cqh, 13cqw)'
 /** Up to 4 coins in one row; 5〜6 as two rows of 3, each coin as large as its row allows. */
 function paletteStyle(coins: number): CSSProperties {
   const perRow = coins > 4 ? 3 : coins
-  return { '--per-row': perRow, '--coin-h': coins > 4 ? '12cqh' : '20cqh' } as CSSProperties
+  return { '--per-row': perRow, '--coin-h': coins > 4 ? '17cqh' : '24cqh' } as CSSProperties
 }
 
-export function MoneyBoard({ question, promptText, onComplete, onFailed, disabled }: MoneyBoardProps) {
+/** The coin alone: its photo without the square background. */
+function Coin({ id, size }: { id: string; size: string }) {
+  return (
+    <img
+      className="money-coin"
+      src={`${import.meta.env.BASE_URL}images/words/${id}.png`}
+      alt={id}
+      draggable={false}
+      style={{ width: size, height: size }}
+    />
+  )
+}
+
+export function MoneyBoard({ question, onComplete, onFailed, disabled, children }: MoneyBoardProps) {
   const { t } = useI18n()
   const [trayCounts, setTrayCounts] = useState<Record<string, number>>({})
   const [wrongCount, setWrongCount] = useState(0)
@@ -70,29 +84,31 @@ export function MoneyBoard({ question, promptText, onComplete, onFailed, disable
     setTrayCounts({})
   }
 
-  return (
+  const empty = trayTotal === 0
+  return children(
+    <Hearts wrong={wrongCount} max={MAX_WRONG_GUESSES} />,
     <div className="money-board">
-      <p className="subtitle">{promptText}</p>
-      <p className="money-wrong-count">
-        {t('moneyWrongCount', { count: String(wrongCount), max: String(MAX_WRONG_GUESSES) })}
-      </p>
       <div className="money-target">{t('moneyAmount', { amount: question.targetAmount })}</div>
       <div className="money-tray">
-        {trayEntries.length === 0 ? (
-          <span className="money-tray-empty">🪙</span>
-        ) : (
-          trayEntries.map((id, i) => <WordIcon key={`${id}-${i}`} wordId={id} size={TRAY_COIN_SIZE} />)
-        )}
+        {trayEntries.map((id, i) => (
+          <Coin key={`${id}-${i}`} id={id} size={TRAY_COIN_SIZE} />
+        ))}
       </div>
-      <p className="money-tray-total">{t('moneyAmount', { amount: trayTotal })}</p>
-      <button
-        type="button"
-        className="secondary-button money-reset-button"
-        onClick={reset}
-        disabled={disabled || trayTotal === 0}
-      >
-        {t('moneyResetButton')}
-      </button>
+      {/* Nothing in the tray, nothing to add up or take back — but the row keeps its place. */}
+      <div className={`money-tray-row ${empty ? 'is-reserved' : ''}`.trim()}>
+        <p className="money-tray-total">{t('moneyAmount', { amount: trayTotal })}</p>
+        <button
+          type="button"
+          className="money-reset-button"
+          onClick={reset}
+          disabled={disabled || empty}
+          aria-label={t('moneyResetButton')}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 5v5h5M5.6 10a7 7 0 1 1-.6 4.6" />
+          </svg>
+        </button>
+      </div>
       <div className="money-palette" style={paletteStyle(question.paletteCoinIds.length)}>
         {question.paletteCoinIds.map((coinId) => (
           <button
@@ -103,10 +119,10 @@ export function MoneyBoard({ question, promptText, onComplete, onFailed, disable
             disabled={disabled}
             aria-label={coinId}
           >
-            <WordIcon wordId={coinId} size="82%" />
+            <Coin id={coinId} size="100%" />
           </button>
         ))}
       </div>
-    </div>
+    </div>,
   )
 }

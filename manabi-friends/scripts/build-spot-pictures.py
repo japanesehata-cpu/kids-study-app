@@ -5,7 +5,7 @@ version of Gemini.
 For each scene in scripts/spot-pictures.json:
   artwork/spot/<scene>_a.jpeg  the scene
   artwork/spot/<scene>_b.jpeg  the same picture, given back to Gemini with "keep everything
-                               pixel-identical and change ONLY these ten things" — it keeps the
+                               pixel-identical and change ONLY these twelve things" — it keeps the
                                framing exactly, so the two line up without any work here.
 Writes, for the app:
   public/images/spot-pictures/<scene>/base.webp      the scene
@@ -23,6 +23,7 @@ Needs Pillow, numpy and scipy.
 import argparse
 import json
 import os
+from multiprocessing import Pool
 
 import numpy as np
 from PIL import Image
@@ -77,7 +78,7 @@ def spot_masks(a, b, changes):
         inside = np.zeros_like(diff, bool)
         for x0, y0, x1, y1 in boxes(change):
             inside[y0:y1, x0:x1] = True
-        assert not (inside & claimed).any(), f"{cid}: its box overlaps another"
+        inside &= ~claimed  # where two boxes overlap, the one listed first has it
         claimed |= inside
         cores[cid] = inside & (diff > CLEAR)
         assert cores[cid].any(), f"{cid}: nothing differs there"
@@ -103,53 +104,58 @@ def spot_masks(a, b, changes):
     return masks
 
 
+def build(scene, changes):
+    """Writes one scene's images. Returns its entry for spotPictures.ts, its row of the sheet and a summary."""
+    a, b = load(scene, "a"), load(scene, "b")
+    assert a.size == b.size, scene
+    w, h = a.size
+    folder = os.path.join(OUT, scene)
+    os.makedirs(folder, exist_ok=True)
+    a.save(os.path.join(folder, "base.webp"), quality=86, method=6)
+    masks = spot_masks(a, b, changes)
+    ts = f"  {{\n    id: '{scene}',\n    changes: [\n"
+    patches = []
+    for cid, mask in masks.items():
+        ys, xs = np.nonzero(mask)
+        box = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
+        patch = b.crop(box).convert("RGBA")
+        patch.putalpha(Image.fromarray((mask * 255).round().astype("uint8")).crop(box))
+        path = os.path.join(folder, f"{cid}.webp")
+        patch.save(path, quality=88, method=6)
+        patches.append((Image.open(path).convert("RGBA"), box))
+        change = changes[cid]
+        x0, y0 = (min(b[i] for b in boxes(change)) for i in (0, 1))
+        x1, y1 = (max(b[i] for b in boxes(change)) for i in (2, 3))
+        image, area = (
+            ", ".join(f"{v:.2f}" for v in (100 * l / w, 100 * r / w, 100 * t / h, 100 * d / h))
+            for l, t, r, d in (box, (x0, y0, x1, y1))
+        )
+        ts += f"      {{ id: '{cid}', size: {change[4]}, image: [{image}], area: [{area}] }},\n"
+    ts += "    ],\n  },\n"
+    base = Image.open(os.path.join(folder, "base.webp")).convert("RGBA")
+    row = []
+    for chosen in (patches[0::2], patches[1::2], patches):
+        page = base.copy()
+        for patch, box in chosen:
+            page.alpha_composite(patch, box[:2])
+        row.append(page.convert("RGB").resize((w // 2, h // 2)))
+    total = sum(os.path.getsize(os.path.join(folder, f)) for f in os.listdir(folder))
+    return ts, row, f"{scene}: {len(masks)} spots, {total // 1024} KB"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sheet")
     args = ap.parse_args()
     spec = json.load(open(os.path.join(ROOT, "scripts", "spot-pictures.json")))
-    ts, rows = HEADER, []
-    for scene, info in spec.items():
-        if scene.startswith("_"):
-            continue
-        a, b = load(scene, "a"), load(scene, "b")
-        assert a.size == b.size, scene
-        w, h = a.size
-        folder = os.path.join(OUT, scene)
-        os.makedirs(folder, exist_ok=True)
-        a.save(os.path.join(folder, "base.webp"), quality=86, method=6)
-        masks = spot_masks(a, b, info["changes"])
-        ts += f"  {{\n    id: '{scene}',\n    changes: [\n"
-        patches = []
-        for cid, mask in masks.items():
-            ys, xs = np.nonzero(mask)
-            box = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
-            patch = b.crop(box).convert("RGBA")
-            patch.putalpha(Image.fromarray((mask * 255).round().astype("uint8")).crop(box))
-            path = os.path.join(folder, f"{cid}.webp")
-            patch.save(path, quality=88, method=6)
-            patches.append((Image.open(path).convert("RGBA"), box))
-            change = info["changes"][cid]
-            x0, y0 = (min(b[i] for b in boxes(change)) for i in (0, 1))
-            x1, y1 = (max(b[i] for b in boxes(change)) for i in (2, 3))
-            image, area = (
-                ", ".join(f"{v:.2f}" for v in (100 * l / w, 100 * r / w, 100 * t / h, 100 * d / h))
-                for l, t, r, d in (box, (x0, y0, x1, y1))
-            )
-            ts += f"      {{ id: '{cid}', size: {change[4]}, image: [{image}], area: [{area}] }},\n"
-        ts += "    ],\n  },\n"
-        base = Image.open(os.path.join(folder, "base.webp")).convert("RGBA")
-        row = []
-        for chosen in (patches[0::2], patches[1::2], patches):
-            page = base.copy()
-            for patch, box in chosen:
-                page.alpha_composite(patch, box[:2])
-            row.append(page.convert("RGB"))
-        rows.append(row)
-        total = sum(os.path.getsize(os.path.join(folder, f)) for f in os.listdir(folder))
-        print(f"{scene}: {len(masks)} spots, {total // 1024} KB")
-    open(DATA, "w").write(ts + "]\n")
+    jobs = [(scene, info["changes"]) for scene, info in spec.items() if not scene.startswith("_")]
+    with Pool(6) as pool:
+        made = pool.starmap(build, jobs)
+    for _, _, summary in made:
+        print(summary)
+    open(DATA, "w").write(HEADER + "".join(ts for ts, _, _ in made) + "]\n")
     if args.sheet:
+        rows = [row for _, row, _ in made]
         w, h = rows[0][0].size
         sheet = Image.new("RGB", (w * 3, h * len(rows)))
         for y, row in enumerate(rows):

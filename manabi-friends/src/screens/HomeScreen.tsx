@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type UIEvent } from 'react'
+import { useEffect, useState } from 'react'
 import type { Category } from '../domain/types'
 import type { DictionaryKey } from '../i18n/dictionary'
 import { CATEGORY_META } from '../domain/categoryMeta'
@@ -19,13 +19,13 @@ interface HomeScreenProps {
 }
 
 // English is shown as a single combined card/portrait on the home screen (see
-// EnglishEntryScreen) rather than three — englishListening and englishSentence are dropped
+// GamePickScreen) rather than three — englishListening and englishSentence are dropped
 // from every home-screen list and englishSpelling stands in as the shared slot, relabeled
 // below. Likewise ひらがな/カタカナ/アルファベット collapse to one "もじ" card (see
 // MojiEntryScreen) — katakana/alphabet are dropped and hiragana stands in as the shared
 // slot, relabeled the same way. sudoku and missingOperandAddition/missingOperandSubtraction
-// are also dropped — each is reached via a button on another category's own level-select
-// instead (see LevelSelectScreen.tsx), not its own home-screen card.
+// are also dropped — each is among another category's pictures
+// instead (see GamePickScreen.tsx), not its own home-screen card.
 //
 // shapes is temporarily dropped too (2026-09-29, at the user's request) — its content
 // quality isn't where it needs to be yet, so it's hidden from Home while that gets sorted
@@ -43,7 +43,6 @@ const HOME_CATEGORY_META = CATEGORY_META.filter(
     c.category !== 'shapes' &&
     c.category !== 'kanji2',
 )
-const ALL_CATEGORIES: Category[] = HOME_CATEGORY_META.map((c) => c.category)
 
 // Shown (and spoken by momo) on the first Home of each app visit only — not every time the
 // child comes back from a quiz.
@@ -63,21 +62,7 @@ export function HomeScreen({
   onOpenParentGate,
 }: HomeScreenProps) {
   const { t, lang } = useI18n()
-  const [atEnd, setAtEnd] = useState(false)
-  const showcaseRef = useRef<HTMLDivElement>(null)
-
-  // Hides the "swipe for more" fade once there's nothing left to scroll to — both once the
-  // player actually scrolls all the way there, and up front if every portrait already fits
-  // without scrolling (a wide desktop window).
-  function updateAtEnd(el: HTMLDivElement) {
-    setAtEnd(el.scrollWidth - el.scrollLeft - el.clientWidth < 4)
-  }
-
-  useEffect(() => {
-    if (showcaseRef.current) updateAtEnd(showcaseRef.current)
-  }, [])
-
-  const [greeting, setGreeting] = useState<{ key: DictionaryKey; cacheKey: string } | null>(() =>
+  const [greeting] = useState<{ key: DictionaryKey; cacheKey: string } | null>(() =>
     greetedThisVisit ? null : greetingFor(new Date().getHours()),
   )
   useEffect(() => {
@@ -99,25 +84,23 @@ export function HomeScreen({
     }
     if (ctx?.state === 'running') say()
     else window.addEventListener('pointerup', onFirstTouch, true)
-    const hide = setTimeout(() => setGreeting(null), 6000)
     return () => {
       alive = false
       window.removeEventListener('pointerup', onFirstTouch, true)
       if (pending) clearTimeout(pending)
-      clearTimeout(hide)
     }
     // once per mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Every few seconds one mascot in the strip hops and waves, so Home feels alive without
+  // Every few seconds one card's mascot hops and waves, so Home feels alive without
   // anything big moving at once.
   const [wavingIndex, setWavingIndex] = useState<number | null>(null)
   useEffect(() => {
     const id = setInterval(() => {
       setWavingIndex((prev) => {
-        let next = Math.floor(Math.random() * ALL_CATEGORIES.length)
-        if (next === prev) next = (next + 1) % ALL_CATEGORIES.length
+        let next = Math.floor(Math.random() * HOME_CATEGORY_META.length)
+        if (next === prev) next = (next + 1) % HOME_CATEGORY_META.length
         return next
       })
     }, 3200)
@@ -141,25 +124,10 @@ export function HomeScreen({
         </div>
       </div>
 
-      <div className={`character-showcase-wrap ${atEnd ? 'at-end' : ''}`.trim()}>
-        <div
-          className="character-showcase"
-          ref={showcaseRef}
-          onScroll={(e: UIEvent<HTMLDivElement>) => updateAtEnd(e.currentTarget)}
-        >
-          {ALL_CATEGORIES.map((category, i) => (
-            <CharacterIntroButton key={category} category={category} size={110} phase={i * 0.37} waving={wavingIndex === i} />
-          ))}
-        </div>
+      <div className="home-hello">
+        <CharacterIntroButton category="addition" size={120} />
+        <p className="home-greeting">{t(greeting?.key ?? 'homeSubtitle')}</p>
       </div>
-
-      {greeting ? (
-        <p className="home-greeting">{t(greeting.key)}</p>
-      ) : (
-        <p className="hint-caption">{t('introduceCharacterHint')}</p>
-      )}
-
-      <p className="subtitle">{t('homeSubtitle')}</p>
 
       <div className="category-grid">
         {HOME_CATEGORY_META.map(({ category, symbol, labelKey }, i) => (
@@ -177,8 +145,8 @@ export function HomeScreen({
                     : onSelectCategory(category)
             }
           >
-            <span className="category-card-figure">
-              <CharacterPortrait theme={characterThemes[category]} mood="happy" size={92} phase={i * 0.53} />
+            <span className={`category-card-figure ${wavingIndex === i ? 'is-waving' : ''}`.trim()}>
+              <CharacterPortrait theme={characterThemes[category]} mood="happy" size={120} phase={i * 0.53} />
               <span
                 className="category-symbol"
                 style={{ background: characterThemes[category].colorMain, color: characterThemes[category].colorMainDark }}

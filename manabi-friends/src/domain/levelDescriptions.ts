@@ -1,12 +1,12 @@
 import type { Category, Level } from './types'
 import type { DictionaryKey } from '../i18n/dictionary'
 
-/** One short line per level, shown under its star count on LevelSelectScreen — added
+/** One short line per level, read out for its picture on GamePickScreen and shown on ProgressScreen — added
  * because a bare "★2" tells a parent nothing about what that level actually tests, and
  * several categories' levels differ by *which skill* is being tested (alphabet's
  * uppercase/lowercase/case-match, logic's odd-one-out/pattern/compare), not just raw
  * difficulty, so the star count alone can't convey it. Only categories reached through
- * LevelSelectScreen need an entry here — englishSentence and counting skip it entirely
+ * GamePickScreen need an entry here — englishSentence and counting skip it entirely
  * (see CATEGORY_MAX_LEVEL, App.tsx). Not every level of every category needs a line: a
  * missing entry just renders no description, which is fine for a level whose star count
  * already says everything (rare, but see spotDifference's higher levels below the current

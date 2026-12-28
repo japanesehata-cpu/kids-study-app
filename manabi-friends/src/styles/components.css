@@ -208,56 +208,6 @@
   width: clamp(64px, 15vh, var(--portrait-max));
 }
 
-/* Home's row of 10 mascots: a single horizontally-scrolling strip instead of wrapping onto
-   3-4 rows on a phone-width screen, which used to push the actual category cards below the
-   fold. One row costs a fixed, small amount of vertical space no matter how narrow the
-   viewport is; scroll snapping makes the swipe feel intentional rather than accidental. */
-.character-showcase-wrap {
-  position: relative;
-  width: 100%;
-  max-width: 960px;
-}
-
-/* A soft right-edge fade hangs over the scroll area (not inside it, so it stays put instead
-   of scrolling away) as a "there's more, swipe" cue — a young child is less likely than an
-   adult to guess a plain row of portraits is horizontally scrollable on their own. Fades
-   toward color-bg-soft, close enough to the actual page gradient at this point on the page
-   for a soft edge like this. Hidden once there's nothing left to scroll to. */
-.character-showcase-wrap::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 4px;
-  width: 36px;
-  background: linear-gradient(to right, transparent, var(--color-bg-soft));
-  pointer-events: none;
-  transition: opacity 0.2s ease;
-}
-
-.character-showcase-wrap.at-end::after {
-  opacity: 0;
-}
-
-.character-showcase {
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior: contain;
-  touch-action: pan-x;
-  scroll-snap-type: x proximity;
-  padding-bottom: 4px;
-  justify-content: safe center;
-}
-
-.character-showcase > * {
-  flex: none;
-  scroll-snap-align: start;
-}
-
 .character-intro-button {
   border: none;
   background: transparent;
@@ -266,18 +216,30 @@
   border-radius: 50%;
 }
 
-/* HomeScreen's once-per-visit greeting: a speech bubble in the hint caption's spot, its
-   tail pointing up at the mascot strip; the caption comes back when it's gone. */
+/* HomeScreen's one line of words: ももの吹き出し, its tail pointing at her. */
+.home-hello {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 3vw, 16px);
+  width: 100%;
+  max-width: 560px;
+}
+
+.home-hello .character-portrait {
+  width: clamp(56px, 11vh, 108px);
+}
+
 .home-greeting {
   position: relative;
-  margin: -4px 0 0;
-  max-width: 100%;
-  padding: 5px 14px;
-  border-radius: 14px;
-  background: white;
+  margin: 0;
+  min-width: 0;
+  padding: clamp(6px, 1.3vh, 12px) clamp(12px, 4vw, 20px);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
   color: var(--color-text);
   font-weight: 800;
-  font-size: clamp(12px, 1.9vh, 15px);
+  font-size: min(clamp(14px, 2.4vh, 21px), 4.6vw);
   text-align: center;
   box-shadow: var(--shadow-card);
   animation: greeting-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -286,12 +248,11 @@
 .home-greeting::before {
   content: '';
   position: absolute;
-  top: -7px;
-  /* under momo, the first portrait in the strip — she's the one saying it */
-  left: 30px;
+  top: calc(50% - 7px);
+  left: -8px;
   border: 7px solid transparent;
-  border-bottom-color: white;
-  border-top: 0;
+  border-right-color: var(--color-paper);
+  border-left: 0;
 }
 
 @keyframes greeting-in {
@@ -299,7 +260,9 @@
   to { opacity: 1; transform: none; }
 }
 
-/* HomeScreen picks one mascot every few seconds: a little hop with a wave-like wiggle. */
+/* A little hop with a wave-like wiggle: one card on Home every few seconds, and a mascot that
+   can be tapped when its screen opens. */
+.category-card-figure.is-waving,
 .character-intro-button.is-waving {
   animation: mascot-wave 0.8s ease-in-out;
   transform-origin: 50% 90%;
@@ -394,9 +357,8 @@
 }
 
 .category-card .character-portrait {
-  width: clamp(44px, 7vh, 72px);
+  width: min(clamp(48px, 9.6vh, 104px), 18.5vw);
 }
-
 
 /* Some labels (たしざん/ひきざん) didn't quite fit the card width in one line at the
    inherited font-size and wrapped with a single orphaned character stranded on its own
@@ -441,13 +403,6 @@
   justify-content: center;
 }
 
-/* The per-question-type prompt renderers in QuizScreen.tsx (arithmetic/englishWord/
-   hiragana/katakana/kanji/alphabet/clock/counting/shapes/logic/englishSentence — 14
-   near-identical wrappers) all shared one inline `gap: 16` that never got the vh-clamp
-   treatment the rest of the app's chrome did this session — a fixed cost on every single
-   question screen, stacking with the choice-grid/feedback-banner/explanation/portrait
-   below it once a question's been answered. See the mobile-first-policy memory's notes
-   on englishListening ★5's post-answer overflow, found this way. */
 /* ろんり「はんたいことば」: the word whose opposite is asked, shown big above the question. */
 .opposite-prompt-word {
   margin: 0;
@@ -458,13 +413,6 @@
   font-size: clamp(26px, 5.5vh, 44px);
   font-weight: 800;
   color: var(--color-text);
-}
-
-.quiz-prompt-stack {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(6px, 1.5vh, 16px);
 }
 
 .choice-grid {
@@ -597,7 +545,7 @@
 
 /* missingOperand's hidden slot — a dashed box standing in for the missing number,
  * distinct from the plain "= ?" the regular equation view uses (see
- * questionGenerators/missingOperand.ts and ArithmeticQuestionView in QuizScreen.tsx). */
+ * questionGenerators/missingOperand.ts and ArithmeticStimulus in QuizScreen.tsx). */
 .equation-blank {
   display: inline-block;
   width: 0.85em;
@@ -684,75 +632,6 @@
   }
 }
 
-.addition-visual {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  flex-wrap: wrap;
-  max-width: 560px;
-}
-
-.addition-visual-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  justify-content: center;
-  max-width: 230px;
-}
-
-.addition-visual-item {
-  font-size: clamp(28px, 6vh, 52px);
-  line-height: 1;
-}
-
-.addition-visual-plus {
-  font-size: clamp(22px, 5vh, 40px);
-  font-weight: 800;
-  color: var(--color-primary-dark);
-}
-
-.subtraction-visual-row {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  justify-content: center;
-  max-width: 480px;
-}
-
-.subtraction-visual-item {
-  font-size: clamp(28px, 6vh, 52px);
-  line-height: 1;
-}
-
-.subtraction-visual-item.removed {
-  opacity: 0.25;
-}
-
-.interactive-clock {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  padding: clamp(10px, 2vh, 20px) clamp(14px, 4vw, 28px) clamp(12px, 2.2vh, 24px);
-}
-
-/* The `size` prop still sets the SVG's width/height attributes (220 by default) — this CSS
-   rule outranks those presentation attributes, and viewBox scales the clock face itself
-   proportionally, so shrinking here never distorts or clips the drawing. */
-.interactive-clock svg {
-  width: clamp(88px, 13vh, 220px);
-  height: clamp(88px, 13vh, 220px);
-}
-
-/* とけい「あわせる」: the clock IS the question, and dragging small hands with a finger was
-   the hard part — so the face takes as much of the screen as fits (≈320px on a typical
-   phone instead of ≈90px). FitToViewport absorbs any remaining overflow on short screens. */
-/* とけい「よむ」: the clock face is the question — as large as fits beside the 4 choices
-   (FitToViewport absorbs any remainder on short screens). */
 /* "12じ15ふん" broke as 12じ15ふ / ん in a half-width choice button at the regular choice
    font size — a time must read as one unit. */
 .clock-choice-text {
@@ -762,42 +641,56 @@
 
 .clock-read-face svg {
   display: block;
-  width: min(80vw, 36vh, 380px);
-  height: min(80vw, 36vh, 380px);
+  width: min(98cqh, 94cqw);
+  height: min(98cqh, 94cqw);
 }
 
-.interactive-clock--large {
-  padding: clamp(6px, 1.2vh, 14px) clamp(8px, 2vw, 16px);
-  gap: 4px;
+/* とけい「あわせる」: the clock IS the question, and dragging small hands with a finger was
+   the hard part — so the face takes all the room the time under it and できた！ leave. */
+.clock-set-board {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(4px, 1vh, 12px);
 }
 
-.interactive-clock--large svg {
-  width: min(84vw, 44vh, 420px);
-  height: min(84vw, 44vh, 420px);
+.clock-set-board > .is-reserved {
+  visibility: hidden;
 }
 
-.digital-clock {
-  font-size: clamp(22px, 4vh, 34px);
+.interactive-clock {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.interactive-clock svg {
+  width: min(98cqw, calc(100cqh - clamp(28px, 4.6vh, 44px)));
+  aspect-ratio: 1;
+}
+
+.clock-reading {
+  height: clamp(28px, 4.6vh, 44px);
+  display: grid;
+  place-items: center;
+  font-size: clamp(20px, 3.4vh, 32px);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--color-text);
-  background: var(--color-bg-soft);
-  padding: 4px 20px;
-  border-radius: var(--radius-sm);
-  margin-top: 4px;
-}
-
-.digital-clock-reading {
-  font-size: clamp(13px, 2.2vh, 16px);
-  font-weight: 700;
-  color: var(--color-text-soft);
-  margin: 0;
 }
 
 .level-grid {
   display: grid;
   /* auto-fit wraps onto a second row instead of forcing all 5 columns into one row that
-     overflows a narrow phone width — LevelSelectScreen no longer needs to compute this
+     overflows a narrow phone width — GamePickScreen no longer needs to compute this
      per category, since it now adapts to whatever width it actually has. Widened from
      90px to fit each level's one-line description (see .level-description) without
      wrapping onto three lines on a typical phone width. */
@@ -824,12 +717,34 @@
   gap: clamp(8px, 1.6vh, 18px);
 }
 
+.pick-toggle {
+  align-self: center;
+}
+
+.pick-top {
+  flex: 0 0 clamp(112px, 19vh, 172px);
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 2vw, 14px);
+}
+
 .pick-grid {
   flex: 4 0 auto;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: minmax(64px, 1fr);
   gap: clamp(6px, 1.4vh, 14px);
+}
+
+/* すうどく 9×9: three boards, each as large as a full-width row allows. */
+.pick-grid--single {
+  grid-template-columns: 1fr;
+}
+
+/* えいご: twelve pictures in six rows. */
+.pick-grid--dense {
+  grid-auto-rows: minmax(50px, 1fr);
+  gap: clamp(5px, 1vh, 12px);
 }
 
 .pick-grid > :last-child:nth-child(odd) {
@@ -856,7 +771,8 @@
 }
 
 .pick-card--featured {
-  flex: 1 0 clamp(112px, 20vh, 190px);
+  flex: 1;
+  align-self: stretch;
   display: flex;
   align-items: center;
   gap: clamp(4px, 1.5vw, 12px);
@@ -924,6 +840,40 @@
   stroke-width: 3;
 }
 
+.preview-speaker {
+  fill: var(--color-primary);
+}
+
+.preview-speaker-icon {
+  fill: white;
+  stroke: white;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A letter to trace: pale, with a dashed edge to follow. */
+.preview-trace {
+  fill: var(--color-accent-soft);
+  stroke: var(--color-accent-dark);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
+  font-family: var(--font-family);
+  font-weight: 800;
+}
+
+/* A coin's photo without its square background. */
+.preview-round {
+  clip-path: circle(43%);
+}
+
+.preview-spot-ring {
+  fill: none;
+  stroke: #ff2d6f;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
 .preview-arrow {
   fill: none;
   stroke: var(--color-primary-dark);
@@ -954,23 +904,23 @@
   stroke-width: 2;
 }
 
-/* Entry screens' 2-4 big choices (れんしゅう / □のけいさん, よむ / きく / …). */
+/* もじの入口's 3 big choices, each shown as its own letter. */
 .mode-grid .mode-card {
   min-height: clamp(84px, 15vh, 150px);
-  gap: clamp(4px, 1vh, 10px);
+  gap: clamp(2px, 0.6vh, 8px);
+}
+
+.mode-card-glyph {
+  color: var(--color-text);
+  font-size: clamp(38px, 9vh, 76px);
+  font-weight: 800;
+  line-height: 1.1;
 }
 
 .mode-card-label {
   font-size: clamp(18px, 3.2vh, 26px);
   font-weight: 800;
   color: var(--color-text);
-}
-
-.mode-card-description {
-  font-size: clamp(12px, 1.8vh, 15px);
-  font-weight: 700;
-  color: var(--color-text-soft);
-  line-height: 1.35;
 }
 
 .level-button {
@@ -990,29 +940,6 @@
 }
 
 
-.level-number {
-  font-size: clamp(20px, 3.6vh, 28px);
-  font-weight: 800;
-  color: var(--color-text);
-}
-
-.level-stars {
-  font-size: clamp(11px, 1.8vh, 14px);
-  color: var(--color-accent);
-  letter-spacing: 1px;
-}
-
-/** What each level actually tests — added so a level is never just an unexplained star
- * count (see levelDescriptions.ts for why this mattered enough to add: several categories'
- * levels differ by *what skill* is tested, not just raw difficulty, and the star count
- * alone can't convey that). */
-.level-description {
-  font-size: clamp(11px, 1.7vh, 14px);
-  color: var(--color-text-soft);
-  text-align: center;
-  line-height: 1.3;
-}
-
 .card-panel {
   background: var(--color-surface);
   border-radius: var(--radius-lg);
@@ -1029,30 +956,10 @@
 }
 
 /* QuizScreen's card takes all the height between the progress stars and the action area:
-   question at the top, answers pushed to the bottom (.quiz-answer-area), and the feedback
-   appearing in the space between — so the answer buttons never move when it shows up. */
+   the 問題文の欄 on top, then the question and its answers (.quiz-layout) or a board
+   (.board-layout). */
 .card-panel.quiz-card {
   flex: 1 0 auto;
-  /* Board-type questions (まちがいさがし, すうどく, おかね) have no answer area to push down,
-     so they sit in the middle instead of leaving the card's bottom empty. */
-  justify-content: center;
-}
-
-.quiz-answer-area {
-  margin-top: auto;
-  width: 100%;
-  display: flex;
-  justify-content: center;
-}
-
-.quiz-answer-area:empty {
-  display: none;
-}
-
-/* Answer buttons get bigger on taller phones — easier to hit, and they use the height that
-   used to be left blank under the card. */
-.quiz-answer-area .choice-button {
-  min-height: clamp(52px, 8vh, 88px);
 }
 
 /* Mascot beside the feedback banner rather than stacked under everything — a row costs far
@@ -1115,62 +1022,74 @@
   max-width: 920px;
 }
 
+/* The two pictures one above the other: a phone is taller than it is wide, so full-width
+   pictures stacked are far larger than two halves side by side. */
 .spot-difference-board {
+  --gap: clamp(6px, 1.4vh, 14px);
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  container-type: size;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(6px, 1.5vh, 12px);
-  width: 100%;
-}
-
-.spot-counts {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
   justify-content: center;
+  gap: var(--gap);
 }
 
-.spot-found-count {
-  white-space: nowrap;
-  font-size: max(12px, min(1.9vh, 3.4vw, 17px));
-  font-weight: 800;
-  color: var(--color-primary-dark);
-  background: var(--color-primary-soft);
-  padding: clamp(3px, 1vh, 6px) 12px;
-  border-radius: 999px;
-}
-
-.spot-wrong-count {
-  white-space: nowrap;
-  font-size: max(12px, min(1.9vh, 3.4vw, 17px));
-  font-weight: 800;
-  color: var(--color-error);
-  background: var(--color-error-soft);
-  padding: clamp(3px, 1vh, 6px) 18px;
-  border-radius: 999px;
-}
-
-/* Stacked top/bottom, not side by side (see the 2026-09-29 UX consultation this replaced a
- * side-by-side layout with): a phone has much more spare width than height, so a wide,
- * short panel that fills the card's own width reads far larger than half of that width
- * split into a square. Side by side used to force each panel down to roughly half the
- * card's width once it stopped wrapping (see the earlier fix for the *previous* problem —
- * two square panels stacking and doubling the board's height); stacking vertically on
- * purpose, with each panel already full-width, sidesteps both problems at once. */
-.spot-panels {
+.spot-status {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: clamp(8px, 2vh, 16px);
-  width: 100%;
+  justify-content: center;
+  gap: clamp(12px, 5vw, 24px);
+}
+
+.spot-found-marks {
+  display: flex;
+  gap: 5px;
+}
+
+/* A dashed circle for each difference still to find; the ring drawn on the picture when found. */
+.spot-found-mark {
+  width: var(--mark);
+  height: var(--mark);
+  border-radius: 50%;
+  border: 2px dashed var(--color-primary);
+  opacity: 0.55;
+}
+
+.spot-found-mark.is-found {
+  border: 4px solid #ff2d6f;
+  opacity: 1;
+  animation: progress-star-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* components/Hearts.tsx — mistakes left on a board. */
+.hearts {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.heart {
+  width: var(--mark);
+  height: var(--mark);
+  fill: var(--color-primary-dark);
+  stroke: var(--color-primary-dark);
+  stroke-width: 1.6;
+}
+
+.heart.is-lost {
+  fill: none;
+  opacity: 0.35;
+  animation: spot-shake 0.35s ease;
 }
 
 /* Each panel is the scene at its own exact 3:2 shape, so the
  * spots' % positions land on the same spots of the picture at any size. Width is capped by
- * the screen height too, since two panels are stacked. */
+ * the board's height too, since two panels are stacked. */
 .spot-scene-panel {
   position: relative;
-  width: min(100%, 560px, calc(31vh * 1.5));
+  width: min(100cqw, calc((100cqh - var(--gap)) / 2 * 1.5));
   aspect-ratio: 3 / 2;
   border-radius: var(--radius-md);
   background-color: var(--color-accent-soft);
@@ -1281,9 +1200,9 @@
   }
 }
 
-/* components/OddOneOutScene.tsx — なかまはずれ: a fixed-height prompt/feedback slot on top,
-   the なかまカード grid filling everything below it. */
-.oddoneout-layout {
+/* A question with its own board (なかまはずれ, とけい「あわせる」, まちがいさがし, おかね,
+   すうどく): the fixed-height 問題文の欄 on top, the board filling everything below it. */
+.board-layout {
   --head-h: clamp(136px, 22vh, 210px);
   flex: 1 1 0;
   min-height: 0;
@@ -1291,6 +1210,11 @@
   display: flex;
   flex-direction: column;
   gap: clamp(6px, 1.2vh, 14px);
+}
+
+/* まちがいさがし: its two pictures need the room more than one short line of text does. */
+.board-layout--low-head {
+  --head-h: clamp(84px, 13vh, 124px);
 }
 
 /* 問題文の欄 (QuizScreen, shared by every choice question and なかまはずれ): fixed height, so
@@ -1311,9 +1235,10 @@
 }
 
 /* A correct answer's line is short (やったね！せいかい！), so it can be big and still fill the
-   slot that was sized for the longest wrong-answer reply. */
+   slot that was sized for the longest wrong-answer reply — as long as 「3もんれんぞく！」
+   stays on one line (6.4vw). */
 .quiz-head .feedback-banner.correct {
-  font-size: calc(clamp(18px, 3.4vh, 30px) * var(--head-fit, 1));
+  font-size: calc(min(clamp(18px, 3.4vh, 30px), 6.4vw) * var(--head-fit, 1));
 }
 
 .quiz-head .explanation-text {
@@ -1323,7 +1248,7 @@
 /* The mascot grows with the slot, so a one-line "やったね！" still fills it. */
 .quiz-head .character-portrait.quiz-feedback-portrait,
 .quiz-head .quiz-prompt .character-portrait {
-  width: calc(min(var(--head-h, 120px) * 0.6, 16vw) * var(--head-fit, 1));
+  width: calc(min(var(--head-h, 120px) * 0.68, 19vw) * var(--head-fit, 1));
 }
 
 .quiz-prompt {
@@ -1353,6 +1278,11 @@
   font-size: calc(min(clamp(15px, 3vh, 26px), 4.8vw) * var(--head-fit, 1));
   font-weight: 800;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(3px, 0.7vh, 7px);
+  --mark: calc(clamp(16px, 2.6vh, 24px) * var(--head-fit, 1));
 }
 
 /* The rest of the card: 問いの欄 over 答えの欄 (about 5.5 : 4.5), each a size container so
@@ -1478,6 +1408,18 @@
 .quiz-stimulus .equation-text {
   font-size: min(calc(var(--stimulus-max) * 0.3), 17cqw);
   line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* 30 + □ = 100 is the longest one, and must stay on one line. */
+.quiz-stimulus .equation-text--missing {
+  font-size: min(calc(var(--stimulus-max) * 0.3), 14cqw);
+}
+
+.equation-filled {
+  color: var(--color-primary-dark);
+  display: inline-block;
+  animation: progress-star-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .quiz-stimulus .story-text {
@@ -1797,16 +1739,6 @@
   gap: clamp(8px, 1.5vh, 20px);
 }
 
-/* Same look/role as .spot-wrong-count — see SudokuBoard.tsx's MAX_WRONG_GUESSES. */
-.sudoku-wrong-count {
-  font-size: clamp(13px, 2vh, 18px);
-  font-weight: 800;
-  color: var(--color-error);
-  background: var(--color-error-soft);
-  padding: clamp(3px, 1vh, 6px) 18px;
-  border-radius: 999px;
-}
-
 /** One continuous board, not 4 separate boxes — cells sit edge-to-edge (no `gap`) with a
  * thin line between every cell and a thicker one at the 2x2 block boundary, the classic
  * sudoku look (an earlier attempt used a `gap`-separated grid of floating rounded cards,
@@ -1907,8 +1839,8 @@
 /* おかね・すうどく in the 問題カード: the board fills the card (a size container) and its
    coins, tray, cells and keys grow with it, so a tall phone shows a bigger board instead of
    a small one with empty space around it (development-guidelines: use the whole screen). */
-.quiz-card > .money-board,
-.quiz-card > .sudoku-board {
+.board-layout > .money-board,
+.board-layout > .sudoku-board {
   flex: 1 1 0;
   min-height: 0;
   width: 100%;
@@ -1918,128 +1850,64 @@
   gap: clamp(4px, 1vh, 12px);
 }
 
-.quiz-card > .money-board .money-target {
+.board-layout > .money-board .money-target {
   font-size: min(9cqh, 14cqw);
   line-height: 1.1;
 }
 
-.quiz-card > .money-board .money-tray {
-  min-height: 13cqh;
+.board-layout > .money-board .money-tray {
+  min-height: 17cqh;
   max-width: none;
 }
 
-.quiz-card > .money-board .money-tray-empty {
-  font-size: 10cqh;
-}
-
-.quiz-card > .money-board .money-tray-total {
+.board-layout > .money-board .money-tray-total {
   font-size: min(6cqh, 7cqw);
 }
 
 /* --per-row / --coin-h come from MoneyBoard: one row of up to 4, or two rows of 3. */
-.quiz-card > .money-board .money-palette {
+.board-layout > .money-board .money-palette {
   --coin: min(var(--coin-h), calc((100cqw - (var(--per-row) - 1) * 10px) / var(--per-row)));
   gap: 10px;
   max-width: calc(var(--coin) * var(--per-row) + 10px * (var(--per-row) - 1));
 }
 
-.quiz-card > .money-board .money-palette-item {
+.board-layout > .money-board .money-palette-item {
   width: var(--coin);
   height: var(--coin);
 }
 
-.quiz-card > .sudoku-board {
-  --cell: min(calc((100cqw - 6px) / var(--n)), calc(58cqh / var(--n)));
-  --key: min(17cqh, 20cqw);
+.board-layout > .sudoku-board {
+  --cell: min(calc((100cqw - 6px) / var(--n)), calc(70cqh / var(--n)));
+  --key: min(20cqh, 20cqw);
 }
 
-.quiz-card > .sudoku-board--classic {
-  --key: min(9cqh, 15cqw);
+.board-layout > .sudoku-board--classic {
+  --key: min(12cqh, 17cqw);
 }
 
-.quiz-card > .sudoku-board .sudoku-cell {
+.board-layout > .sudoku-board .sudoku-cell {
   width: var(--cell);
   height: var(--cell);
 }
 
-.quiz-card > .sudoku-board .sudoku-cell .sudoku-digit {
+.board-layout > .sudoku-board .sudoku-cell .sudoku-digit {
   font-size: calc(var(--cell) * 0.55);
 }
 
-.quiz-card > .sudoku-board .sudoku-palette-item {
+.board-layout > .sudoku-board .sudoku-palette-item {
   width: var(--key);
   height: var(--key);
 }
 
-.quiz-card > .sudoku-board .sudoku-palette-item .sudoku-digit {
+.board-layout > .sudoku-board .sudoku-palette-item .sudoku-digit {
   font-size: calc(var(--key) * 0.5);
 }
 
-.quiz-card > .sudoku-board--classic .sudoku-palette {
+.board-layout > .sudoku-board--classic .sudoku-palette {
   max-width: calc(var(--key) * 5 + 8px * 4);
 }
 
 /* Same clamp()/vh discipline as .money-board — see its comment. */
-.number-pad {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(8px, 1.5vh, 16px);
-}
-
-.number-pad-display {
-  min-width: 140px;
-  min-height: clamp(44px, 7vh, 56px);
-  padding: 0 20px;
-  border-radius: var(--radius-md);
-  background: var(--color-paper);
-  box-shadow: var(--shadow-card);
-  font-size: clamp(24px, 4vh, 32px);
-  font-weight: 800;
-  color: var(--color-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.number-pad-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: clamp(6px, 1.2vh, 12px);
-}
-
-.number-pad-button {
-  /* 4 rows (0-9 + backspace + check, 3 columns) — the old 9vh/64px ceiling barely shrank
-     at all at an ordinary ~696px phone height (9vh ≈ 62.6px, right at the ceiling),
-     leaving missingOperand's NumberPad screen (question state, not even the feedback
-     state) with a genuine #root overflow. See the mobile-first-policy memory. */
-  width: clamp(44px, 7.5vh, 56px);
-  height: clamp(44px, 7.5vh, 56px);
-  border-radius: var(--radius-sm);
-  border: none;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
-  font-size: clamp(18px, 3vh, 24px);
-  font-weight: 800;
-  color: var(--color-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 0;
-}
-
-.number-pad-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.number-pad-submit {
-  background: var(--color-primary);
-  color: white;
-}
-
 /* Every size below is clamp()/vh-based rather than a fixed px, same discipline as
    .screen/.card-panel/.character-portrait — MoneyBoard stacks a lot of pieces (prompt,
    wrong-count, target, tray, total, reset button, up to 6 palette coins), so on a short
@@ -2049,17 +1917,6 @@
   flex-direction: column;
   align-items: center;
   gap: clamp(6px, 1.5vh, 16px);
-}
-
-/* Same look/role as .sudoku-wrong-count/.spot-wrong-count — see MoneyBoard.tsx's
-   MAX_WRONG_GUESSES. */
-.money-wrong-count {
-  font-size: clamp(13px, 2vh, 18px);
-  font-weight: 800;
-  color: var(--color-error);
-  background: var(--color-error-soft);
-  padding: clamp(2px, 1vh, 6px) 18px;
-  border-radius: 999px;
 }
 
 .money-target {
@@ -2084,16 +1941,53 @@
   box-shadow: inset 0 0 0 2px var(--color-accent-soft);
 }
 
-.money-tray-empty {
-  font-size: clamp(20px, 4vh, 32px);
-  opacity: 0.4;
-}
-
 .money-tray-total {
   font-size: clamp(15px, 2.6vh, 22px);
   font-weight: 800;
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
+}
+
+.money-coin {
+  display: block;
+  object-fit: contain;
+  /* The photo's coin fills all but its edges: this cuts away the square around it. */
+  clip-path: circle(43%);
+}
+
+.money-tray-row {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.money-tray-row.is-reserved {
+  visibility: hidden;
+}
+
+.money-reset-button {
+  position: absolute;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.money-reset-button svg {
+  width: 26px;
+  fill: none;
+  stroke: var(--color-primary-dark);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .money-palette {
@@ -2220,7 +2114,8 @@
   animation: correct-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/* CorrectCelebration: はなまる + confetti burst, centred over the question. */
+/* CorrectCelebration: はなまる + confetti burst, on the tapped answer (the component moves the
+   centre there). */
 .correct-celebration {
   position: fixed;
   inset: 0;
@@ -2239,10 +2134,10 @@
 
 .correct-hanamaru {
   position: absolute;
-  width: clamp(140px, 26vh, 220px);
-  height: clamp(140px, 26vh, 220px);
-  left: calc(clamp(140px, 26vh, 220px) / -2);
-  top: calc(clamp(140px, 26vh, 220px) / -2);
+  width: clamp(96px, 16vh, 140px);
+  height: clamp(96px, 16vh, 140px);
+  left: calc(clamp(96px, 16vh, 140px) / -2);
+  top: calc(clamp(96px, 16vh, 140px) / -2);
   filter: drop-shadow(0 6px 14px rgba(255, 92, 157, 0.35));
 }
 
@@ -2254,7 +2149,7 @@
 
 .correct-streak-ribbon {
   position: absolute;
-  top: calc(clamp(140px, 26vh, 220px) / 2 + 6px);
+  bottom: calc(clamp(96px, 16vh, 140px) / 2 + 6px);
   left: 0;
   translate: -50% 0;
   white-space: nowrap;
@@ -2417,6 +2312,11 @@
   color: white;
 }
 
+.quiz-prompt-bubble .handwriting-case-badge {
+  padding: 3px 14px;
+  font-size: 0.85em;
+}
+
 .handwriting-case-badge--upper {
   background: var(--color-primary-dark);
 }
@@ -2507,19 +2407,6 @@
   stroke-linejoin: round;
 }
 
-/* "3/46" on the trace screens — a pill like the quiz's progress, not a faint caption. */
-.trace-progress {
-  margin: 0;
-  padding: 2px 14px;
-  border-radius: 999px;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
-  font-size: clamp(13px, 2vh, 16px);
-  font-weight: 800;
-  color: var(--color-primary-dark);
-  font-variant-numeric: tabular-nums;
-}
-
 /* KanjiTraceScreen's explanation step: the traced kanji right beside a picture of what it
  * means, so the character links to the real thing at a glance (雨 ＝ 🌧). */
 .kanji-meaning-link {
@@ -2607,7 +2494,7 @@
 .quiz-progress-star {
   font-size: clamp(18px, 3vh, 26px);
   line-height: 1;
-  color: var(--color-primary-soft);
+  color: rgba(255, 255, 255, 0.9);
   transition: color 0.2s;
 }
 
@@ -2808,4 +2695,26 @@
   overflow-y: auto;
   touch-action: pan-y;
   word-break: break-all;
+}
+
+/* components/TtsButton.tsx */
+.tts-button {
+  border: none;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 4px 0 var(--color-accent-dark);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.speaker-icon {
+  width: 60%;
+  fill: white;
+  stroke: white;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 0 var(--color-accent-dark));
 }

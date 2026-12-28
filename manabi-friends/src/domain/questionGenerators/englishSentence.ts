@@ -34,7 +34,7 @@ const COLOR_FAMILY: Record<string, string> = {
 const ALL_COLOR_IDS = Object.keys(COLOR_FAMILY)
 
 /** No level/difficulty split any more (this category has no ★ levels at all — see
- * LevelSelectScreen's skip for 'englishSentence' and CATEGORY_MAX_LEVEL). Distractors
+ * GamePickScreen's skip for 'englishSentence' and CATEGORY_MAX_LEVEL). Distractors
  * always draw from OTHER color families only, never the same one — e.g. grapes' answer
  * "purple" never appears alongside "indigo" as a choice, since a real child (and plenty of
  * adults) can't reliably tell those apart. A same-family "hard" mode existed briefly during
@@ -94,7 +94,7 @@ function buildPool(): PoolEntry[] {
 
 /** `level` is accepted only to match every other generator's `(level: Level) => Question`
  * shape (see generateFreshQuestion's switch in progress.ts) — this category has no ★
- * levels (see CATEGORY_MAX_LEVEL and LevelSelectScreen), so the value is always 1 and
+ * levels (see CATEGORY_MAX_LEVEL and GamePickScreen), so the value is always 1 and
  * otherwise unused. */
 export function generateEnglishSentenceQuestion(level: Level): EnglishSentenceQuestion {
   const entry = shuffle(buildPool())[0]

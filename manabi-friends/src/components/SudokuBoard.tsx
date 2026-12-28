@@ -1,13 +1,12 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { SudokuQuestion } from '../domain/types'
 import type { SudokuMode } from '../domain/questionGenerators/sudoku'
-import { useI18n } from '../i18n/I18nContext'
 import { playFoundSfx, playIncorrectSfx } from '../lib/sfx'
+import { Hearts } from './Hearts'
 import { WordIcon } from './WordIcon'
 
 interface SudokuBoardProps {
   question: SudokuQuestion
-  promptText: string
   /** Called exactly once, the moment every blank cell has been filled correctly. */
   onComplete: () => void
   /** Called exactly once, the moment the wrong-guess limit (see MAX_WRONG_GUESSES) is
@@ -15,6 +14,8 @@ interface SudokuBoardProps {
   onFailed: () => void
   /** True once the round is already complete — further taps become no-ops. */
   disabled: boolean
+  /** Places the ハート left in the 問題文の欄, above the board itself. */
+  children: (status: ReactNode, board: ReactNode) => ReactNode
 }
 
 interface WrongGuess {
@@ -37,8 +38,7 @@ const MAX_WRONG_GUESSES: Record<SudokuMode, number> = {
   classic: 5,
 }
 
-export function SudokuBoard({ question, promptText, onComplete, onFailed, disabled }: SudokuBoardProps) {
-  const { t } = useI18n()
+export function SudokuBoard({ question, onComplete, onFailed, disabled, children }: SudokuBoardProps) {
   const [filled, setFilled] = useState<Record<string, string>>({})
   const [selected, setSelected] = useState<{ row: number; col: number } | null>(null)
   const [wrongGuess, setWrongGuess] = useState<WrongGuess | null>(null)
@@ -73,13 +73,12 @@ export function SudokuBoard({ question, promptText, onComplete, onFailed, disabl
     }
   }
 
-  return (
+  return children(
+    <Hearts wrong={wrongCount} max={maxWrongGuesses} />,
     <div
       className={`sudoku-board ${question.mode === 'classic' ? 'sudoku-board--classic' : ''}`.trim()}
       style={{ '--n': size } as CSSProperties}
     >
-      <p className="subtitle">{promptText}</p>
-      <p className="sudoku-wrong-count">{t('sudokuWrongCount', { count: String(wrongCount), max: String(maxWrongGuesses) })}</p>
       <div
         className={`sudoku-grid ${question.mode === 'classic' ? 'sudoku-grid--classic' : ''}`.trim()}
         style={{ gridTemplateColumns: `repeat(${size}, 1fr)` }}
@@ -143,6 +142,6 @@ export function SudokuBoard({ question, promptText, onComplete, onFailed, disabl
           </button>
         ))}
       </div>
-    </div>
+    </div>,
   )
 }

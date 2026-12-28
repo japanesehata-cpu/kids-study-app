@@ -77,6 +77,6 @@ describe('generateCountingQuestion', () => {
     const q = { ...generateCountingQuestion(1), counterId: 'nin', count: 2, answerReading: 'ふたり' }
     expect(buildExplanation(q, 'ja')).toBe('「ににん」じゃなくて 「ふたり」（2人）と いうよ。')
     const r = { ...q, counterId: 'mai', answerReading: 'にまい' }
-    expect(buildExplanation(r, 'ja')).toBe('こたえは 「にまい」（2枚）だよ。')
+    expect(buildExplanation(r, 'ja')).toBe('')
   })
 })

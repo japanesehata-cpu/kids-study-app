@@ -10,7 +10,7 @@ export const dictionary = {
   categoryAddition: { ja: 'たしざん', en: 'Addition' },
   categorySubtraction: { ja: 'ひきざん', en: 'Subtraction' },
   // "categoryEnglish" is the shared home-screen card label for the merged English chooser
-  // (よむ/きく/ぶんしょう — see EnglishEntryScreen) covering all three English categories,
+  // (よむ/きく/ぶんしょう — see GamePickScreen) covering all three English categories,
   // so it stays generic rather than naming just one of them.
   categoryEnglish: { ja: 'えいご', en: 'English' },
   categoryEnglishSpelling: { ja: 'えいたんご（よむ）', en: 'English (Spelling)' },
@@ -27,24 +27,10 @@ export const dictionary = {
     ja: 'きこえた しつもんに あう えを タップしてね',
     en: 'Listen to the question and tap the matching picture',
   },
-  englishEntryTitle: { ja: 'なにを れんしゅうする？', en: 'What would you like to practice?' },
   englishEntryReadLabel: { ja: 'よむ', en: 'Read' },
-  englishEntryReadDescription: { ja: 'えを みて つづりを えらぼう', en: 'Look at the picture and choose the spelling' },
   englishEntryListenLabel: { ja: 'きく', en: 'Listen' },
-  englishEntryListenDescription: {
-    ja: 'はつおんを きいて えを えらぼう',
-    en: 'Listen to the word and choose the picture',
-  },
   englishEntrySentenceLabel: { ja: 'ぶんしょう', en: 'Sentences' },
-  englishEntrySentenceDescription: {
-    ja: 'きこえた しつもんに こたえよう',
-    en: 'Answer the questions you hear',
-  },
   englishEntryWordLabel: { ja: 'たんご', en: 'Words' },
-  englishEntryWordDescription: {
-    ja: 'がぞうを みて、たんごを なぞろう',
-    en: 'Look at the picture and trace the word',
-  },
   categoryLogic: { ja: 'ろんり', en: 'Logic' },
   categorySudoku: { ja: 'すうどく', en: 'Sudoku' },
   categoryMissingOperandAddition: { ja: 'たしざん □の けいさん', en: 'Missing Number (Addition)' },
@@ -59,9 +45,6 @@ export const dictionary = {
   // underneath, each with its own independent level/progress, this is just the entry point.
   categoryMoji: { ja: 'もじ', en: 'Letters' },
   mojiEntryTitle: { ja: 'どれを れんしゅうする？', en: 'Which one would you like to practice?' },
-  mojiHiraganaDescription: { ja: 'ひらがなを よもう・かこう', en: 'Read and write hiragana' },
-  mojiKatakanaDescription: { ja: 'カタカナを よもう・かこう', en: 'Read and write katakana' },
-  mojiAlphabetDescription: { ja: 'アルファベットを よもう・かこう', en: 'Read and write the alphabet' },
   categoryClock: { ja: 'とけい', en: 'Clock' },
   categorySpotDifference: { ja: 'まちがい さがし', en: 'Spot the Difference' },
   categoryCounting: { ja: 'かぞえる', en: 'Counter Words' },
@@ -69,9 +52,6 @@ export const dictionary = {
   categoryShapes: { ja: 'ずけい', en: 'Shapes' },
   startButton: { ja: 'はじめる', en: 'Start' },
 
-  levelSelectTitle: { ja: 'どのレベルにする？', en: 'Pick a level!' },
-  // ろんり only — "レベル" wording would repeat the same false difficulty-ladder framing
-  // the star row was dropped for (see LevelSelectScreen.tsx's LOGIC_KIND_LABEL_KEY).
 
   // One short line per level (see domain/levelDescriptions.ts for why) — what each level
   // actually tests, not a restatement of the star count.
@@ -97,13 +77,8 @@ export const dictionary = {
   levelDescLogic3: { ja: 'きまりを みつけよう', en: 'Spot the repeating pattern' },
   levelDescLogic4: { ja: 'おおきい・ちいさいを くらべよう', en: 'Compare biggest and smallest' },
   levelDescLogic5: { ja: 'はんたいの いみの ことばを みつけよう', en: 'Find the word with the opposite meaning' },
-  // Short names for ろんり's 3 puzzle kinds, shown as each choice's main label on
-  // LevelSelectScreen instead of a level number + star count — see that screen's
-  // isKindChoiceCategory branch for why: these 3 kinds aren't a difficulty ladder (nothing
-  // about "compare two numbers" is inherently harder than "spot the pattern"), so a ★1/★2/★3
-  // star row next to them would misleadingly imply an ordering that isn't real.
   logicOppositePrompt: { ja: '「{word}」の はんたいの いみは どれかな？', en: 'Which word means the opposite of "{word}"?' },
-  logicOppositeQuestion: { ja: 'の はんたいの いみは どれかな？', en: 'Which word means the opposite?' },
+  logicOppositeQuestion: { ja: 'はんたいの いみは どれかな？', en: 'Which word means the opposite?' },
   levelDescHiragana1: { ja: 'あ・か・さの ぎょう', en: '"a", "ka", "sa" rows' },
   levelDescHiragana2: { ja: 'あ〜まの ぎょう', en: '"a" through "ma" rows' },
   levelDescHiragana3: { ja: 'ぜんぶの もじ（にた もじに ちゅうい）', en: 'Every character, including tricky look-alikes' },
@@ -156,8 +131,6 @@ export const dictionary = {
   levelDescMissingOperand1: { ja: 'こたえが 8〜20', en: 'Answers from 8 to 20' },
   levelDescMissingOperand2: { ja: '10の まとまり（20〜100）', en: 'Round tens (20 to 100)' },
 
-  setSizeShortLabel: { ja: '5もん', en: '5 questions' },
-  setSizeLongLabel: { ja: '10もん', en: '10 questions' },
 
   quizProgress: { ja: '{current} / {total} もん', en: '{current} / {total}' },
   nextButton: { ja: 'つぎへ', en: 'Next' },
@@ -173,11 +146,6 @@ export const dictionary = {
   hiraganaListenPrompt: { ja: 'きこえた じを えらんでね', en: 'Pick the character you hear' },
   katakanaListenPrompt: { ja: 'きこえた じを えらんでね', en: 'Pick the character you hear' },
   kanjiListenPrompt: { ja: 'きこえたよみかたの かんじを えらんでね', en: 'Pick the kanji you hear the reading of' },
-  kanjiEntryTitle: { ja: 'どちらで れんしゅうする？', en: 'Choose how to practice' },
-  kanjiEntryQuizLabel: { ja: 'よみを えらぶ', en: 'Choose the reading' },
-  kanjiEntryQuizDescription: { ja: 'きこえたよみかたの かんじを えらぼう', en: 'Listen and pick the matching kanji' },
-  kanjiEntryTraceLabel: { ja: 'なぞって かく', en: 'Trace & write' },
-  kanjiEntryTraceDescription: { ja: 'かんじを なぞって、いみも おぼえよう', en: 'Trace the kanji and learn what it means' },
   // Shared by both KanjiTraceScreen and KanaTraceScreen (ひらがな/カタカナ なぞる —
   // see HandwritingScreen.tsx) — every trace-based practice screen uses KanjiVG stroke
   // data and the same trace→review flow, so these 5 keys are named neutrally rather than
@@ -191,7 +159,6 @@ export const dictionary = {
   reviewProgress: { ja: 'ふくしゅう {current}/{total}', en: 'Review {current}/{total}' },
   kanjiGrade1Label: { ja: '1ねんせい', en: 'Grade 1' },
   kanjiGrade2Label: { ja: '2ねんせい', en: 'Grade 2' },
-  kanjiTraceProgress: { ja: '{current}/{total}', en: '{current}/{total}' },
   reviewDoneButton: { ja: 'おわり', en: 'Done' },
   // shapes' 3 prompts, one per kind (see domain/questionGenerators/shapes.ts's KIND_BY_LEVEL):
   // 'pickShape' names a shape and the choices are shapes (production direction), 'pickName'/
@@ -222,24 +189,13 @@ export const dictionary = {
   sudokuButton: { ja: 'すうどく', en: 'Sudoku' },
   missingOperandButton: { ja: '□の けいさん', en: 'Missing Number' },
   missingOperandPrompt: { ja: 'しかくに あう かずを えらんでね', en: 'Choose the number that fills the blank' },
-  numberPadClearLabel: { ja: 'けす', en: 'Clear' },
-  numberPadSubmitLabel: { ja: 'かくにん', en: 'Submit' },
   // Fixed, cacheable sentence — the target amount itself varies per question and is shown
   // on-screen instead (see MoneyBoard.tsx's .money-target), same "keep the spoken prompt
   // one fixed sentence" design as sudokuPrompt above.
   moneyTargetPrompt: { ja: 'こうかを タップして、おなじ きんがくに してね', en: 'Tap coins to match the target amount' },
-  moneyWrongCount: { ja: 'まちがえた {count} / {max}', en: 'Wrong guesses: {count} / {max}' },
   moneyResetButton: { ja: 'やりなおす', en: 'Start over' },
   // Screen-reader name of 見本選び's big card (GamePickScreen) — never shown on screen.
   pickContinueLabel: { ja: 'つづき', en: 'Continue' },
-  // Shared title for every subject's mode-chooser (AdditionEntryScreen, MojiModeEntryScreen) — same generic phrasing as kanjiEntryTitle/
-  // handwritingLevelSelectTitle, kept as its own key rather than reusing those so each
-  // screen's copy can drift independently later without cross-screen surprises.
-  modeEntryTitle: { ja: 'どちらで れんしゅうする？', en: 'Choose how to practice' },
-  additionEntryPracticeDescription: { ja: 'たしざんの もんだいに ちょうせんしよう', en: 'Practice addition problems' },
-  additionEntryMissingDescription: { ja: '□に はいる かずを かんがえよう', en: 'Figure out the missing number' },
-  mojiModePracticeLabel: { ja: 'れんしゅう', en: 'Practice' },
-  mojiModePracticeDescription: { ja: 'よみを きいて もじを えらぼう', en: 'Listen and choose the matching character' },
   sudokuPrompt: {
     // A "、" pause after the first clause — without it VOICEVOX reads this longer sentence
     // as one flat, unbroken run and it comes out sounding mechanical (reported by ear, not
@@ -253,25 +209,24 @@ export const dictionary = {
     ja: 'あいている マスに、あう すうじを いれてね',
     en: 'Fill in the empty squares with the right number',
   },
-  sudokuModeMiniLabel: { ja: 'ミニ（4×4）', en: 'Mini (4×4)' },
   sudokuModeClassicLabel: { ja: 'ほんかく（9×9）', en: 'Classic (9×9)' },
-  sudokuWrongCount: { ja: 'まちがえた {count} / {max}', en: 'Wrong guesses: {count} / {max}' },
   handwritingLevel1Label: { ja: 'なぞる', en: 'Trace' },
-  handwritingLevel1Description: { ja: 'うすい じを なぞって かこう', en: 'Trace over the faint character' },
   handwritingLevel2Label: { ja: 'きいて かく', en: 'Listen & write' },
-  handwritingLevel2Description: { ja: 'きこえた じを おもいだして かこう', en: 'Write the character you hear' },
-  handwritingListenWritePrompt: { ja: 'きこえたじを かいてみよう', en: 'Listen, then write the character' },
+  handwritingListenWritePrompt: { ja: 'きこえた じを かいてみよう', en: 'Listen, then write the character' },
   handwritingDoneButton: { ja: 'できた！', en: 'Done!' },
   handwritingAnswerLabel: { ja: 'こたえは これ！', en: 'The answer is:' },
   handwritingClearButton: { ja: 'けす', en: 'Clear' },
   handwritingCaseUpper: { ja: 'おおもじで かいてね', en: 'Write it in UPPERCASE' },
   handwritingCaseLower: { ja: 'こもじで かいてね', en: 'write it in lowercase' },
   clockPrompt: { ja: 'いま なんじ？', en: 'What time is it?' },
-  clockPracticeHint: { ja: 'はりをうごかしてみよう！', en: 'Try moving the hands!' },
   clockModeReadLabel: { ja: 'よむ', en: 'Read' },
   clockModeSetTimeLabel: { ja: 'あわせる', en: 'Set the time' },
   spotDifferenceFoundCount: { ja: '{found} / {total} こ みつけたよ', en: 'Found {found} / {total}' },
-  spotDifferenceWrongCount: { ja: 'まちがえた {count} / {max}', en: 'Wrong taps: {count} / {max}' },
+  /** Screen-reader name of the ハート. */
+  wrongCount: { ja: 'まちがえた {count} / {max}', en: 'Mistakes: {count} / {max}' },
+  /** In the bubble; moneyTargetPrompt above is what is said. */
+  moneyShortPrompt: { ja: 'おなじ きんがくに してね', en: 'Make the same amount' },
+  spotDifferencePrompt: { ja: 'ちがう ところを みつけてね', en: 'Find what is different' },
 
   resultTitle: { ja: 'よくがんばったね！', en: 'Great job!' },
   resultScoreLabel: { ja: '{correct} / {total} もんせいかい', en: '{correct} / {total} correct' },

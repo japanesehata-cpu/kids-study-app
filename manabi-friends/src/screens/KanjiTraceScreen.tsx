@@ -9,6 +9,9 @@ import { characterThemes } from '../components/characters/characterThemes'
 import { playCorrectSfx } from '../lib/sfx'
 import { useCorrectCelebration } from '../components/CorrectCelebration'
 import { shuffle } from '../lib/shuffle'
+import { PRACTICE_SET_SIZE } from '../domain/practice'
+import { ProgressStars } from '../components/QuizFlourishes'
+import { QuizPrompt } from '../components/QuizHead'
 import { ScreenTopBar } from '../components/ScreenTopBar'
 
 interface KanjiTraceScreenProps {
@@ -35,7 +38,7 @@ function traceDeck(grade: KanjiGrade): KanjiEntry[] {
 
 type Phase = 'tracing' | 'reveal'
 
-/** かんじ なぞる (stroke-order trace) practice — reached via KanjiEntryScreen, NOT a
+/** かんじ なぞる (stroke-order trace) practice — reached via GamePickScreen, NOT a
  * Category (see App.tsx's Screen union) — deliberately outside progress/star-leveling, the
  * same escape hatch HandwritingScreen uses for ひらがな/カタカナ/アルファベット practice.
  *
@@ -44,11 +47,11 @@ type Phase = 'tracing' | 'reveal'
  * what it means, the meaning word, and a short example sentence read aloud — so the
  * character, the real thing, and the word in use land together, immediately after each
  * one rather than in a separate review lap at the end of the deck. Finishing the last
- * character calls onBack(), returning to KanjiEntryScreen. */
+ * character calls onBack(), returning to GamePickScreen. */
 export function KanjiTraceScreen({ grade, onBack, onHome }: KanjiTraceScreenProps) {
   const { t, lang } = useI18n()
   const { celebrate, celebration } = useCorrectCelebration()
-  const [order] = useState<KanjiEntry[]>(() => shuffle(traceDeck(grade)))
+  const [order] = useState<KanjiEntry[]>(() => shuffle(traceDeck(grade)).slice(0, PRACTICE_SET_SIZE))
   const [index, setIndex] = useState(0)
   const [phase, setPhase] = useState<Phase>('tracing')
   // Clamped on write (see handleNext), so a stray double-fire of "next" can never push the
@@ -78,14 +81,17 @@ export function KanjiTraceScreen({ grade, onBack, onHome }: KanjiTraceScreenProp
         <CategoryHeader category={grade === 2 ? 'kanji2' : 'kanji'} />
       </ScreenTopBar>
 
-      <p className="trace-progress">
-        {t('kanjiTraceProgress', { current: String(index + 1), total: String(order.length) })}
-      </p>
+      <ProgressStars
+        total={order.length}
+        index={index}
+        results={Array(phase === 'reveal' ? index + 1 : index).fill(true)}
+        label={t('quizProgress', { current: index + 1, total: order.length })}
+      />
 
       <div className="screen-body">
         {phase === 'tracing' && (
           <>
-            <p className="subtitle">{t('tracePrompt')}</p>
+            <QuizPrompt category="kanji" text={t('tracePrompt')} />
             <KanjiTraceCanvas
               key={entry.id}
               char={entry.char}

@@ -20,10 +20,10 @@
 | `kazu` | かず | itsuki - Anime energetic voice | `[cheerful] ぼくは、カズ！ 数えるのが大好きな仲間だよ。いっしょに、いっぱい数えて遊ぼうね！` |
 | `peko2` | ぺこ（カタカナ） | Kanata - Bright & Expressive Japanese | `[excited] わたし、ペコ！ 世界中の言葉が大好きな、オウムだよ！ カタカナで、いろんな国の言葉を覚えようね！` |
 | `money2` | ぺこ（おかね） | Kanata - Bright & Expressive Japanese | `[excited] わたし、ペコ！ お買い物ごっこが大好きな、オウムだよ！ お金を数えて、いっしょにお買い物しようね！` |
-| `aru` | アル（アルファベット） | Kuon - Cheerful, Clear and Steady | `[playful] ぼくは、アル！ アルファベットのブロック遊びが大好きな、アルパカだよ！ 大文字と小文字、いっしょに覚えようね！` |
+| `aru2` | アル（アルファベット） | Kuon - Cheerful, Clear and Steady | `[playful] ぼくは、アル！ アルファベットのブロック遊びが大好きな、アルパカだよ！ おおもじと、こもじ、いっしょに覚えようね！` |
 | `kanji` | アル（かんじ） | Kuon - Cheerful, Clear and Steady | `[playful] ぼくは、アル！ 漢字の成り立ちを調べるのが大好きな、アルパカだよ！ いっしょに、漢字を読めるようになろうね！` |
 
-名前の最後の数字は録り直しの番号。公開した後で差し替えた声は、端末に前の声が残らないように名前を変える（`selfIntro.ts` と `feedbackMessages.ts` の `NEWER_TAKE`）。ぺこ は、2通りのうち2つ目に差し替えた（2026-12-28）。
+名前の最後の数字は録り直しの番号。公開した後で差し替えた声は、端末に前の声が残らないように名前を変える（`selfIntro.ts` と `feedbackMessages.ts` の `NEWER_TAKE`）。ぺこ は、2通りのうち2つ目に差し替えた（2026-12-28）。アル は、「小文字」と書くと「しょもじ」と読まれたので、ひらがなにして録り直した（2026-12-28）。
 
 ずけいの「かく」は公開していないため、まだ作っていない。
 

@@ -27,7 +27,7 @@ export const INTRO_KEY_BY_CATEGORY: Record<Category, DictionaryKey & `intro${str
 }
 
 /** Self-introductions replaced by another take after they were published. */
-const NEWER_TAKE: Record<string, string> = { peko: 'peko2', money: 'money2' }
+const NEWER_TAKE: Record<string, string> = { peko: 'peko2', money: 'money2', aru: 'aru2' }
 
 /** The recording of it: introMomo -> self-intro-momo. Phones keep a recording for good once
  * played, so a new take published under the same name would never be heard there: change the

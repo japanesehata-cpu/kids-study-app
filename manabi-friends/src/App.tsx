@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { MotionConfig } from 'framer-motion'
 import type { AnswerRecord, Category, Level, ProgressState, SetResult } from './domain/types'
 import { ageOf, loadAges, persistAges, type ChosenAges } from './domain/ages'
-import { applySetResult, createInitialProgress, loadProgress, persistProgress, trackLevel } from './domain/progress'
+import { applySetResult, createInitialProgress, loadProgress, persistProgress, rememberAsked, trackLevel } from './domain/progress'
 import { CARD_CATEGORY, isQuizGame, onlyGame, trackOf, type Age, type Card, type Game, type QuizGame } from './domain/gamePicks'
 import { I18nProvider } from './i18n/I18nContext'
 import { HomeScreen } from './screens/HomeScreen'
@@ -268,6 +268,7 @@ function AppContent({ onRoomChange }: { onRoomChange: (category: Category | null
             progress={progress}
             age={screen.direct ? screen.age : undefined}
             onChangeAge={(age) => changeQuizAge(screen.card, age)}
+            onAsked={(question) => setProgress((p) => rememberAsked(question, p))}
             onComplete={(answers) => handleQuizComplete(screen, answers)}
             onExit={goBack}
             onHome={goHome}

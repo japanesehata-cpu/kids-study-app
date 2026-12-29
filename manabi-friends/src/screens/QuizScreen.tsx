@@ -79,6 +79,8 @@ interface QuizScreenProps {
   /** Set when the quiz was started straight from Home: the ages are offered here instead. */
   age?: Age
   onChangeAge: (age: Age) => void
+  /** Each question, as it comes up. */
+  onAsked: (question: Question) => void
   onComplete: (answers: AnswerRecord[]) => void
   /** one step back — GamePickScreen */
   onExit: () => void
@@ -865,6 +867,7 @@ export function QuizScreen({
   progress,
   age,
   onChangeAge,
+  onAsked,
   onComplete,
   onExit,
   onHome,
@@ -967,6 +970,11 @@ export function QuizScreen({
   useEffect(() => {
     if (autoSpeech.parts) speakSequence(autoSpeech.parts, autoSpeech.speechLang, voiceProfile)
     else if (autoSpeech.text) speak(autoSpeech.text, autoSpeech.speechLang, voiceProfile, autoSpeech.cacheKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [question])
+
+  useEffect(() => {
+    onAsked(question)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [question])
 

@@ -442,8 +442,17 @@ function dedupeBySignature(questions: Question[]): Question[] {
 
 /** How many recently asked questions each category remembers — comfortably more than two
  * 10-question rounds, so even a small pool (★1's 10 kanji) cycles through every item
- * before any repeats instead of re-drawing independently each round. */
-const RECENT_CAP = 40
+ * before any repeats instead of re-drawing independently each round. まちがいさがし remembers
+ * every scene it has, so that each is shown once before any comes back. */
+const recentCap = (category: Category) => (category === 'spotDifference' ? SPOT_PICTURES.length : 40)
+
+/** Notes a question the moment it is shown, so a round left halfway still counts. */
+export function rememberAsked(question: Question, progress: ProgressState): ProgressState {
+  const { category } = question
+  const key = recencyKey(question)
+  const recent = [...(progress[category].recent ?? []).filter((k) => k !== key), key].slice(-recentCap(category))
+  return { ...progress, [category]: { ...progress[category], recent } }
+}
 
 /** Fresh candidates drawn per open slot, from which the least recently asked is kept —
  * and, if even the best of those was asked in the last round, up to MAX_CANDIDATES_PER_SLOT
@@ -478,7 +487,8 @@ export function generateQuestionSet(
   recent: string[] = [],
 ): Question[] {
   const reviewSlots = setSize >= 10 ? REVIEW_SLOTS : 1
-  const reviewItems = reviewQueue.slice(0, reviewSlots)
+  // A missed scene is not asked again: the same picture right away would push the others back.
+  const reviewItems = category === 'spotDifference' ? [] : reviewQueue.slice(0, reviewSlots)
   const questions: Question[] = [...reviewItems]
 
   const lastAsked = new Map(recent.map((key, i) => [key, i]))
@@ -515,7 +525,8 @@ export function generateQuestionSet(
     questions.push(best)
   }
 
-  return shuffle(questions)
+  // Scenes stay in turn: mixed, a round left halfway could show one again before the last new one.
+  return category === 'spotDifference' ? questions : shuffle(questions)
 }
 
 function groupBySubSkill(answers: AnswerRecord[]): Record<string, { correct: number; total: number }> {
@@ -594,18 +605,16 @@ export function applySetResult(
   const stillOutstandingReview = categoryProgress.reviewQueue.filter(
     (q) => !answeredSignatures.has(questionSignature(q)),
   )
-  const newlyMissed = answers.filter((a) => !a.correct).map((a) => a.question)
+  const newlyMissed = category === 'spotDifference' ? [] : answers.filter((a) => !a.correct).map((a) => a.question)
   const reviewQueue = dedupeBySignature([...stillOutstandingReview, ...newlyMissed]).slice(
     -REVIEW_QUEUE_CAP,
   )
-
-  const recent = [...(categoryProgress.recent ?? []), ...answers.map((a) => recencyKey(a.question))].slice(-RECENT_CAP)
 
   const tracks = { ...categoryProgress.tracks, [track.key]: { level, recentAccuracy: nextRecentAccuracy } }
 
   const nextProgress: ProgressState = {
     ...progress,
-    [category]: { ...categoryProgress, level, recentAccuracy: nextRecentAccuracy, reviewQueue, recent, tracks },
+    [category]: { ...categoryProgress, level, recentAccuracy: nextRecentAccuracy, reviewQueue, tracks },
   }
 
   const bySubSkill = groupBySubSkill(answers)

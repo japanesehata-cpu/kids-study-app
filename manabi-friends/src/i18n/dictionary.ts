@@ -27,8 +27,6 @@ export const dictionary = {
     ja: 'きこえた しつもんに あう えを タップしてね',
     en: 'Listen to the question and tap the matching picture',
   },
-  englishEntryReadLabel: { ja: 'よむ', en: 'Read' },
-  englishEntryListenLabel: { ja: 'きく', en: 'Listen' },
   englishEntrySentenceLabel: { ja: 'ぶんしょう', en: 'Sentences' },
   englishEntryWordLabel: { ja: 'たんご', en: 'Words' },
   categoryLogic: { ja: 'ろんり', en: 'Logic' },
@@ -121,12 +119,12 @@ export const dictionary = {
   levelDescSpotDifference3: { ja: 'すこし ちいさな ちがいも', en: 'Some are a little smaller' },
   levelDescSpotDifference4: { ja: 'ちいさな ちがいも まざって 4つ', en: '4 differences, some small' },
   levelDescSpotDifference5: { ja: 'ちいさな ちがいが 5つ', en: '5 small differences' },
+  levelDescCounting1: { ja: 'にん・こ・まい・ひき・つ', en: 'The first 5 counters' },
+  levelDescCounting2: { ja: 'だい・ほん・さつ などが ふえる', en: 'Everyday counters too' },
+  levelDescCounting3: { ja: 'ぜんぶの かぞえかた', en: 'All 17 counters' },
   levelDescSudoku1: { ja: 'あな 5つ', en: '5 blanks' },
   levelDescSudoku2: { ja: 'あな 8つ', en: '8 blanks' },
   levelDescSudoku3: { ja: 'あな 10こ', en: '10 blanks' },
-  levelDescSudokuClassic1: { ja: 'あな 43こ（かんたん）', en: '43 blanks (easy)' },
-  levelDescSudokuClassic2: { ja: 'あな 49こ（ふつう）', en: '49 blanks (medium)' },
-  levelDescSudokuClassic3: { ja: 'あな 55こ（むずかしい）', en: '55 blanks (hard)' },
   levelDescMissingOperand1: { ja: 'こたえが 8〜20', en: 'Answers from 8 to 20' },
   levelDescMissingOperand2: { ja: '10の まとまり（20〜100）', en: 'Round tens (20 to 100)' },
 
@@ -156,8 +154,6 @@ export const dictionary = {
     en: 'Stroke data: KanjiVG (CC BY-SA 3.0)',
   },
   reviewProgress: { ja: 'ふくしゅう {current}/{total}', en: 'Review {current}/{total}' },
-  kanjiGrade1Label: { ja: '1ねんせい', en: 'Grade 1' },
-  kanjiGrade2Label: { ja: '2ねんせい', en: 'Grade 2' },
   reviewDoneButton: { ja: 'おわり', en: 'Done' },
   // shapes' 3 prompts, one per kind (see domain/questionGenerators/shapes.ts's KIND_BY_LEVEL):
   // 'pickShape' names a shape and the choices are shapes (production direction), 'pickName'/
@@ -193,8 +189,21 @@ export const dictionary = {
   // one fixed sentence" design as sudokuPrompt above.
   moneyTargetPrompt: { ja: 'こうかを タップして、おなじ きんがくに してね', en: 'Tap coins to match the target amount' },
   moneyResetButton: { ja: 'やりなおす', en: 'Start over' },
-  // Screen-reader name of 見本選び's big card (GamePickScreen) — never shown on screen.
-  pickContinueLabel: { ja: 'つづき', en: 'Continue' },
+  // 見本選び (GamePickScreen): the ages, and the word or two under each picture.
+  ageLabel1: { ja: '3・4', en: '3–4' },
+  ageLabel2: { ja: '5・6', en: '5–6' },
+  ageLabel3: { ja: '7・8', en: '7–8' },
+  ageUnit: { ja: 'さい', en: 'yrs' },
+  ageChangeConfirm: { ja: 'もういちど おすと かわるよ', en: 'Tap again to change' },
+  gameCalculate: { ja: 'けいさん', en: 'Sums' },
+  gameListen: { ja: 'きく', en: 'Listen' },
+  gameRead: { ja: 'よむ', en: 'Read' },
+  gameWrite: { ja: 'かく', en: 'Write' },
+  gameOddOneOut: { ja: 'なかまはずれ', en: 'Odd one out' },
+  gamePattern: { ja: 'つぎは なに', en: 'What’s next' },
+  gameCompare: { ja: 'くらべる', en: 'Compare' },
+  gameOpposite: { ja: 'はんたい', en: 'Opposites' },
+  gameSudokuClassic: { ja: 'すうどく 9×9', en: 'Sudoku 9×9' },
   sudokuPrompt: {
     // A "、" pause after the first clause — without it VOICEVOX reads this longer sentence
     // as one flat, unbroken run and it comes out sounding mechanical (reported by ear, not
@@ -208,9 +217,7 @@ export const dictionary = {
     ja: 'あいている マスに、あう すうじを いれてね',
     en: 'Fill in the empty squares with the right number',
   },
-  sudokuModeClassicLabel: { ja: 'ほんかく（9×9）', en: 'Classic (9×9)' },
   handwritingLevel1Label: { ja: 'なぞる', en: 'Trace' },
-  handwritingLevel2Label: { ja: 'きいて かく', en: 'Listen & write' },
   handwritingListenWritePrompt: { ja: 'きこえた じを かいてみよう', en: 'Listen, then write the character' },
   handwritingDoneButton: { ja: 'できた！', en: 'Done!' },
   handwritingAnswerLabel: { ja: 'こたえは これ！', en: 'The answer is:' },
@@ -218,7 +225,6 @@ export const dictionary = {
   handwritingCaseUpper: { ja: 'おおもじで かいてね', en: 'Write it in UPPERCASE' },
   handwritingCaseLower: { ja: 'こもじで かいてね', en: 'write it in lowercase' },
   clockPrompt: { ja: 'いま なんじ？', en: 'What time is it?' },
-  clockModeReadLabel: { ja: 'よむ', en: 'Read' },
   clockModeSetTimeLabel: { ja: 'あわせる', en: 'Set the time' },
   spotDifferenceFoundCount: { ja: '{found} / {total} こ みつけたよ', en: 'Found {found} / {total}' },
   /** Screen-reader name of the ハート. */
@@ -239,7 +245,6 @@ export const dictionary = {
   resultStrongLabel: { ja: 'とくいなところ', en: 'You are great at' },
   resultWeakLabel: { ja: 'もうすこしれんしゅう', en: 'Let’s practice more' },
   resultAllGoodMessage: { ja: 'よくできました！このちょうしでいこう！', en: 'Well done! Keep it up!' },
-  resultLevelUp: { ja: 'レベルアップ！つぎはもうすこしむずかしいよ', en: 'Level up! Next time is a bit harder' },
   celebrationStreak: { ja: '{streak}もん れんぞく！', en: '{streak} in a row!' },
   resultBestStreak: { ja: 'さいこうきろく：{streak}もんれんぞく せいかい！', en: 'Best streak: {streak} in a row!' },
   tryAgainButton: { ja: 'もういちど', en: 'Try again' },

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import type { Category } from '../domain/types'
 import type { DictionaryKey } from '../i18n/dictionary'
 import { CATEGORY_META } from '../domain/categoryMeta'
+import { CARD_CATEGORY, CARD_LABEL, CARDS, type Card } from '../domain/gamePicks'
 import { useI18n } from '../i18n/I18nContext'
 import { speak, type SpeechLang } from '../lib/tts'
 import { getContext } from '../lib/sfx'
@@ -11,38 +11,17 @@ import { characterThemes } from '../components/characters/characterThemes'
 import { LanguageToggle } from '../components/LanguageToggle'
 
 interface HomeScreenProps {
-  onSelectCategory: (category: Category) => void
-  onOpenEnglish: () => void
-  onOpenMoji: () => void
-  onOpenKanji: () => void
+  onOpenCard: (card: Card) => void
   onOpenParentGate: () => void
 }
 
-// English is shown as a single combined card/portrait on the home screen (see
-// GamePickScreen) rather than three — englishListening and englishSentence are dropped
-// from every home-screen list and englishSpelling stands in as the shared slot, relabeled
-// below. Likewise ひらがな/カタカナ/アルファベット collapse to one "もじ" card (see
-// GamePickScreen's tabs) — katakana/alphabet are dropped and hiragana stands in as the shared
-// slot, relabeled the same way. sudoku and missingOperandAddition/missingOperandSubtraction
-// are also dropped — each is among another category's pictures
-// instead (see GamePickScreen.tsx), not its own home-screen card.
-//
-// shapes is temporarily dropped too (2026-09-29, at the user's request) — its content
-// quality isn't where it needs to be yet, so it's hidden from Home while that gets sorted
-// out. Nothing else about the feature (types, questionGenerators/shapes.ts, ShapeIcon,
-// QuizScreen wiring, tests) was touched — remove this line to bring it back.
-const HOME_CATEGORY_META = CATEGORY_META.filter(
-  (c) =>
-    c.category !== 'englishListening' &&
-    c.category !== 'englishSentence' &&
-    c.category !== 'katakana' &&
-    c.category !== 'alphabet' &&
-    c.category !== 'sudoku' &&
-    c.category !== 'missingOperandAddition' &&
-    c.category !== 'missingOperandSubtraction' &&
-    c.category !== 'shapes' &&
-    c.category !== 'kanji2',
-)
+// One card may gather several categories (えいご, もじ, ろんり…): domain/gamePicks.ts says which.
+// shapes has no card (2026-09-29, at the user's request): its content quality isn't where it
+// needs to be yet. The rest of the feature is untouched.
+const HOME_CARDS = CATEGORY_META.flatMap((meta) => {
+  const card = CARDS.find((c) => CARD_CATEGORY[c] === meta.category)
+  return card ? [{ ...meta, card }] : []
+})
 
 // Shown (and spoken by momo) on the first Home of each app visit only — not every time the
 // child comes back from a quiz.
@@ -55,10 +34,7 @@ function greetingFor(hour: number): { key: DictionaryKey; cacheKey: string } {
 }
 
 export function HomeScreen({
-  onSelectCategory,
-  onOpenEnglish,
-  onOpenMoji,
-  onOpenKanji,
+  onOpenCard,
   onOpenParentGate,
 }: HomeScreenProps) {
   const { t, lang } = useI18n()
@@ -99,8 +75,8 @@ export function HomeScreen({
   useEffect(() => {
     const id = setInterval(() => {
       setWavingIndex((prev) => {
-        let next = Math.floor(Math.random() * HOME_CATEGORY_META.length)
-        if (next === prev) next = (next + 1) % HOME_CATEGORY_META.length
+        let next = Math.floor(Math.random() * HOME_CARDS.length)
+        if (next === prev) next = (next + 1) % HOME_CARDS.length
         return next
       })
     }, 3200)
@@ -130,20 +106,12 @@ export function HomeScreen({
       </div>
 
       <div className="category-grid">
-        {HOME_CATEGORY_META.map(({ category, symbol, labelKey }, i) => (
+        {HOME_CARDS.map(({ card, category, symbol, labelKey }, i) => (
           <button
             key={category}
             type="button"
             className="category-card"
-            onClick={() =>
-              category === 'englishSpelling'
-                ? onOpenEnglish()
-                : category === 'hiragana'
-                  ? onOpenMoji()
-                  : category === 'kanji'
-                    ? onOpenKanji()
-                    : onSelectCategory(category)
-            }
+            onClick={() => onOpenCard(card)}
           >
             <span className={`category-card-figure ${wavingIndex === i ? 'is-waving' : ''}`.trim()}>
               <CharacterPortrait theme={characterThemes[category]} mood="happy" size={120} phase={i * 0.53} />
@@ -155,7 +123,7 @@ export function HomeScreen({
               </span>
             </span>
             <span className="category-label">
-              {t(category === 'englishSpelling' ? 'categoryEnglish' : category === 'hiragana' ? 'categoryMoji' : labelKey)}
+              {t(CARD_LABEL[card] ?? labelKey)}
             </span>
           </button>
         ))}

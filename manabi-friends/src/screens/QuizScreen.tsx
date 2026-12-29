@@ -62,6 +62,8 @@ import { oppositeWordKey } from '../domain/oppositeBank'
 import { clockTimeSpeech, SET_TIME_PROMPT_AFTER, SET_TIME_PROMPT_BEFORE } from '../domain/answerSpeech'
 import { computeAnswerSpeech } from '../domain/answerSpeechFor'
 import { ScreenTopBar } from '../components/ScreenTopBar'
+import { AgeTabs } from '../components/AgeTabs'
+import type { Age } from '../domain/gamePicks'
 
 interface QuizScreenProps {
   category: Category
@@ -71,7 +73,12 @@ interface QuizScreenProps {
   clockMode?: ClockMode
   /** category === 'sudoku' only — see GamePickScreen's mode toggle. */
   sudokuMode?: SudokuMode
+  /** The easiest and hardest ★ this game uses at the chosen age: nothing outside is asked again. */
+  levels: [min: Level, max: Level]
   progress: ProgressState
+  /** Set when the quiz was started straight from Home: the ages are offered here instead. */
+  age?: Age
+  onChangeAge: (age: Age) => void
   onComplete: (answers: AnswerRecord[]) => void
   /** one step back — GamePickScreen */
   onExit: () => void
@@ -854,29 +861,27 @@ export function QuizScreen({
   setSize,
   clockMode,
   sudokuMode,
+  levels: [easiest, hardest],
   progress,
+  age,
+  onChangeAge,
   onComplete,
   onExit,
   onHome,
 }: QuizScreenProps) {
   const { t, lang } = useI18n()
   const [questions] = useState<Question[]>(() => {
-    // A clock/sudoku reviewQueue can hold items from BOTH modes (saved across different
-    // rounds) — filter to the mode chosen this round so a stray review item from the other
-    // mode can't resurface mid-round, which would recreate the exact per-round mode mixing
-    // these toggles were built to remove (see GamePickScreen's mode toggles). A mini
-    // sudoku item resurfacing during classic play would be structurally wrong to even
-    // render (16 cells vs 81), not just an unwanted mix.
-    const reviewQueue =
-      category === 'clock'
-        ? progress.clock.reviewQueue.filter((q) => q.category === 'clock' && q.kind === clockMode)
-        : category === 'sudoku'
-          ? progress.sudoku.reviewQueue.filter((q) => q.category === 'sudoku' && q.mode === sudokuMode)
-          : category === 'logic'
-            ? // logic's levels are different puzzle types, not difficulty steps — a missed
-              // なかまはずれ question must not turn up in a はんたいことば round.
-              progress.logic.reviewQueue.filter((q) => q.category === 'logic' && q.level === level)
-            : progress[category].reviewQueue
+    // The queue holds every question missed in this category, at any age and in any mode.
+    // Only those of this very game may come back: a 9×9 board can't even be drawn in a mini
+    // round, a はんたいことば doesn't belong among なかまはずれ (ろんり's ★ are kinds of puzzle),
+    // and a 7・8さい sum would be out of place at 3・4さい.
+    const reviewQueue = progress[category].reviewQueue.filter(
+      (q) =>
+        q.level >= easiest &&
+        q.level <= hardest &&
+        (q.category !== 'clock' || q.kind === clockMode) &&
+        (q.category !== 'sudoku' || q.mode === sudokuMode),
+    )
     return generateQuestionSet(category, level, reviewQueue, setSize, clockMode, sudokuMode, progress[category].recent)
   })
   const [index, setIndex] = useState(0)
@@ -1348,7 +1353,11 @@ export function QuizScreen({
       {celebrationKey > 0 && <CorrectCelebration key={celebrationKey} streak={streak} />}
       {index > 0 && <PeekingMascot key={index} theme={characterThemes[category]} />}
       <ScreenTopBar onBack={onExit} onHome={onHome} confirmLeave={answers.length > 0}>
-        <CategoryHeader category={category} />
+        {age ? (
+          <AgeTabs age={age} onChange={onChangeAge} confirm={answers.length > 0} />
+        ) : (
+          <CategoryHeader category={category} />
+        )}
       </ScreenTopBar>
       <ProgressStars total={questions.length} index={index} results={answers.map((a) => a.correct)} label={t('quizProgress', { current: index + 1, total: questions.length })} />
 

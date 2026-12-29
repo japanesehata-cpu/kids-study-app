@@ -1,4 +1,5 @@
 const PROGRESS_KEY = 'manabi-friends:progress:v1'
+const AGES_KEY = 'manabi-friends:ages:v1'
 const LANG_KEY = 'manabi-friends:lang:v1'
 const ERROR_LOG_KEY = 'manabi-friends:errors:v1'
 // Keys the app no longer reads (the Home "last quiz" bubble and the BGM on/off switch were
@@ -27,6 +28,14 @@ export function loadProgressJson(): string | null {
 
 export function saveProgressJson(json: string): void {
   writeRaw(PROGRESS_KEY, json)
+}
+
+export function loadAgesJson(): string | null {
+  return readRaw(AGES_KEY)
+}
+
+export function saveAgesJson(json: string): void {
+  writeRaw(AGES_KEY, json)
 }
 
 export function loadLang(): string | null {

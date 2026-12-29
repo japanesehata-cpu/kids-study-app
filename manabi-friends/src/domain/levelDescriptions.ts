@@ -1,14 +1,12 @@
 import type { Category, Level } from './types'
 import type { DictionaryKey } from '../i18n/dictionary'
 
-/** One short line per level, read out for its picture on GamePickScreen and shown on ProgressScreen — added
+/** One short line per level, shown to the parent on ProgressScreen — added
  * because a bare "★2" tells a parent nothing about what that level actually tests, and
  * several categories' levels differ by *which skill* is being tested (alphabet's
  * uppercase/lowercase/case-match, logic's odd-one-out/pattern/compare), not just raw
- * difficulty, so the star count alone can't convey it. Only categories reached through
- * GamePickScreen need an entry here — englishSentence and counting skip it entirely
- * (see CATEGORY_MAX_LEVEL, App.tsx). Not every level of every category needs a line: a
- * missing entry just renders no description, which is fine for a level whose star count
+ * difficulty, so the star count alone can't convey it. englishSentence has no
+ * ★ ladder, so no entry (see CATEGORY_MAX_LEVEL). Not every level needs a line: a missing entry just renders no description, which is fine for a level whose star count
  * already says everything (rare, but see spotDifference's higher levels below the current
  * cap — not applicable here since maxLevel already excludes them). */
 export const LEVEL_DESCRIPTION_KEY: Partial<Record<Category, Partial<Record<Level, DictionaryKey>>>> = {
@@ -105,6 +103,11 @@ export const LEVEL_DESCRIPTION_KEY: Partial<Record<Category, Partial<Record<Leve
     4: 'levelDescSpotDifference4',
     5: 'levelDescSpotDifference5',
   },
+  counting: {
+    1: 'levelDescCounting1',
+    2: 'levelDescCounting2',
+    3: 'levelDescCounting3',
+  },
   sudoku: {
     1: 'levelDescSudoku1',
     2: 'levelDescSudoku2',
@@ -130,20 +133,4 @@ export const LEVEL_DESCRIPTION_KEY: Partial<Record<Category, Partial<Record<Leve
 
 export function getLevelDescriptionKey(category: Category, level: Level): DictionaryKey | undefined {
   return LEVEL_DESCRIPTION_KEY[category]?.[level]
-}
-
-/** すうどく's own ★1-★3 mean something entirely different by hint count depending on mode
- * (mini: 16-cell grid, classic: 81-cell grid — see questionGenerators/sudoku.ts's
- * SudokuMode) despite sharing one CATEGORY_MAX_LEVEL ladder, the same way clock's two
- * modes share one ladder with mode-agnostic descriptions (see levelDescClock1-3) — sudoku's
- * descriptions can't be mode-agnostic the same way (an exact hint count IS the description
- * here), so classic gets its own small lookup instead of a LEVEL_DESCRIPTION_KEY entry. */
-const SUDOKU_CLASSIC_LEVEL_DESCRIPTION_KEY: Partial<Record<Level, DictionaryKey>> = {
-  1: 'levelDescSudokuClassic1',
-  2: 'levelDescSudokuClassic2',
-  3: 'levelDescSudokuClassic3',
-}
-
-export function getSudokuClassicLevelDescriptionKey(level: Level): DictionaryKey | undefined {
-  return SUDOKU_CLASSIC_LEVEL_DESCRIPTION_KEY[level]
 }

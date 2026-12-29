@@ -1,13 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import type { PreviewSpec } from '../domain/gamePicks'
 import { formatClockKey } from '../domain/questionGenerators/clock'
-import { SPOT_PICTURES } from '../domain/spotPictures'
 import { useI18n } from '../i18n/I18nContext'
 import { ClockFace } from './ClockFace'
 import { SPEAKER_PATH } from './SpeakerIcon'
 
-/** Every preview is drawn on the same 160×80 canvas, so the big 「つづき」 card and the small
- * cards show exactly the same picture at different sizes. */
+/** Every preview is drawn on the same 160×80 canvas; see `frame` for what of it is shown. */
 const W = 160
 const H = 80
 
@@ -47,7 +45,7 @@ function Num({ x, y, size, children }: { x: number; y: number; size: number; chi
 }
 
 /** The same photo the quiz shows; an emoji stands in if it can't be loaded. */
-function Photo({ id, x, y, size, round = false }: { id: string; x: number; y: number; size: number; round?: boolean }) {
+function Photo({ id, x, y, size }: { id: string; x: number; y: number; size: number }) {
   const [failed, setFailed] = useState(false)
   if (failed) return <Emoji x={x + size / 2} y={y + size / 2} size={size * 0.8}>{PHOTO_FALLBACK[id] ?? '❔'}</Emoji>
   return (
@@ -57,7 +55,6 @@ function Photo({ id, x, y, size, round = false }: { id: string; x: number; y: nu
       y={y}
       width={size}
       height={size}
-      className={round ? 'preview-round' : undefined}
       onError={() => setFailed(true)}
     />
   )
@@ -268,7 +265,7 @@ function HearSentence({ colors }: { colors: string[] }) {
   )
 }
 
-function HearLetter({ letters }: { letters: string[] }) {
+function HearLetters({ letters }: { letters: string[] }) {
   return (
     <>
       <Speaker x={32} y={H / 2} size={40} />
@@ -286,16 +283,6 @@ function HearLetter({ letters }: { letters: string[] }) {
   )
 }
 
-function MatchCase({ upper, lower }: { upper: string; lower: string }) {
-  return (
-    <>
-      <Num x={38} y={H / 2} size={54}>{upper}</Num>
-      <path className="preview-arrow" d="M65 40h30M73 31l-9 9 9 9M87 31l9 9-9 9" />
-      <Num x={122} y={H / 2 - 3} size={54}>{lower}</Num>
-    </>
-  )
-}
-
 function Trace({ text }: { text: string }) {
   return (
     <>
@@ -307,12 +294,24 @@ function Trace({ text }: { text: string }) {
   )
 }
 
-function Write() {
+/** One letter, in the canvas's left half: heard (🔊), traced (dotted) or written by hand (on ruled paper). */
+function Letter({ kind, letter }: { kind: 'hearLetter' | 'traceLetter' | 'writeLetter'; letter: string }) {
+  const size = letter.length > 1 ? 40 : 54
+  if (kind === 'hearLetter')
+    return (
+      <>
+        <Num x={46} y={46} size={size}>{letter}</Num>
+        <Speaker x={15} y={15} size={28} />
+      </>
+    )
+  const traced = kind === 'traceLetter'
   return (
     <>
-      <Speaker x={38} y={H / 2} size={44} />
-      <rect className="preview-blank" x={82} y={12} width={56} height={56} rx={10} />
-      <Pencil x={118} y={46} />
+      {!traced && <rect className="preview-blank" x={5} y={5} width={70} height={70} rx={10} />}
+      <text className={traced ? 'preview-trace' : 'preview-ink'} x={38} y={42} fontSize={size} textAnchor="middle" dominantBaseline="central">
+        {letter}
+      </text>
+      <Pencil x={67} y={63} />
     </>
   )
 }
@@ -346,46 +345,6 @@ function Clock({ hour, minute, set }: { hour: number; minute: number; set: boole
   )
 }
 
-/** The scene with a ring around each difference: how many there are, and how small. */
-function Spot({ scene, differences }: { scene: string; differences: string[] }) {
-  const height = 78
-  const width = height * 1.5
-  const changes = SPOT_PICTURES.find((p) => p.id === scene)?.changes.filter((c) => differences.includes(c.id)) ?? []
-  return (
-    <svg x={(W - width) / 2} y={(H - height) / 2} width={width} height={height} viewBox="0 0 100 100" preserveAspectRatio="none">
-      <image
-        href={`${import.meta.env.BASE_URL}images/spot-pictures/${scene}/base.webp`}
-        width={100}
-        height={100}
-        preserveAspectRatio="none"
-      />
-      {changes.map(({ id, area: [left, right, top, bottom] }) => (
-        <ellipse
-          key={id}
-          className="preview-spot-ring"
-          cx={(left + right) / 2}
-          cy={(top + bottom) / 2}
-          rx={(right - left) / 2 + 2}
-          ry={(bottom - top) / 2 + 3}
-        />
-      ))}
-    </svg>
-  )
-}
-
-function Money({ amount, coins }: { amount: number; coins: string[] }) {
-  const { lang } = useI18n()
-  const size = coins.length === 1 ? 44 : 40
-  return (
-    <>
-      <Num x={W / 2} y={17} size={26}>{lang === 'ja' ? `${amount}えん` : `¥${amount}`}</Num>
-      {coins.map((id, i) => (
-        <Photo key={id} id={id} x={W / 2 + (i - coins.length / 2) * (size + 4) + 2} y={35} size={size} round />
-      ))}
-    </>
-  )
-}
-
 function drawing(preview: PreviewSpec) {
   switch (preview.kind) {
     case 'sum':
@@ -410,29 +369,44 @@ function drawing(preview: PreviewSpec) {
       return <HearWord {...preview} />
     case 'hearSentence':
       return <HearSentence {...preview} />
+    case 'hearLetters':
+      return <HearLetters {...preview} />
     case 'hearLetter':
-      return <HearLetter {...preview} />
-    case 'matchCase':
-      return <MatchCase {...preview} />
+    case 'traceLetter':
+    case 'writeLetter':
+      return <Letter {...preview} />
     case 'trace':
       return <Trace {...preview} />
-    case 'write':
-      return <Write />
     case 'readClock':
       return <Clock hour={preview.hour} minute={preview.minute} set={false} />
     case 'setClock':
       return <Clock hour={preview.hour} minute={preview.minute} set />
-    case 'spot':
-      return <Spot {...preview} />
-    case 'money':
-      return <Money {...preview} />
+  }
+}
+
+/** The part of the canvas a narrow drawing fills, as an SVG viewBox without its height: cards
+ * standing two or three to a row are narrow too, and the empty sides would only shrink it. */
+function frame(kind: PreviewSpec['kind']): string {
+  switch (kind) {
+    case 'hearLetter':
+    case 'traceLetter':
+    case 'writeLetter':
+      return '0 0 80'
+    case 'oddOneOut':
+    case 'miniSudoku':
+    case 'classicSudoku':
+      return '38 0 84'
+    case 'compare':
+      return '25 0 110'
+    default:
+      return `0 0 ${W}`
   }
 }
 
 /** Decorative for a screen reader: the button around it carries the name in words. */
 export function GamePreview({ preview }: { preview: PreviewSpec }) {
   return (
-    <svg className="game-preview" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+    <svg className="game-preview" viewBox={`${frame(preview.kind)} ${H}`} aria-hidden="true">
       {drawing(preview)}
     </svg>
   )

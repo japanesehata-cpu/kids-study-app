@@ -45,7 +45,7 @@ describe('ladderVersion survives a finished set', () => {
     const { applySetResult } = await import('../progress')
     saveLogic({ level: 2, recentAccuracy: [], reviewQueue: [] })
     const migrated = loadProgress()
-    const { progress } = applySetResult('logic', 3, migrated, [])
+    const { progress } = applySetResult('logic', 3, migrated, [], { key: '2', min: 3, max: 3 })
     expect(progress.logic.ladderVersion).toBe(2)
     stored = JSON.stringify(progress)
     expect(loadProgress().logic.level).toBe(3)

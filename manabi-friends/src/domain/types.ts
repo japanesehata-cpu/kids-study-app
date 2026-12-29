@@ -307,6 +307,13 @@ export interface AnswerRecord {
   question: Question
 }
 
+/** One game at one age: it remembers its own ★, and stays between `min` and `max`. */
+export interface LevelTrack {
+  key: string
+  min: Level
+  max: Level
+}
+
 export interface CategoryProgress {
   level: Level
   recentAccuracy: number[]
@@ -315,9 +322,9 @@ export interface CategoryProgress {
    * oldest first — lets the next round avoid repeating what was just asked. Optional so
    * progress saved before this field existed still loads. */
   recent?: string[]
-  /** Levels finished at least once, each listed once, the longest-ago first — see
-   * gamePicks.ts's featuredPick. Absent on progress saved before that. */
-  playedLevels?: Level[]
+  /** The ★ each game is on at each age, by LevelTrack.key. Absent on progress saved before
+   * children chose an age. */
+  tracks?: Record<string, { level: Level; recentAccuracy: number[] }>
   /** Which ★ ladder `level` was saved against, for a category whose ladder has been
    * reordered (see progress.ts's migrateLadder). Absent on progress saved before that. */
   ladderVersion?: number
@@ -332,5 +339,4 @@ export interface SetResult {
   strongSubSkill: string | null
   weakSubSkill: string | null
   bestStreak: number
-  leveledUp: boolean
 }

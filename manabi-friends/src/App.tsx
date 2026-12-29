@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { MotionConfig } from 'framer-motion'
 import type { AnswerRecord, Category, Level, ProgressState, SetResult } from './domain/types'
-import { applySetResult, createInitialProgress, loadProgress, persistProgress } from './domain/progress'
-import { GAME_PICKS, isQuizPick, MAIN_CATEGORY, type GamePick, type PickSubject, siblingSubjects } from './domain/gamePicks'
-import type { ClockMode } from './domain/questionGenerators/clock'
-import type { SudokuMode } from './domain/questionGenerators/sudoku'
+import { ageOf, loadAges, persistAges, type ChosenAges } from './domain/ages'
+import { applySetResult, createInitialProgress, loadProgress, persistProgress, trackLevel } from './domain/progress'
+import { CARD_CATEGORY, isQuizGame, onlyGame, trackOf, type Age, type Card, type Game, type QuizGame } from './domain/gamePicks'
 import { I18nProvider } from './i18n/I18nContext'
 import { HomeScreen } from './screens/HomeScreen'
 import { KanjiTraceScreen } from './screens/KanjiTraceScreen'
@@ -38,23 +37,25 @@ const FOCUS_SCREENS: ReadonlySet<Screen['name']> = new Set([
 /** Nobody is asked how many: もういちど on the result screen is how to play on. */
 const SET_SIZE = 5
 
+/** One set of questions: which game of which card, how hard. */
+interface Round {
+  card: Card
+  game: QuizGame
+  age: Age
+  level: Level
+  /** Started from Home without 見本選び, so the quiz itself offers the ages. */
+  direct: boolean
+}
+
 type Screen =
   | { name: 'home' }
   | { name: 'kanjiTrace'; grade: 1 | 2 }
   | { name: 'wordTrace' }
-  | { name: 'gamePick'; subject: PickSubject }
+  | { name: 'gamePick'; card: Card }
   | { name: 'handwriting'; category: 'hiragana' | 'katakana' | 'alphabet' }
   | { name: 'handwritingTrace'; category: 'hiragana' | 'katakana' | 'alphabet' }
-  | { name: 'quiz'; category: Category; level: Level; setSize: number; clockMode?: ClockMode; sudokuMode?: SudokuMode }
-  | {
-      name: 'result'
-      category: Category
-      level: Level
-      setSize: number
-      clockMode?: ClockMode
-      sudokuMode?: SudokuMode
-      result: SetResult
-    }
+  | ({ name: 'quiz' } & Round)
+  | ({ name: 'result'; result: SetResult } & Round)
   | { name: 'parentGate' }
   | { name: 'progress' }
 
@@ -63,11 +64,12 @@ function roomOf(screen: Screen): Category | null {
   switch (screen.name) {
     case 'quiz':
     case 'result':
+      return screen.game.category
     case 'handwriting':
     case 'handwritingTrace':
       return screen.category
     case 'gamePick':
-      return MAIN_CATEGORY[screen.subject]
+      return CARD_CATEGORY[screen.card]
     case 'kanjiTrace':
       return 'kanji'
     case 'wordTrace':
@@ -80,10 +82,7 @@ function roomOf(screen: Screen): Category | null {
 function AppContent({ onRoomChange }: { onRoomChange: (category: Category | null) => void }) {
   const [progress, setProgress] = useState<ProgressState>(() => loadProgress())
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
-  // The tab last chosen on もじ's and かんじ's 見本選び, so a child working on カタカナ or
-  // grade 2 isn't bounced back to the first tab every time they return.
-  const [mojiSubject, setMojiSubject] = useState<PickSubject>('hiragana')
-  const [kanjiSubject, setKanjiSubject] = useState<PickSubject>('kanji')
+  const [ages, setAges] = useState<ChosenAges>(loadAges)
   // Every screen below Home keeps a "もどる" (back one step) button alongside "ホームへ" (go
   // straight home) — this stack is what makes "one step back" actually mean the screen the
   // player came from, not always Home, e.g. Quiz -> 見本選び.
@@ -92,6 +91,8 @@ function AppContent({ onRoomChange }: { onRoomChange: (category: Category | null
   useEffect(() => {
     persistProgress(progress)
   }, [progress])
+
+  useEffect(() => persistAges(ages), [ages])
 
   useEffect(() => {
     setBgmMode(FOCUS_SCREENS.has(screen.name) ? 'focus' : 'normal')
@@ -183,57 +184,41 @@ function AppContent({ onRoomChange }: { onRoomChange: (category: Category | null
     setScreen({ name: 'home' })
   }
 
-  function handleQuizComplete(
-    category: Category,
-    level: Level,
-    setSize: number,
-    answers: AnswerRecord[],
-    clockMode?: ClockMode,
-    sudokuMode?: SudokuMode,
-  ) {
-    const { progress: nextProgress, result } = applySetResult(category, level, progress, answers)
-    setProgress(nextProgress)
+  function roundOf(card: Card, game: QuizGame, age: Age, direct: boolean): { name: 'quiz' } & Round {
+    return { name: 'quiz', card, game, age, direct, level: trackLevel(game.category, trackOf(game, age), progress) }
+  }
 
-    replace({
-      name: 'result',
-      category,
-      level,
-      setSize,
-      clockMode,
-      sudokuMode,
-      result,
-    })
+  function handleQuizComplete(round: Round, answers: AnswerRecord[]) {
+    const { card, game, age, level, direct } = round
+    const { progress: nextProgress, result } = applySetResult(game.category, level, progress, answers, trackOf(game, age))
+    setProgress(nextProgress)
+    replace({ name: 'result', card, game, age, level, direct, result })
   }
 
   function handleRestart() {
     setProgress(createInitialProgress())
-    setMojiSubject('hiragana')
-    setKanjiSubject('kanji')
+    setAges({})
     goHome()
   }
 
-  /** Another tab of the same 見本選び. */
-  function changeSubject(subject: PickSubject) {
-    if (subject === 'kanji' || subject === 'kanji2') setKanjiSubject(subject)
-    else setMojiSubject(subject)
-    replace({ name: 'gamePick', subject })
+  /** What a card shows at this age: its only game right away, otherwise 見本選び. */
+  function screenOf(card: Card, age: Age): Screen {
+    const game = onlyGame(card, age)
+    return game ? roundOf(card, game, age, true) : { name: 'gamePick', card }
   }
 
-  function openPick(subject: PickSubject, pick: GamePick) {
-    if (isQuizPick(pick)) {
-      const { category, level, clockMode, sudokuMode } = pick
-      // A 9×9 board is one big puzzle, not a set of small questions.
-      navigate({ name: 'quiz', category, level, setSize: sudokuMode === 'classic' ? 1 : SET_SIZE, clockMode, sudokuMode })
-    } else if (pick.open === 'sudokuClassic') {
-      navigate({ name: 'gamePick', subject: 'sudokuClassic' })
-    } else if (subject === 'english') {
-      navigate({ name: 'wordTrace' })
-    } else if (subject === 'kanji' || subject === 'kanji2') {
-      navigate({ name: 'kanjiTrace', grade: subject === 'kanji' ? 1 : 2 })
-    } else {
-      const category = subject as 'hiragana' | 'katakana' | 'alphabet'
-      navigate(pick.open === 'trace' ? { name: 'handwritingTrace', category } : { name: 'handwriting', category })
-    }
+  /** Another age, chosen above a quiz that was started straight from Home. */
+  function changeQuizAge(card: Card, age: Age) {
+    setAges({ ...ages, [card]: age })
+    replace(screenOf(card, age))
+  }
+
+  function openGame(card: Card, game: Game) {
+    if (isQuizGame(game)) navigate(roundOf(card, game, ageOf(ages, card), false))
+    else if (game.script === 'word') navigate({ name: 'wordTrace' })
+    else if (game.script === 'kanji' || game.script === 'kanji2') {
+      navigate({ name: 'kanjiTrace', grade: game.script === 'kanji' ? 1 : 2 })
+    } else navigate({ name: game.practice === 'trace' ? 'handwritingTrace' : 'handwriting', category: game.script })
   }
 
   function renderScreen() {
@@ -241,15 +226,7 @@ function AppContent({ onRoomChange }: { onRoomChange: (category: Category | null
       case 'home':
         return (
           <HomeScreen
-            onSelectCategory={(category) => {
-              // counting has no ★ levels at all (助数詞 redesign — see CATEGORY_MAX_LEVEL), so
-              // there is nothing to pick.
-              if (category === 'counting') navigate({ name: 'quiz', category, level: 1, setSize: SET_SIZE })
-              else if (category in GAME_PICKS) navigate({ name: 'gamePick', subject: category as PickSubject })
-            }}
-            onOpenEnglish={() => navigate({ name: 'gamePick', subject: 'english' })}
-            onOpenMoji={() => navigate({ name: 'gamePick', subject: mojiSubject })}
-            onOpenKanji={() => navigate({ name: 'gamePick', subject: kanjiSubject })}
+            onOpenCard={(card) => navigate(screenOf(card, ageOf(ages, card)))}
             onOpenParentGate={() => navigate({ name: 'parentGate' })}
           />
         )
@@ -260,13 +237,10 @@ function AppContent({ onRoomChange }: { onRoomChange: (category: Category | null
       case 'gamePick':
         return (
           <GamePickScreen
-            // The 9×9 boards' picks open from ろんり's: a new screen, not the same one changed.
-            // Another tab (あ／ア／Aa) is the same one changed.
-            key={siblingSubjects(screen.subject)[0]}
-            subject={screen.subject}
-            progress={progress}
-            onPick={(pick) => openPick(screen.subject, pick)}
-            onChangeSubject={changeSubject}
+            card={screen.card}
+            age={ageOf(ages, screen.card)}
+            onChangeAge={(age) => setAges({ ...ages, [screen.card]: age })}
+            onPick={(game) => openGame(screen.card, game)}
             onBack={goBack}
             onHome={goHome}
           />
@@ -282,22 +256,19 @@ function AppContent({ onRoomChange }: { onRoomChange: (category: Category | null
       case 'quiz':
         return (
           <QuizScreen
-            category={screen.category}
+            // Another age is another set of questions.
+            key={screen.age}
+            category={screen.game.category}
             level={screen.level}
-            setSize={screen.setSize}
-            clockMode={screen.clockMode}
-            sudokuMode={screen.sudokuMode}
+            levels={screen.game.levels}
+            // A 9×9 board is one big puzzle, not a set of small questions.
+            setSize={screen.game.sudokuMode === 'classic' ? 1 : SET_SIZE}
+            clockMode={screen.game.clockMode}
+            sudokuMode={screen.game.sudokuMode}
             progress={progress}
-            onComplete={(answers) =>
-              handleQuizComplete(
-                screen.category,
-                screen.level,
-                screen.setSize,
-                answers,
-                screen.clockMode,
-                screen.sudokuMode,
-              )
-            }
+            age={screen.direct ? screen.age : undefined}
+            onChangeAge={(age) => changeQuizAge(screen.card, age)}
+            onComplete={(answers) => handleQuizComplete(screen, answers)}
             onExit={goBack}
             onHome={goHome}
           />
@@ -306,16 +277,8 @@ function AppContent({ onRoomChange }: { onRoomChange: (category: Category | null
         return (
           <ResultScreen
             result={screen.result}
-            onRetry={() =>
-              replace({
-                name: 'quiz',
-                category: screen.category,
-                level: screen.level,
-                setSize: screen.setSize,
-                clockMode: screen.clockMode,
-                sudokuMode: screen.sudokuMode,
-              })
-            }
+            // At the ★ this game has reached by now, which the last set may have raised.
+            onRetry={() => replace(roundOf(screen.card, screen.game, screen.age, screen.direct))}
             onBack={goBack}
             onBackHome={goHome}
           />

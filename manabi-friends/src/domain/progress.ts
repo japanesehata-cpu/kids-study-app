@@ -4,6 +4,7 @@ import type {
   EnglishWordQuestion,
   KanjiQuestion,
   Level,
+  LevelTrack,
   ProgressState,
   Question,
   SetResult,
@@ -40,9 +41,9 @@ export const SET_SIZE = 10
 export const MAX_LEVEL: Level = 5
 
 /** logic/alphabet/clock/spotDifference are scaled to 3 steps (★1-3, ages 4/5/6)
- * instead of the original 5 — see GamePickScreen, which offers one picture per level. englishSentence and counting are only 1 step (no ladder at all — each is a fixed
- * vocabulary pool, not a difficulty progression; see the top-of-file comment in
- * questionGenerators/englishSentence.ts and counterBank.ts). addition/subtraction/
+ * instead of the original 5 — see gamePicks.ts for which age uses which. englishSentence is only
+ * 1 step (no ladder at all — a fixed vocabulary pool, not a difficulty progression; see the
+ * top-of-file comment in questionGenerators/englishSentence.ts). addition/subtraction/
  * englishSpelling/englishListening/sudoku all go to
  * 5: addition/subtraction's ★4/★5 split a still-harder single-digit sum/minuend from a new
  * round-tens skill (20+30-style — see questionGenerators/{addition,subtraction}.ts, and the
@@ -70,11 +71,8 @@ export const CATEGORY_MAX_LEVEL: Record<Category, Level> = {
   alphabet: 3,
   clock: 3,
   spotDifference: 5,
-  // No ★ levels at all (助数詞 redesign — see counterBank.ts/questionGenerators/
-  // counting.ts) — same "fixed vocabulary pool, not a difficulty ladder" treatment as
-  // englishSentence below. Reached directly from HomeScreen (no level-select screen in
-  // between, see App.tsx).
-  counting: 1,
+  // Each ★ adds more counters (questionGenerators/counting.ts): one ★ per age.
+  counting: 3,
   // Real ★ ladder (unlike counting/englishSentence above): ★1-2 are single-coin
   // recognition (small coins, then the full set), ★3-5 add coin combinations to total up
   // (2 coins without 500円, then 2 coins with it, then 3 coins) — see
@@ -280,9 +278,11 @@ function sanitizeCategoryProgress(
     ...stored,
     reviewQueue: Array.isArray(stored.reviewQueue) ? stored.reviewQueue.filter(isCompatibleQuestion) : [],
     recent: Array.isArray(stored.recent) ? stored.recent.filter((k) => typeof k === 'string') : [],
-    playedLevels: Array.isArray(stored.playedLevels)
-      ? stored.playedLevels.filter((l) => Number.isInteger(l) && l >= 1 && l <= maxLevel)
-      : [],
+    tracks: Object.fromEntries(
+      Object.entries(stored.tracks ?? {}).filter(
+        ([, t]) => Number.isInteger(t?.level) && t.level >= 1 && t.level <= maxLevel && Array.isArray(t.recentAccuracy),
+      ),
+    ),
   }
 }
 
@@ -405,7 +405,8 @@ export function questionSignature(q: Question): string {
   if (q.category === 'alphabet') return `alphabet:${q.letterId}:${q.kind}:${q.answerChar}`
   if (q.category === 'clock') return `clock:${q.hour}:${q.minute}`
   if (q.category === 'spotDifference') return `spot:${q.scene}:${[...q.differences].sort().join(',')}`
-  if (q.category === 'counting') return `counting:${q.counterId}`
+  // ★1 has only 5 counters, so there the same one may come back with another number.
+  if (q.category === 'counting') return `counting:${q.counterId}${q.level === 1 ? `:${q.count}` : ''}`
   if (q.category === 'money') {
     // ★1/★2 (single-coin targets) only have 3/6 possible distinct targetAmount values —
     // far fewer than SET_SIZE — so repeats within one round are unavoidable and fine (a
@@ -550,35 +551,42 @@ function pickExtremes(
   return { strongSubSkill: strong[0], weakSubSkill: weak[0] }
 }
 
+/** The ★ to play a game at. A game new to this age starts from the category's own ★ when the
+ * age uses it, otherwise from the age's easiest. */
+export function trackLevel(category: Category, track: LevelTrack, progress: ProgressState): Level {
+  const { tracks, level } = progress[category]
+  const own = tracks?.[track.key]?.level ?? level
+  return own >= track.min && own <= track.max ? own : track.min
+}
+
 /**
- * Applies the results of a set played at `playedLevel` (chosen manually on GamePickScreen —
- * not necessarily the level currently stored in progress). Two strong sets in a row at the same
- * level bumps the stored level up by one (as a "try the next level" suggestion); the level is
- * never lowered automatically — going easier is always the player's manual choice.
+ * Applies the results of a set played at `playedLevel`. Two strong sets in a row of the same
+ * game at the same age move that game up one ★, up to the hardest the age uses; it is never
+ * moved down automatically — going easier is the child's choice of a younger age.
  */
 export function applySetResult(
   category: Category,
   playedLevel: Level,
   progress: ProgressState,
   answers: AnswerRecord[],
+  track: LevelTrack,
 ): { progress: ProgressState; result: SetResult } {
   const categoryProgress = progress[category]
   const correctCount = answers.filter((a) => a.correct).length
   const accuracy = correctCount / answers.length
 
-  const baseRecentAccuracy = categoryProgress.level === playedLevel ? categoryProgress.recentAccuracy : []
+  const before = categoryProgress.tracks?.[track.key]
+  const baseRecentAccuracy = before?.level === playedLevel ? before.recentAccuracy : []
   const recentAccuracy = [...baseRecentAccuracy, accuracy].slice(-HISTORY_LENGTH)
 
   let level = playedLevel
   let nextRecentAccuracy = recentAccuracy
-  let leveledUp = false
 
   if (recentAccuracy.length === HISTORY_LENGTH) {
     const allStrong = recentAccuracy.every((a) => a >= LEVEL_UP_THRESHOLD)
-    if (allStrong && level < CATEGORY_MAX_LEVEL[category]) {
+    if (allStrong && level < track.max) {
       level = (level + 1) as Level
       nextRecentAccuracy = []
-      leveledUp = true
     }
   }
 
@@ -593,11 +601,11 @@ export function applySetResult(
 
   const recent = [...(categoryProgress.recent ?? []), ...answers.map((a) => recencyKey(a.question))].slice(-RECENT_CAP)
 
-  const playedLevels = [...(categoryProgress.playedLevels ?? []).filter((l) => l !== playedLevel), playedLevel]
+  const tracks = { ...categoryProgress.tracks, [track.key]: { level, recentAccuracy: nextRecentAccuracy } }
 
   const nextProgress: ProgressState = {
     ...progress,
-    [category]: { ...categoryProgress, level, recentAccuracy: nextRecentAccuracy, reviewQueue, recent, playedLevels },
+    [category]: { ...categoryProgress, level, recentAccuracy: nextRecentAccuracy, reviewQueue, recent, tracks },
   }
 
   const bySubSkill = groupBySubSkill(answers)
@@ -619,7 +627,6 @@ export function applySetResult(
       strongSubSkill,
       weakSubSkill,
       bestStreak,
-      leveledUp,
     },
   }
 }

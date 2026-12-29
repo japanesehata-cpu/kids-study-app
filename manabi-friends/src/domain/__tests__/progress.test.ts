@@ -5,8 +5,9 @@ import {
   generateQuestionSet,
   getCategoryMaxLevel,
   SET_SIZE,
+  trackLevel,
 } from '../progress'
-import type { AnswerRecord, ArithmeticQuestion, Category, Level } from '../types'
+import type { AnswerRecord, ArithmeticQuestion, Category, Level, LevelTrack } from '../types'
 
 function makeQuestion(id: string, subSkill: string, seed: number): ArithmeticQuestion {
   const operandA = 1 + (seed % 8)
@@ -67,27 +68,28 @@ describe('generateQuestionSet', () => {
   })
 })
 
+const track: LevelTrack = { key: '3', min: 1, max: 6 }
+
 describe('applySetResult', () => {
   it('levels up after two consecutive sets at 80%+ accuracy at the same level', () => {
     let progress = createInitialProgress()
     expect(progress.addition.level).toBe(1)
 
-    let applied = applySetResult('addition', 1, progress, makeAnswers(9))
+    let applied = applySetResult('addition', 1, progress, makeAnswers(9), track)
     progress = applied.progress
     expect(progress.addition.level).toBe(1)
 
-    applied = applySetResult('addition', 1, progress, makeAnswers(9))
+    applied = applySetResult('addition', 1, progress, makeAnswers(9), track)
     progress = applied.progress
     expect(progress.addition.level).toBe(2)
-    expect(applied.result.leveledUp).toBe(true)
   })
 
   it('holds the level after weak sets', () => {
     let progress = createInitialProgress()
 
-    let applied = applySetResult('addition', 1, progress, makeAnswers(3))
+    let applied = applySetResult('addition', 1, progress, makeAnswers(3), track)
     progress = applied.progress
-    applied = applySetResult('addition', 1, progress, makeAnswers(3))
+    applied = applySetResult('addition', 1, progress, makeAnswers(3), track)
     progress = applied.progress
 
     expect(progress.addition.level).toBe(1)
@@ -96,21 +98,17 @@ describe('applySetResult', () => {
   it('starts a fresh accuracy window when the played level differs from the stored one', () => {
     let progress = createInitialProgress()
     // a strong set at level 1, then a manually-chosen level 3 set shouldn't combine with it
-    progress = applySetResult('addition', 1, progress, makeAnswers(9)).progress
-    const applied = applySetResult('addition', 3, progress, makeAnswers(9))
+    progress = applySetResult('addition', 1, progress, makeAnswers(9), track).progress
+    const applied = applySetResult('addition', 3, progress, makeAnswers(9), track)
     // only one strong set has been recorded at level 3, so it should not level up yet
     expect(applied.progress.addition.level).toBe(3)
     expect(applied.progress.addition.recentAccuracy).toHaveLength(1)
-    // manually jumping to a harder level via the level picker is not an earned "level up" —
-    // the stored level tracks the manual choice, but the congratulatory banner/announcement
-    // should only fire for a genuine two-in-a-row promotion, not this kind of self-selection
-    expect(applied.result.leveledUp).toBe(false)
   })
 
   it('queues missed questions for review', () => {
     const progress = createInitialProgress()
     const answers = makeAnswers(7) // 3 wrong
-    const { progress: next } = applySetResult('addition', 1, progress, answers)
+    const { progress: next } = applySetResult('addition', 1, progress, answers, track)
     expect(next.addition.reviewQueue.length).toBe(3)
   })
 
@@ -123,7 +121,7 @@ describe('applySetResult', () => {
       const question = makeQuestion(`q${i}`, i === 0 ? 'addition-no-carry' : 'addition-carry', i)
       return { questionId: question.id, category: 'addition' as const, subSkill: question.subSkill, correct: false, question }
     })
-    const { result } = applySetResult('addition', 1, progress, answers)
+    const { result } = applySetResult('addition', 1, progress, answers, track)
     expect(result.strongSubSkill).toBeNull()
     expect(result.weakSubSkill).toBeNull()
   })
@@ -134,7 +132,7 @@ describe('applySetResult', () => {
       const question = makeQuestion(`q${i}`, i === 0 ? 'addition-no-carry' : 'addition-carry', i)
       return { questionId: question.id, category: 'addition' as const, subSkill: question.subSkill, correct: i === 0, question }
     })
-    const { result } = applySetResult('addition', 1, progress, answers)
+    const { result } = applySetResult('addition', 1, progress, answers, track)
     expect(result.strongSubSkill).toBe('addition-no-carry')
     expect(result.weakSubSkill).toBe('addition-carry')
   })
@@ -142,8 +140,24 @@ describe('applySetResult', () => {
   it('never advances addition past its category max level', () => {
     let progress = createInitialProgress()
     for (let i = 0; i < 12; i++) {
-      progress = applySetResult('addition', progress.addition.level, progress, makeAnswers(10)).progress
+      progress = applySetResult('addition', progress.addition.level, progress, makeAnswers(10), track).progress
     }
     expect(progress.addition.level).toBe(getCategoryMaxLevel('addition'))
+  })
+
+  it('stops at the hardest ★ the age uses, and keeps each age and game apart', () => {
+    const young: LevelTrack = { key: '1', min: 1, max: 2 }
+    let progress = createInitialProgress()
+    for (let i = 0; i < 8; i++) {
+      progress = applySetResult('addition', trackLevel('addition', young, progress), progress, makeAnswers(10), young).progress
+    }
+    expect(trackLevel('addition', young, progress)).toBe(2)
+    // An older age starts from there when it uses that ★, from its own easiest when it doesn't.
+    expect(trackLevel('addition', { key: '2', min: 2, max: 4 }, progress)).toBe(2)
+    expect(trackLevel('addition', { key: '3', min: 4, max: 6 }, progress)).toBe(4)
+    const older: LevelTrack = { key: '3', min: 4, max: 6 }
+    for (let i = 0; i < 2; i++) progress = applySetResult('addition', 4, progress, makeAnswers(10), older).progress
+    expect(trackLevel('addition', older, progress)).toBe(5)
+    expect(trackLevel('addition', young, progress)).toBe(2)
   })
 })

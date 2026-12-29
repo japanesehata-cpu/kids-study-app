@@ -24,9 +24,8 @@ export interface CounterEntry {
 }
 
 /** 助数詞 (Japanese counter word) bank — replaces the old "count these icons" counting
- * game entirely (see questionGenerators/counting.ts). No ★ levels: like englishSentence,
- * this teaches a fixed set of real vocabulary, not a difficulty ladder, so every entry is
- * drawn from one flat pool (see CATEGORY_MAX_LEVEL.counting).
+ * game entirely (see questionGenerators/counting.ts, which also
+ * says which ★ uses which).
  *
  * 17 of the counters a Japanese child meets earliest and most often in daily life, each
  * anchored to one concrete example so the question is never ambiguous. Reuses existing

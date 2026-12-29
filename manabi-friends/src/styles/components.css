@@ -305,39 +305,70 @@
   max-width: 560px;
 }
 
-.pick-tabs {
-  align-self: center;
+/* How hard, by age: on top of 見本選び, or in the top bar of a quiz started straight from Home. */
+.age-tabs {
+  position: relative;
   display: flex;
-  gap: clamp(4px, 1vh, 10px);
-  background: var(--color-surface);
+  gap: 4px;
   padding: 4px;
   border-radius: 999px;
+  background: var(--color-surface);
   box-shadow: var(--shadow-card);
 }
 
-.pick-tab {
+.age-tab {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
   border: none;
+  border-radius: 999px;
   background: transparent;
   color: var(--color-text-soft);
-  font-weight: 700;
-  font-size: clamp(14px, 2.4vh, 18px);
-  min-height: clamp(44px, 7vh, 60px);
-  padding: 0 22px;
-  border-radius: 999px;
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1.1;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-/* もじ's tabs are the letters themselves, big enough to choose by shape. */
-.pick-tab--glyph {
-  font-size: clamp(24px, 4.4vh, 38px);
-  font-weight: 800;
-  line-height: 1;
-  min-width: clamp(76px, 24vw, 120px);
+.top-bar .age-tabs {
+  gap: 2px;
+  padding: 3px;
 }
 
-.pick-tab.active {
+.top-bar .age-tab {
+  padding: 0 clamp(3px, 1vw, 8px);
+  font-size: clamp(14px, 4.2vw, 20px);
+}
+
+.age-tabs .nav-confirm-bubble {
+  left: auto;
+  right: 0;
+}
+
+.age-tab small {
+  font-size: 0.72em;
+}
+
+.age-tab.active {
   background: var(--color-primary);
   color: white;
+}
+
+.age-tab.is-armed {
+  background: var(--color-accent);
+  color: var(--color-text);
+}
+
+.pick-top .age-tabs {
+  flex: 1;
+  min-width: 0;
+}
+
+.pick-top .age-tab {
+  min-height: clamp(52px, 8.5vh, 72px);
+  font-size: clamp(16px, 5.2vw, 30px);
 }
 
 .category-card {
@@ -697,8 +728,8 @@
   color: var(--color-text);
 }
 
-/* 見本選び (screens/GamePickScreen.tsx): つづき on top, then every game's own picture. The
-   cards share out all the height left under the top bar; each picture scales to its card. */
+/* 見本選び (screens/GamePickScreen.tsx): the ages on top, then one card per game. The cards
+   share out all the height left; each picture scales to its card, its word or two below. */
 .pick-body {
   flex: 1 0 auto;
   width: 100%;
@@ -709,86 +740,62 @@
 }
 
 .pick-top {
-  flex: 0 0 clamp(112px, 19vh, 172px);
   display: flex;
   align-items: center;
   gap: clamp(4px, 2vw, 14px);
 }
 
 .pick-grid {
-  flex: 4 0 auto;
+  flex: 1 0 auto;
   display: grid;
+  grid-auto-rows: minmax(96px, 1fr);
+  gap: clamp(8px, 1.6vh, 16px);
+}
+
+.pick-grid--2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(64px, 1fr);
-  gap: clamp(6px, 1.4vh, 14px);
 }
 
-/* すうどく 9×9: three boards, each as large as a full-width row allows. */
-.pick-grid--single {
-  grid-template-columns: 1fr;
+.pick-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-/* えいご: twelve pictures in six rows. */
-.pick-grid--dense {
-  grid-auto-rows: minmax(50px, 1fr);
-  gap: clamp(5px, 1vh, 12px);
-}
-
-.pick-grid > :last-child:nth-child(odd) {
+.pick-grid--2 > :last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
 
 .pick-card {
-  position: relative;
   min-width: 0;
-  border: 2px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 3px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-paper);
   box-shadow: var(--shadow-card);
   cursor: pointer;
-  padding: 6px;
+  padding: 8px 6px 6px;
+}
+
+.pick-picture {
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 
 /* Taken out of flow so the picture follows the card's height instead of setting it. */
-.pick-grid .game-preview {
+.pick-picture .game-preview {
   position: absolute;
-  inset: 6px;
-  width: calc(100% - 12px);
-  height: calc(100% - 12px);
-}
-
-.pick-card--featured {
-  flex: 1;
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  gap: clamp(4px, 1.5vw, 12px);
-  padding: 8px clamp(10px, 3vw, 18px);
-  border: 4px solid var(--color-primary);
-  border-radius: var(--radius-lg);
-  background: var(--color-paper);
-}
-
-.pick-card--featured .game-preview {
-  flex: 1;
-  min-width: 0;
+  inset: 0;
+  width: 100%;
   height: 100%;
 }
 
-.pick-play {
-  flex-shrink: 0;
-  width: clamp(48px, 8vh, 68px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--color-primary);
-  box-shadow: var(--shadow-button);
-  display: grid;
-  place-items: center;
-}
-
-.pick-play svg {
-  width: 62%;
-  fill: white;
+.pick-label {
+  font-weight: 800;
+  font-size: clamp(17px, min(3.2vh, 5.6vw), 28px);
+  line-height: 1.25;
+  color: var(--color-text);
 }
 
 .game-preview {
@@ -840,6 +847,11 @@
 }
 
 /* A letter to trace: pale, with a dashed edge to follow. */
+.preview-ink {
+  fill: var(--color-primary-dark);
+  font-weight: 700;
+}
+
 .preview-trace {
   fill: var(--color-accent-soft);
   stroke: var(--color-accent-dark);
@@ -847,18 +859,6 @@
   stroke-dasharray: 4 3;
   font-family: var(--font-family);
   font-weight: 800;
-}
-
-/* A coin's photo without its square background. */
-.preview-round {
-  clip-path: circle(43%);
-}
-
-.preview-spot-ring {
-  fill: none;
-  stroke: #ff2d6f;
-  stroke-width: 3;
-  vector-effect: non-scaling-stroke;
 }
 
 .preview-arrow {

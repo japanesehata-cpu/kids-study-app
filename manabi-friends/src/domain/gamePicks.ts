@@ -1,35 +1,46 @@
-import type { Category, Level, ProgressState } from './types'
+import type { DictionaryKey } from '../i18n/dictionary'
+import type { Category, Level, LevelTrack } from './types'
 import type { ClockMode } from './questionGenerators/clock'
 import type { SudokuMode } from './questionGenerators/sudoku'
 
-/** What 見本選び (GamePickScreen) can be opened for (docs/functional-design.md 3.2). */
-export type PickSubject =
+/** How hard, as the child chooses it: 1 is 3・4さい, 2 is 5・6さい, 3 is 7・8さい. */
+export type Age = 1 | 2 | 3
+export const AGES: Age[] = [1, 2, 3]
+export const DEFAULT_AGE: Age = 2
+
+/** Home's cards. */
+export type Card =
   | 'addition'
   | 'subtraction'
   | 'english'
   | 'logic'
-  | 'hiragana'
-  | 'katakana'
-  | 'alphabet'
+  | 'moji'
   | 'kanji'
-  | 'kanji2'
   | 'clock'
   | 'spotDifference'
+  | 'counting'
   | 'money'
-  | 'sudokuClassic'
 
-/** Subjects that share one card on Home and are switched by tabs on 見本選び, in tab order. */
-const SIBLINGS: PickSubject[][] = [
-  ['hiragana', 'katakana', 'alphabet'],
-  ['kanji', 'kanji2'],
-]
-
-/** The tabs to show for a subject; just the subject itself when it has a card of its own. */
-export function siblingSubjects(subject: PickSubject): PickSubject[] {
-  return SIBLINGS.find((group) => group.includes(subject)) ?? [subject]
+/** The category whose colors, mascot and self-introduction a card wears. */
+export const CARD_CATEGORY: Record<Card, Category> = {
+  addition: 'addition',
+  subtraction: 'subtraction',
+  english: 'englishSpelling',
+  logic: 'logic',
+  moji: 'hiragana',
+  kanji: 'kanji',
+  clock: 'clock',
+  spotDifference: 'spotDifference',
+  counting: 'counting',
+  money: 'money',
 }
 
-/** A small picture of a question the pick really asks — data only, drawn by
+export const CARDS = Object.keys(CARD_CATEGORY) as Card[]
+
+/** The cards that gather several categories, whose own names would each be only a part. */
+export const CARD_LABEL: Partial<Record<Card, DictionaryKey>> = { english: 'categoryEnglish', moji: 'categoryMoji' }
+
+/** A small picture of a question the game really asks — data only, drawn by
  * components/GamePreview.tsx. */
 export type PreviewSpec =
   | { kind: 'sum'; operator: '+' | '−'; a: number; b: number; apples: boolean }
@@ -43,31 +54,33 @@ export type PreviewSpec =
   | { kind: 'readWord'; word: string; label: string }
   | { kind: 'hearWord'; word: string }
   | { kind: 'hearSentence'; colors: string[] }
-  | { kind: 'hearLetter'; letters: string[] }
-  | { kind: 'matchCase'; upper: string; lower: string }
+  | { kind: 'hearLetters'; letters: string[] }
+  | { kind: 'hearLetter' | 'traceLetter' | 'writeLetter'; letter: string }
   | { kind: 'trace'; text: string }
-  | { kind: 'write' }
   | { kind: 'readClock' | 'setClock'; hour: number; minute: number }
-  | { kind: 'spot'; scene: string; differences: string[] }
-  | { kind: 'money'; amount: number; coins: string[] }
 
-export interface QuizPick {
+export interface QuizGame {
   category: Category
-  level: Level
+  /** The easiest and hardest ★ this game uses at this age; it moves between them on its own. */
+  levels: [min: Level, max: Level]
   clockMode?: ClockMode
   sudokuMode?: SudokuMode
+  labelKey: DictionaryKey
+  /** Absent only on cards with one game at every age, which start without 見本選び. */
+  preview?: PreviewSpec
+}
+
+/** なぞる or かく: opens a practice screen instead of a quiz. */
+export interface PracticeGame {
+  practice: 'trace' | 'write'
+  script: 'hiragana' | 'katakana' | 'alphabet' | 'kanji' | 'kanji2' | 'word'
+  labelKey: DictionaryKey
   preview: PreviewSpec
 }
 
-/** Opens something other than a quiz: なぞる, きいて かく, or the 9×9 boards' own 見本選び. */
-export interface OpenPick {
-  open: 'trace' | 'write' | 'sudokuClassic'
-  preview: PreviewSpec
-}
+export type Game = QuizGame | PracticeGame
 
-export type GamePick = QuizPick | OpenPick
-
-export const isQuizPick = (pick: GamePick): pick is QuizPick => 'category' in pick
+export const isQuizGame = (game: Game): game is QuizGame => 'category' in game
 
 const MINI_SOLUTION = [
   [0, 1, 2, 3],
@@ -77,16 +90,7 @@ const MINI_SOLUTION = [
 ]
 
 /** `mask` marks the blanks with a dot, one string per row. */
-function miniGrid(mask: string[]): (number | null)[][] {
-  return MINI_SOLUTION.map((row, r) => row.map((v, c) => (mask[r][c] === '.' ? null : v)))
-}
-
-const mini = (level: Level, mask: string[]): QuizPick => ({
-  category: 'sudoku',
-  level,
-  sudokuMode: 'mini',
-  preview: { kind: 'miniSudoku', grid: miniGrid(mask) },
-})
+const miniGrid = (mask: string[]) => MINI_SOLUTION.map((row, r) => row.map((v, c) => (mask[r][c] === '.' ? null : v)))
 
 /** A finished 9×9 board with `blanks` cells emptied, spread evenly over it. */
 function classicGrid(blanks: number): (number | null)[][] {
@@ -96,143 +100,163 @@ function classicGrid(blanks: number): (number | null)[][] {
   )
 }
 
-const LEVELS: Level[] = [1, 2, 3, 4, 5, 6]
+const quiz = (
+  category: Category,
+  levels: [Level, Level],
+  labelKey: DictionaryKey,
+  preview?: PreviewSpec,
+  mode: Pick<QuizGame, 'clockMode' | 'sudokuMode'> = {},
+): QuizGame => ({ category, levels, labelKey, preview, ...mode })
 
-/** ★1, ★2, … of one category, one per picture. */
-const ladder = (category: Category, previews: PreviewSpec[], more: Partial<QuizPick> = {}): QuizPick[] =>
-  previews.map((preview, i) => ({ category, level: LEVELS[i], ...more, preview }))
+const calculate = (operator: '+' | '−', levels: [Level, Level], a: number, b: number, apples: boolean) =>
+  quiz(operator === '+' ? 'addition' : 'subtraction', levels, 'gameCalculate', { kind: 'sum', operator, a, b, apples })
 
-const sums = (operator: '+' | '−', pairs: [number, number][]): PreviewSpec[] =>
-  pairs.map(([a, b], i) => ({ kind: 'sum', operator, a, b, apples: i < 3 }))
+const missing = (operator: '+' | '−', levels: [Level, Level], a: number, b: number) =>
+  quiz(operator === '+' ? 'missingOperandAddition' : 'missingOperandSubtraction', levels, 'missingOperandButton', {
+    kind: 'missing',
+    operator,
+    a,
+    b,
+  })
 
-const hearLetters = (...sets: string[]): PreviewSpec[] =>
-  sets.map((set) => ({ kind: 'hearLetter', letters: set.split(' ') }))
+const hearWord = (levels: [Level, Level], word: string) =>
+  quiz('englishListening', levels, 'gameListen', { kind: 'hearWord', word })
+const readWord = (levels: [Level, Level], word: string) =>
+  quiz('englishSpelling', levels, 'gameRead', { kind: 'readWord', word, label: word })
+const traceWord: PracticeGame = { practice: 'trace', script: 'word', labelKey: 'handwritingLevel1Label', preview: { kind: 'trace', text: 'cat' } }
+const sentence = quiz('englishSentence', [1, 1], 'englishEntrySentenceLabel', {
+  kind: 'hearSentence',
+  colors: ['#ff5f5f', '#5f9bff', '#ffd166'],
+})
 
-const trace = (text: string): OpenPick => ({ open: 'trace', preview: { kind: 'trace', text } })
-const WRITE: OpenPick = { open: 'write', preview: { kind: 'write' } }
+const oddOneOut = (levels: [Level, Level], words: string[], odd: string) =>
+  quiz('logic', levels, 'gameOddOneOut', { kind: 'oddOneOut', words, odd })
+const pattern = quiz('logic', [3, 3], 'gamePattern', { kind: 'pattern', symbols: ['🔴', '🔵', '🟡', '🔴', '🔵'] })
+const compare = quiz('logic', [4, 4], 'gameCompare', { kind: 'compare', numbers: [3, 12, 7, 5] })
+const opposite = quiz('logic', [5, 5], 'gameOpposite', { kind: 'opposite', word: 'elephant' })
+const miniSudoku = (levels: [Level, Level], mask: string[]) =>
+  quiz('sudoku', levels, 'sudokuButton', { kind: 'miniSudoku', grid: miniGrid(mask) }, { sudokuMode: 'mini' })
 
-/** One word per ★, longer each time; よむ and きく show the same ones side by side. */
-const WORDS: [id: string, label: string][] = [
-  ['cat', 'cat'],
-  ['panda', 'panda'],
-  ['penguin', 'penguin'],
-  ['strawberry', 'strawberry'],
-  ['hippopotamus', 'hippopotamus'],
+type Script = 'hiragana' | 'katakana' | 'alphabet'
+const hearLetter = (script: Script, levels: [Level, Level], letter: string) =>
+  quiz(script, levels, 'gameListen', { kind: 'hearLetter', letter })
+const traceLetter = (script: Script, letter: string): PracticeGame => ({
+  practice: 'trace',
+  script,
+  labelKey: 'handwritingLevel1Label',
+  preview: { kind: 'traceLetter', letter },
+})
+const writeLetter = (script: Script, letter: string): PracticeGame => ({
+  practice: 'write',
+  script,
+  labelKey: 'gameWrite',
+  preview: { kind: 'writeLetter', letter },
+})
+
+/** The nine of もじ from 5・6さい on: one row per activity, one column per script. */
+const allScripts = (hiragana: QuizGame, katakana: QuizGame, alphabet: QuizGame): Game[] => [
+  hiragana,
+  katakana,
+  alphabet,
+  traceLetter('hiragana', 'あ'),
+  traceLetter('katakana', 'ア'),
+  traceLetter('alphabet', 'Aa'),
+  writeLetter('hiragana', 'あ'),
+  writeLetter('katakana', 'ア'),
+  writeLetter('alphabet', 'Aa'),
 ]
 
-const TIMES: [hour: number, minute: number][] = [[3, 0], [6, 30], [9, 15]]
+const hearKanji = (category: 'kanji' | 'kanji2', levels: [Level, Level], letters: string) =>
+  quiz(category, levels, 'gameListen', { kind: 'hearLetters', letters: [...letters] })
+const traceKanji = (script: 'kanji' | 'kanji2', text: string): PracticeGame => ({
+  practice: 'trace',
+  script,
+  labelKey: 'handwritingLevel1Label',
+  preview: { kind: 'trace', text },
+})
 
-/** Fixed pictures in a fixed order: a child finds a game again by its place and its picture,
- * so neither may change from visit to visit. */
-export const GAME_PICKS: Record<PickSubject, GamePick[]> = {
-  addition: [
-    ...ladder('addition', sums('+', [[2, 1], [4, 3], [8, 4], [9, 7], [20, 30], [16, 8]])),
-    ...ladder('missingOperandAddition', [
-      { kind: 'missing', operator: '+', a: 5, b: 4 },
-      { kind: 'missing', operator: '+', a: 30, b: 20 },
-    ]),
-  ],
-  subtraction: [
-    ...ladder('subtraction', sums('−', [[5, 2], [8, 3], [14, 3], [13, 7], [50, 20], [24, 8]])),
-    ...ladder('missingOperandSubtraction', [
-      { kind: 'missing', operator: '−', a: 8, b: 3 },
-      { kind: 'missing', operator: '−', a: 50, b: 20 },
-    ]),
-  ],
-  // Two columns on screen: よむ on the left, きく on the right.
-  english: [
-    ...WORDS.flatMap(([word, label], i): GamePick[] => [
-      { category: 'englishSpelling', level: LEVELS[i], preview: { kind: 'readWord', word, label } },
-      { category: 'englishListening', level: LEVELS[i], preview: { kind: 'hearWord', word } },
-    ]),
-    trace('cat'),
-    { category: 'englishSentence', level: 1, preview: { kind: 'hearSentence', colors: ['#ff5f5f', '#5f9bff', '#ffd166'] } },
-  ],
-  logic: [
-    ...ladder('logic', [
-      { kind: 'oddOneOut', words: ['dog', 'cat', 'banana', 'rabbit'], odd: 'banana' },
-      { kind: 'oddOneOut', words: ['apple', 'carrot', 'grape', 'peach'], odd: 'carrot' },
-      { kind: 'pattern', symbols: ['🔴', '🔵', '🟡', '🔴', '🔵'] },
-      { kind: 'compare', numbers: [3, 12, 7, 5] },
-      { kind: 'opposite', word: 'elephant' },
-    ]),
-    mini(1, ['#.##', '##.#', '.##.', '#.##']),
-    mini(2, ['#..#', '.##.', '#..#', '.##.']),
-    mini(3, ['.#..', '#..#', '..#.', '.#.#']),
-    { open: 'sudokuClassic', preview: { kind: 'classicSudoku', grid: classicGrid(43) } },
-  ],
-  sudokuClassic: ladder(
-    'sudoku',
-    [43, 49, 55].map((blanks) => ({ kind: 'classicSudoku', grid: classicGrid(blanks) })),
-    { sudokuMode: 'classic' },
-  ),
-  hiragana: [...ladder('hiragana', hearLetters('あ い か し', 'た な ひ ま', 'め ぬ れ わ', 'きゃ しゅ ちょ にゃ')), trace('あ'), WRITE],
-  katakana: [
-    ...ladder('katakana', hearLetters('ア イ カ シ', 'タ ナ ヒ マ', 'ソ ン ワ ク', 'キャ シュ チョ ニャ', 'ファ ティ ウィ チェ')),
-    trace('ア'),
-    WRITE,
-  ],
-  alphabet: [
-    ...ladder('alphabet', [...hearLetters('A B C D', 'a b c d'), { kind: 'matchCase', upper: 'A', lower: 'a' }]),
-    trace('A'),
-    WRITE,
-  ],
-  kanji: [...ladder('kanji', hearLetters('一 二 三 十', '日 月 火 水', '人 目 手 口', '大 小 赤 上', '犬 虫 町 村', '学 本 字 年')), trace('山')],
-  kanji2: [...ladder('kanji2', hearLetters('雲 海 雪 星', '春 夏 秋 冬', '父 母 頭 顔', '馬 魚 黒 黄', '東 西 店 道', '歩 走 食 話')), trace('心')],
-  // よむ on the left, はりを あわせる on the right.
-  clock: [
-    ...TIMES.flatMap(([hour, minute], i): GamePick[] => [
-      { category: 'clock', level: LEVELS[i], clockMode: 'multipleChoice', preview: { kind: 'readClock', hour, minute } },
-      { category: 'clock', level: LEVELS[i], clockMode: 'setTime', preview: { kind: 'setClock', hour, minute } },
-    ]),
-  ],
-  // The same scene every time, so what tells them apart is how many rings there are and how small.
-  spotDifference: ladder(
-    'spotDifference',
-    [
-      ['palm', 'melon'],
-      ['gull', 'dolphin', 'ball'],
-      ['yacht', 'turtle', 'melon'],
-      ['palm', 'yacht', 'turtle', 'crab'],
-      ['palm', 'gull', 'yacht', 'turtle', 'crab'],
-    ].map((differences) => ({ kind: 'spot', scene: 'beach', differences })),
-  ),
-  money: ladder('money', [
-    { kind: 'money', amount: 10, coins: ['yen10'] },
-    { kind: 'money', amount: 500, coins: ['yen500'] },
-    { kind: 'money', amount: 60, coins: ['yen50', 'yen10'] },
-    { kind: 'money', amount: 600, coins: ['yen500', 'yen100'] },
-    { kind: 'money', amount: 160, coins: ['yen100', 'yen50', 'yen10'] },
-  ]),
+const readClock = (levels: [Level, Level], hour: number, minute: number) =>
+  quiz('clock', levels, 'gameRead', { kind: 'readClock', hour, minute }, { clockMode: 'multipleChoice' })
+const setClock = (levels: [Level, Level], hour: number, minute: number) =>
+  quiz('clock', levels, 'clockModeSetTimeLabel', { kind: 'setClock', hour, minute }, { clockMode: 'setTime' })
+
+/** What each card offers at each age, in a fixed order (the table in
+ * docs/functional-design.md 3.2). A game too early for an age is simply not there. */
+export const GAMES: Record<Card, Record<Age, Game[]>> = {
+  addition: {
+    1: [calculate('+', [1, 2], 2, 1, true)],
+    2: [calculate('+', [2, 4], 4, 3, true), missing('+', [1, 1], 5, 4)],
+    3: [calculate('+', [4, 6], 16, 8, false), missing('+', [1, 2], 30, 20)],
+  },
+  subtraction: {
+    1: [calculate('−', [1, 2], 5, 2, true)],
+    2: [calculate('−', [2, 4], 8, 3, true), missing('−', [1, 1], 8, 3)],
+    3: [calculate('−', [4, 6], 24, 8, false), missing('−', [1, 2], 50, 20)],
+  },
+  english: {
+    1: [hearWord([1, 2], 'cat')],
+    2: [hearWord([1, 3], 'panda'), readWord([1, 3], 'cat'), traceWord, sentence],
+    3: [hearWord([3, 5], 'strawberry'), readWord([3, 5], 'penguin'), traceWord, sentence],
+  },
+  logic: {
+    1: [oddOneOut([1, 1], ['dog', 'cat', 'banana', 'rabbit'], 'banana'), pattern],
+    2: [
+      oddOneOut([1, 2], ['dog', 'cat', 'banana', 'rabbit'], 'banana'),
+      pattern,
+      compare,
+      opposite,
+      miniSudoku([1, 2], ['#.##', '##.#', '.##.', '#.##']),
+    ],
+    3: [
+      oddOneOut([2, 2], ['apple', 'carrot', 'grape', 'peach'], 'carrot'),
+      pattern,
+      compare,
+      opposite,
+      miniSudoku([2, 3], ['.#..', '#..#', '..#.', '.#.#']),
+      quiz('sudoku', [1, 3], 'gameSudokuClassic', { kind: 'classicSudoku', grid: classicGrid(43) }, { sudokuMode: 'classic' }),
+    ],
+  },
+  moji: {
+    1: [hearLetter('hiragana', [1, 2], 'あ'), traceLetter('hiragana', 'あ')],
+    2: allScripts(hearLetter('hiragana', [2, 4], 'あ'), hearLetter('katakana', [1, 3], 'ア'), hearLetter('alphabet', [1, 2], 'A')),
+    3: allScripts(hearLetter('hiragana', [4, 4], 'きゃ'), hearLetter('katakana', [3, 5], 'ア'), hearLetter('alphabet', [2, 3], 'a')),
+  },
+  kanji: {
+    1: [hearKanji('kanji', [1, 1], '一二三十')],
+    2: [hearKanji('kanji', [1, 6], '人目手口'), traceKanji('kanji', '山')],
+    3: [hearKanji('kanji2', [1, 6], '春夏秋冬'), traceKanji('kanji2', '心')],
+  },
+  clock: {
+    1: [readClock([1, 1], 3, 0)],
+    2: [readClock([1, 2], 6, 30), setClock([1, 2], 6, 30)],
+    3: [readClock([2, 3], 9, 15), setClock([2, 3], 9, 15)],
+  },
+  spotDifference: {
+    1: [quiz('spotDifference', [1, 2], 'categorySpotDifference')],
+    2: [quiz('spotDifference', [2, 4], 'categorySpotDifference')],
+    3: [quiz('spotDifference', [4, 5], 'categorySpotDifference')],
+  },
+  counting: {
+    1: [quiz('counting', [1, 1], 'categoryCounting')],
+    2: [quiz('counting', [2, 2], 'categoryCounting')],
+    3: [quiz('counting', [3, 3], 'categoryCounting')],
+  },
+  money: {
+    1: [quiz('money', [1, 1], 'categoryMoney')],
+    2: [quiz('money', [1, 3], 'categoryMoney')],
+    3: [quiz('money', [3, 5], 'categoryMoney')],
+  },
 }
 
-/** The category whose level 「つづき」 follows. */
-export const MAIN_CATEGORY: Record<PickSubject, Category> = {
-  addition: 'addition',
-  subtraction: 'subtraction',
-  english: 'englishSpelling',
-  logic: 'logic',
-  hiragana: 'hiragana',
-  katakana: 'katakana',
-  alphabet: 'alphabet',
-  kanji: 'kanji',
-  kanji2: 'kanji2',
-  clock: 'clock',
-  spotDifference: 'spotDifference',
-  money: 'money',
-  sudokuClassic: 'sudoku',
+/** The one quiz a card starts without 見本選び at this age, if it has nothing to choose. */
+export function onlyGame(card: Card, age: Age): QuizGame | null {
+  const [first, ...rest] = GAMES[card][age]
+  return rest.length === 0 && isQuizGame(first) ? first : null
 }
 
-/** 「つづき」: the level the child is on. ろんり's levels are different kinds of puzzle rather
- * than a ladder, so there it is a kind not played yet (lowest ★ first), otherwise the one
- * played longest ago; すうどく takes no part. */
-export function featuredPick(subject: PickSubject, progress: ProgressState): QuizPick {
-  const main = MAIN_CATEGORY[subject]
-  const picks = GAME_PICKS[subject].filter(isQuizPick).filter((p) => p.category === main)
-  if (subject !== 'logic') return picks.find((p) => p.level === progress[main].level) ?? picks[0]
-  const played = progress.logic.playedLevels ?? []
-  return (
-    picks.find((p) => !played.includes(p.level)) ??
-    picks.reduce((oldest, p) => (played.indexOf(p.level) < played.indexOf(oldest.level) ? p : oldest))
-  )
+/** Where this game's own ★ at this age is remembered (progress.ts). ろんり's puzzles share a
+ * category without being harder or easier than each other, so the ★ range is part of the name. */
+export function trackOf(game: QuizGame, age: Age): LevelTrack {
+  const [min, max] = game.levels
+  return { key: [age, game.clockMode ?? game.sudokuMode ?? '', min, max].join(':'), min, max }
 }

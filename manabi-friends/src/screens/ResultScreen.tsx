@@ -14,14 +14,13 @@ import { ScreenTopBar } from '../components/ScreenTopBar'
 interface ResultScreenProps {
   result: SetResult
   onRetry: () => void
-  /** one step back — GamePickScreen, to pick a different level instead of the same one again */
+  /** one step back — GamePickScreen, or Home when the card has only one game */
   onBack: () => void
   onBackHome: () => void
 }
 
 export function ResultScreen({ result, onRetry, onBack, onBackHome }: ResultScreenProps) {
   const { t, lang } = useI18n()
-  const leveledUp = result.leveledUp
   const correctCount = result.answers.filter((a) => a.correct).length
   const total = result.answers.length
   const showBestStreak = result.bestStreak >= 3
@@ -48,9 +47,6 @@ export function ResultScreen({ result, onRetry, onBack, onBackHome }: ResultScre
         cacheKey: cacheable ? `${prefix}-score-${total}-${correctCount}` : undefined,
       },
     ]
-    if (leveledUp) {
-      segments.push({ text: t('resultLevelUp'), cacheKey: cacheable ? `${prefix}-levelup` : undefined })
-    }
     if (showBestStreak) {
       segments.push({
         text: t('resultBestStreak', { streak: result.bestStreak }),
@@ -100,8 +96,6 @@ export function ResultScreen({ result, onRetry, onBack, onBackHome }: ResultScre
           <p className="result-score-text">{t('resultScoreLabel', { correct: correctCount, total })}</p>
 
           {showBestStreak && <p className="result-streak">🔥 {t('resultBestStreak', { streak: result.bestStreak })}</p>}
-
-          {leveledUp && <div className="feedback-banner correct">{t('resultLevelUp')}</div>}
 
           {result.strongSubSkill || result.weakSubSkill ? (
             <div className="stat-row">

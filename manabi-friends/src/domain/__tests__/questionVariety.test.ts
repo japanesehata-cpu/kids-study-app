@@ -42,7 +42,7 @@ describe('consecutive rounds avoid repeating recent questions', () => {
       sets.push(set.map(recencyKey))
       // Every answer correct, so nothing enters the (intentional) review queue.
       const answers = set.map((q) => ({ questionId: q.id, category, subSkill: q.subSkill, correct: true, question: q }))
-      progress = applySetResult(category, level, progress, answers).progress
+      progress = applySetResult(category, level, progress, answers, { key: '2', min: level, max: level }).progress
     }
     return sets
   }
@@ -66,7 +66,7 @@ describe('consecutive rounds avoid repeating recent questions', () => {
     let progress = createInitialProgress()
     const set = generateQuestionSet('kanji', 1, [], 5)
     const answers = set.map((q) => ({ questionId: q.id, category: 'kanji' as Category, subSkill: q.subSkill, correct: true, question: q }))
-    progress = applySetResult('kanji', 1, progress, answers).progress
+    progress = applySetResult('kanji', 1, progress, answers, { key: '1', min: 1, max: 1 }).progress
     expect(progress.kanji.recent).toEqual(set.map(recencyKey))
   })
 })

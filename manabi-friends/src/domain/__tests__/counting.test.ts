@@ -1,18 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { generateCountingQuestion } from '../questionGenerators/counting'
+import { countersFor, generateCountingQuestion } from '../questionGenerators/counting'
 import { counterBank, counterReading, getCounterById, naiveCounterReading } from '../counterBank'
 import { buildExplanation } from '../explanations'
 
 describe('generateCountingQuestion', () => {
-  it('always returns level 1 regardless of the level argument (no ★ levels for this category)', () => {
-    const q = generateCountingQuestion(1)
-    expect(q.level).toBe(1)
-    expect(q.category).toBe('counting')
+  it('asks, and offers as choices, only the counters of its ★; each ★ adds more', () => {
+    const sizes = ([1, 2, 3] as const).map((level) => {
+      const pool = countersFor(level)
+      const readings = new Set(pool.flatMap((c) => c.readings.flatMap((_, i) => [counterReading(c, i + 1), naiveCounterReading(c, i + 1)])))
+      for (let i = 0; i < 400; i++) {
+        const q = generateCountingQuestion(level)
+        expect(q.level).toBe(level)
+        expect(pool.map((c) => c.id)).toContain(q.counterId)
+        expect(q.choiceReadings.filter((r) => !readings.has(r))).toEqual([])
+        expect(new Set(q.choiceReadings).size).toBe(4)
+      }
+      return pool.length
+    })
+    expect(sizes).toEqual([5, 10, counterBank.length])
   })
 
   it('answers with the reading for that number, not just the counter (2人 → ふたり)', () => {
     for (let i = 0; i < 300; i++) {
-      const q = generateCountingQuestion(1)
+      const q = generateCountingQuestion(3)
       expect(q.answerReading).toBe(counterReading(getCounterById(q.counterId), q.count))
     }
     expect(counterReading(getCounterById('nin'), 2)).toBe('ふたり')
@@ -22,7 +32,7 @@ describe('generateCountingQuestion', () => {
 
   it('produces 4 unique choices that include the answer', () => {
     for (let i = 0; i < 300; i++) {
-      const q = generateCountingQuestion(1)
+      const q = generateCountingQuestion(3)
       expect(q.choiceReadings).toHaveLength(4)
       expect(new Set(q.choiceReadings).size).toBe(4)
       expect(q.choiceReadings).toContain(q.answerReading)
@@ -31,7 +41,7 @@ describe('generateCountingQuestion', () => {
 
   it('puts the "no sound change" mistake among the choices when the sound does change', () => {
     for (let i = 0; i < 300; i++) {
-      const q = generateCountingQuestion(1)
+      const q = generateCountingQuestion(3)
       const naive = naiveCounterReading(getCounterById(q.counterId), q.count)
       if (naive !== q.answerReading) expect(q.choiceReadings).toContain(naive)
     }
@@ -39,7 +49,7 @@ describe('generateCountingQuestion', () => {
 
   it('never asks a count whose reading is unsettled (3羽, 3軒, 3足, 皿・粒 from 3)', () => {
     for (let i = 0; i < 500; i++) {
-      const q = generateCountingQuestion(1)
+      const q = generateCountingQuestion(3)
       expect(getCounterById(q.counterId).readings[q.count - 1]).not.toBeNull()
     }
     expect(getCounterById('wa').readings[2]).toBeNull()
@@ -48,7 +58,7 @@ describe('generateCountingQuestion', () => {
 
   it('exampleWordId always matches the chosen counter entry\'s own example', () => {
     for (let i = 0; i < 200; i++) {
-      const q = generateCountingQuestion(1)
+      const q = generateCountingQuestion(3)
       expect(q.exampleWordId).toBe(getCounterById(q.counterId).exampleWordId)
     }
   })
@@ -57,7 +67,7 @@ describe('generateCountingQuestion', () => {
     const seen = new Set<string>()
     const seenCounts = new Set<number>()
     for (let i = 0; i < 800; i++) {
-      const q = generateCountingQuestion(1)
+      const q = generateCountingQuestion(3)
       seen.add(q.counterId)
       seenCounts.add(q.count)
     }
@@ -74,7 +84,7 @@ describe('generateCountingQuestion', () => {
   })
 
   it('explains a sound change by naming the easy mistake', () => {
-    const q = { ...generateCountingQuestion(1), counterId: 'nin', count: 2, answerReading: 'ふたり' }
+    const q = { ...generateCountingQuestion(3), counterId: 'nin', count: 2, answerReading: 'ふたり' }
     expect(buildExplanation(q, 'ja')).toBe('「ににん」じゃなくて 「ふたり」（2人）と いうよ。')
     const r = { ...q, counterId: 'mai', answerReading: 'にまい' }
     expect(buildExplanation(r, 'ja')).toBe('')

@@ -34,6 +34,14 @@ const sample = <T>(times: number, make: () => T) => Array.from({ length: times }
 const asks = <T>(game: QuizGame, times: number, make: (level: Level) => T) =>
   levelsOf(game).flatMap((level) => sample(times, () => make(level)))
 
+/** Whether a game ever asks this, at any ★ it uses — stops at the first time it does, so the
+ * many draws are only spent on a picture that is wrong. */
+const everAsks = (game: QuizGame, times: number, isIt: (level: Level) => boolean) =>
+  levelsOf(game).some((level) => {
+    for (let i = 0; i < times; i++) if (isIt(level)) return true
+    return false
+  })
+
 describe('GAMES', () => {
   it('gives every card something to play at every age', () => {
     for (const card of CARDS) for (const age of AGES) expect(GAMES[card][age].length, `${card} ${age}`).toBeGreaterThan(0)
@@ -99,10 +107,12 @@ describe('GAMES', () => {
     expect(games).toHaveLength(10)
     for (const game of games) {
       const { category, preview } = game
-      const same = asks(game, 5000, generate[category]!).filter((q) => q.operandA === preview.a && q.operandB === preview.b)
-      expect(same.length, `${category} ${preview.a} ${preview.b}`).toBeGreaterThan(0)
-      expect(preview.operator).toBe(same[0].operator === 'addition' ? '+' : '−')
-      if (preview.kind === 'sum') expect(same[0].showVisual).toBe(preview.apples)
+      const isIt = (q: ArithmeticQuestion) =>
+        q.operandA === preview.a &&
+        q.operandB === preview.b &&
+        preview.operator === (q.operator === 'addition' ? '+' : '−') &&
+        (preview.kind !== 'sum' || q.showVisual === preview.apples)
+      expect(everAsks(game, 5000, (level) => isIt(generate[category]!(level))), `${category} ${preview.a} ${preview.b}`).toBe(true)
     }
   })
 
@@ -114,15 +124,14 @@ describe('GAMES', () => {
     expect(games).toHaveLength(3 + 7)
     for (const game of games) {
       const { category, letters } = game
-      const asked = new Set(
-        asks(game, 6000, (level) => {
-          if (category === 'hiragana') return getHiraganaById(generateHiraganaQuestion(level).charId).char
-          if (category === 'katakana') return getKatakanaById(generateKatakanaQuestion(level).charId).char
-          if (category === 'alphabet') return generateAlphabetQuestion(level).answerChar
-          return getKanjiById(generateKanjiQuestion(level, category === 'kanji2' ? 2 : 1).charId).char
-        }),
-      )
-      expect(letters.filter((letter) => !asked.has(letter)), `${category} ${game.levels}`).toEqual([])
+      const ask = (level: Level) => {
+        if (category === 'hiragana') return getHiraganaById(generateHiraganaQuestion(level).charId).char
+        if (category === 'katakana') return getKatakanaById(generateKatakanaQuestion(level).charId).char
+        if (category === 'alphabet') return generateAlphabetQuestion(level).answerChar
+        return getKanjiById(generateKanjiQuestion(level, category === 'kanji2' ? 2 : 1).charId).char
+      }
+      const never = letters.filter((letter) => !everAsks(game, 6000, (level) => ask(level) === letter))
+      expect(never, `${category} ${game.levels}`).toEqual([])
     }
   })
 
@@ -132,8 +141,8 @@ describe('GAMES', () => {
       [withPreview('hearWord'), generateEnglishListeningQuestion],
     ] as const) {
       for (const game of games) {
-        const asked = new Set(asks(game, 8000, (level) => generate(level).wordId))
-        expect(asked.has(game.preview.word), `${game.preview.word} ${game.levels}`).toBe(true)
+        const { word } = game.preview
+        expect(everAsks(game, 8000, (level) => generate(level).wordId === word), `${word} ${game.levels}`).toBe(true)
       }
     }
     for (const { preview } of withPreview('readWord')) expect(getWordById(preview.word).word).toBe(preview.label)

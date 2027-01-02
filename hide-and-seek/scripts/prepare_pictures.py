@@ -79,7 +79,7 @@ def as_cover(item: Image.Image) -> Image.Image:
     return frame
 
 
-def shape_of(cover: Image.Image) -> tuple[float, float, float]:
+def shape_of(cover: Image.Image) -> tuple[float, float, float, float]:
     """Lengths in parts of the width, heights from the ground, as hiding.ts wants them."""
     solid = np.asarray(cover.getchannel('A')) > 200
     height, width = solid.shape
@@ -89,7 +89,9 @@ def shape_of(cover: Image.Image) -> tuple[float, float, float]:
     brim = (height - np.median(np.argmax(middle, axis=0))) / width
     beside = solid[height - round(width * 0.3):height - round(width * 0.08)]
     right = np.percentile([np.flatnonzero(row)[-1] for row in beside], 60) / width
-    return round(float(top), 3), round(float(brim), 3), round(float(right), 3)
+    higher = solid[height - round(width * 0.4):height - round(width * 0.03)]
+    side = np.min([np.flatnonzero(row)[-1] for row in higher]) / width
+    return round(float(top), 3), round(float(brim), 3), round(float(right), 3), round(float(side), 3)
 
 
 def home_icon() -> Image.Image:
@@ -122,8 +124,8 @@ def main() -> None:
     frame.alpha_composite(pictures['cover-mushrooms'])
     pictures['cover-mushrooms'] = frame
     for name, cover in pictures.items():
-        top, brim, right = shape_of(cover)
-        print(f'  {name.removeprefix("cover-")}: {{ top: {top}, brim: {brim}, right: {right} }},')
+        top, brim, right, side = shape_of(cover)
+        print(f'  {name.removeprefix("cover-")}: {{ top: {top}, brim: {brim}, right: {right}, side: {side} }},')
 
     coco = cut_up(without_blue(load('coco')), [['princess', 'cloth']])
     # As tall as in her other pictures, with her feet in the same place.

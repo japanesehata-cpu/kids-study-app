@@ -9,6 +9,7 @@ import { InstrumentArt } from './art'
 import { BigInstrument } from './BigInstrument'
 import { FriendArt } from './FriendArt'
 import { GuideHand } from './GuideHand'
+import { IconArt } from './IconArt'
 import { playNotes } from './instruments'
 import { Performer } from './Performer'
 import { Stage } from './Stage'
@@ -144,14 +145,17 @@ export function MakeScene({ parades, marched, onMarch, onNext }: Props) {
 
 const isInstrument = (who: Newcomer): who is Instrument => INSTRUMENTS.includes(who as Instrument)
 
-/** Somebody new, who comes up beside ココ and sounds. */
+/** As long as `walk-up` in sound-parade.css. */
+const ARRIVED_S = 1.1
+
+/** Somebody new, who comes hopping down the street to ココ and sounds. */
 function Guest({ who, onSound }: { who: Newcomer; onSound: () => void }) {
   const sound = (delay: number) => {
     const member: Pick<Member, 'friend' | 'instrument'> = isInstrument(who) ? { friend: 'unicorn', instrument: who } : { friend: who as Friend, instrument: 'bell' }
     return playNotes(turnOf({ ...member, count: 3 }, 'C'), delay)
   }
   useEffect(() => {
-    sound(0.35)
+    sound(ARRIVED_S)
     // Once, when it comes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -160,8 +164,9 @@ function Guest({ who, onSound }: { who: Newcomer; onSound: () => void }) {
     onSound()
   })
   return (
-    <button type="button" className="plain-button guest" aria-label={isInstrument(who) ? INSTRUMENT_NAMES[who] : FRIEND_NAMES[who]} {...touch}>
-      {isInstrument(who) ? <InstrumentArt instrument={who} /> : <FriendArt friend={who} />}
+    <button type="button" className={`plain-button guest${isInstrument(who) ? ' thing' : ''}`} aria-label={isInstrument(who) ? INSTRUMENT_NAMES[who] : FRIEND_NAMES[who]} {...touch}>
+      <span className="guest-body">{isInstrument(who) ? <InstrumentArt instrument={who} /> : <FriendArt friend={who} />}</span>
+      {(['sparkle', 'heart', 'sparkle'] as const).map((icon, i) => <span key={i} className="guest-cheer"><IconArt icon={icon} /></span>)}
     </button>
   )
 }

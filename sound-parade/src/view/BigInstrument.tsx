@@ -17,7 +17,7 @@ interface Props {
 export function BigInstrument({ instrument, away, touches, onHit }: Props) {
   const touch = useTouch(onHit)
   return (
-    <div className="tray">
+    <div className="tray wagon">
       <button type="button" className={`plain-button big-instrument${away ? ' away' : ''}`} aria-label={INSTRUMENT_NAMES[instrument]} disabled={away} {...touch}>
         <motion.span key={touches} className="big-instrument-body" initial={false} animate={touches > 0 ? { scale: [0.88, 1.06, 1] } : {}} transition={{ duration: 0.2 }}>
           <InstrumentArt instrument={instrument} />

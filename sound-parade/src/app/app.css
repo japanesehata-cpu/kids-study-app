@@ -1,76 +1,163 @@
 .start {
-  justify-content: space-evenly;
+  /* The parade car, with all that is not the parade. */
+  --panel: calc(env(safe-area-inset-bottom) + 328px);
+  justify-content: flex-end;
+  gap: 6px;
   overflow: hidden;
+  background: #fff6ea;
 }
 
-.start > :not(.scenery):not(.overlay) {
+.start > :not(.scenery):not(.overlay):not(.start-wagon) {
   position: relative;
+}
+
+.start > .scenery {
+  bottom: calc(var(--panel) - 2px);
+}
+
+.start-wagon {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--panel);
 }
 
 .start h1 {
-  margin: 0;
-  font-size: min(9vw, 40px);
-  text-align: center;
-  color: var(--pink-deep);
-  /* Legible in front of the town too. */
-  -webkit-text-stroke: 8px #fff;
-  paint-order: stroke fill;
-  filter: drop-shadow(0 4px 5px var(--shadow));
-}
-
-.start-character {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 24px 30px;
-  border-radius: 48px;
+  gap: 2px;
+  margin: 0;
+  padding-top: 0.5dvh;
+  font-weight: 900;
+  line-height: 1.1;
 }
 
-/* ココ in front, a friend looking out on either side. */
-.start-band {
-  position: relative;
-  display: block;
-  width: min(64vw, 30dvh, 270px);
+.start-whose {
+  color: var(--pink-deep);
+  font-size: min(8vw, 4.4dvh, 34px);
+  -webkit-text-stroke: 7px #fff;
+  paint-order: stroke fill;
 }
 
-.start-art {
-  position: relative;
-  display: block;
-  width: 60%;
-  margin: 0 auto;
+.start-name {
+  display: flex;
+  font-size: min(15vw, 7.4dvh, 62px);
+  filter: drop-shadow(0 4px 0 rgba(150, 100, 140, 0.3));
 }
 
-.start-friend {
-  position: absolute;
-  bottom: 2%;
-  width: 46%;
+.start-name span {
+  color: #ef7d17;
+  -webkit-text-stroke: 0.2em #fff;
+  paint-order: stroke fill;
+  animation: title-bob 2.8s ease-in-out infinite alternate;
 }
 
-.start-friend.bear {
-  left: -2%;
-}
+.start-name span:nth-child(3n + 2) { color: #e0588d; }
+.start-name span:nth-child(3n) { color: #3a93cf; }
+.start-name span:nth-child(2n) { animation-delay: -1.4s; }
 
-.start-friend.rabbit {
-  right: -2%;
+@keyframes title-bob {
+  from { transform: translateY(2px) rotate(-3deg); }
+  to { transform: translateY(-3px) rotate(3deg); }
 }
 
 .start-play {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 54px;
+  width: 100%;
+  max-width: 460px;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* ココ in front, and everybody who has joined her. */
+.start-band {
+  position: relative;
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  container-type: size;
+  --friend: min(26cqw, 34cqh, 130px);
+  --conductor: min(37cqw, 52cqh, 190px);
+}
+
+.start-art {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  display: block;
+  width: var(--conductor);
+  margin-left: calc(var(--conductor) / -2);
+}
+
+.start-row {
+  position: absolute;
+  inset: auto 0 2%;
+  display: flex;
+  justify-content: center;
+}
+
+.start-friend {
+  position: relative;
+  width: var(--friend);
+  margin: 0 calc(var(--friend) * -0.06);
+}
+
+/* Two on each side of her. */
+.start-row:not(.back) .start-friend:nth-child(2) {
+  margin-right: calc(var(--conductor) * 0.5 - var(--friend) * 0.06);
+}
+
+.start-row.back {
+  bottom: 23%;
+}
+
+.back .start-friend {
+  width: min(17cqw, 24cqh, 88px);
+  margin: 0 min(-1.6cqw, -4px);
+}
+
+.start-friend::before,
+.start-art::before {
+  content: '';
+  position: absolute;
+  inset: auto 12% -3%;
+  height: 9%;
+  border-radius: 50%;
+  background: rgba(150, 110, 90, 0.24);
+}
+
+.start-label {
+  flex: none;
   display: grid;
   place-items: center;
-  width: 130px;
-  height: 62px;
-  border-radius: 31px;
-  border: 3px solid var(--pink);
-  background: var(--pink-pale);
-  color: var(--pink-deep);
+  width: 190px;
+  height: 70px;
+  border-radius: 35px;
+  background: var(--pink-deep);
+  box-shadow: 0 5px 0 #b53f6e;
+  color: #fff;
   font-size: 30px;
+  animation: start-beckon 1.7s ease-in-out infinite;
+}
+
+@keyframes start-beckon {
+  0%, 70%, 100% { transform: scale(1); }
+  85% { transform: scale(1.06); }
 }
 
 .start-shelf {
-  width: 96px;
-  height: 84px;
-  padding: 8px;
+  flex: none;
+  width: 92px;
+  height: 78px;
+  margin-top: 9px;
+  padding: 6px;
 }
 
 .start-note {
@@ -78,7 +165,7 @@
   -webkit-text-stroke: 4px #fff;
   paint-order: stroke fill;
   font-size: min(11px, 3.1vw);
-  line-height: 1.7;
+  line-height: 1.6;
   text-align: center;
 }
 
@@ -88,7 +175,8 @@
 
 /* Quiet, for the parents, but legible on the picture. */
 .start-restart {
-  min-height: 60px;
+  flex: none;
+  min-height: 44px;
   background: none;
   box-shadow: none;
   color: var(--text);
@@ -153,34 +241,105 @@
   width: 150px;
 }
 
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: portrait) and (max-height: 620px) {
   .start {
-    flex-flow: row wrap;
-    justify-content: center;
-    align-content: space-evenly;
-    gap: 0 40px;
-  }
-
-  .start h1 {
-    width: 100%;
-    font-size: 32px;
-  }
-
-  .start-character {
-    padding: 12px 30px;
-    gap: 6px;
-  }
-
-  .start-band {
-    width: 34dvh;
+    --panel: calc(env(safe-area-inset-bottom) + 284px);
+    gap: 4px;
   }
 
   .start-play {
-    height: 50px;
+    gap: 46px;
+  }
+
+  .start-label {
+    height: 58px;
+  }
+
+  .start-shelf {
+    height: 64px;
+  }
+
+  .start-restart {
+    min-height: 40px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .start {
+    display: grid;
+    grid-template: auto 84px auto auto 1fr / 1fr 42%;
+    justify-items: center;
+    align-items: center;
+    gap: 2px 12px;
+  }
+
+  .start > .scenery {
+    right: 42%;
+    bottom: 0;
+  }
+
+  .start-wagon {
+    inset: 0 0 0 auto;
+    width: 42%;
+    height: auto;
+    border-left: 4px solid #9a6a4e;
+  }
+
+  .start h1 {
+    grid-area: 1 / 1;
+    flex-direction: row;
+    gap: 12px;
+    padding: 0;
+  }
+
+  .start-whose {
+    font-size: 24px;
+  }
+
+  .start-name {
+    font-size: 34px;
+  }
+
+  /* One button over both columns: the parade left, its label right. */
+  .start-play {
+    display: grid;
+    grid-area: 2 / 1 / 6 / 3;
+    grid-template: 84px 1fr / 1fr 42%;
+    justify-items: center;
+    align-items: center;
+    gap: 0 12px;
+    align-self: stretch;
+    max-width: none;
+  }
+
+  .start-band {
+    grid-area: 1 / 1 / 3 / 2;
+    height: 94%;
+    --friend: min(23cqw, 42cqh);
+    --conductor: min(30cqw, 62cqh);
+  }
+
+  .start-label {
+    grid-area: 1 / 2;
+    height: 62px;
+  }
+
+  .start-shelf {
+    grid-area: 3 / 2;
+    z-index: 1;
+    height: 66px;
+    margin: 0;
+  }
+
+  .start-restart {
+    grid-area: 4 / 2;
+    z-index: 1;
   }
 
   .start-note {
-    width: 100%;
-    text-align: center;
+    grid-area: 5 / 2;
+    align-self: start;
+    z-index: 1;
+    font-size: min(9.5px, 1.5vw);
   }
 }

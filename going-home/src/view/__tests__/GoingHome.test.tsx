@@ -75,7 +75,7 @@ describe('the first trip', () => {
 describe('a friend who comes to play', () => {
   const comeHome = (trips: number) => {
     start({ trips, step: 2, round: { ...ROUND, places: ['rain'], shelf: ['stairs', 'umbrella'] } })
-    use('umbrella')
+    press(TOOL_NAMES.umbrella)
     wait(ACT + 2500 + 1500)
   }
   const friends = () => [...document.querySelectorAll('.friend-touch')].map((each) => each.getAttribute('aria-label'))

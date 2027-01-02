@@ -14,6 +14,7 @@ const boardOf = (values: Parameters<typeof cellsOf>, over: Partial<Board> = {}):
   bloomed: 0,
   golden: [],
   missed: false,
+  helper: false,
   nextId: 18,
   ...over,
 })

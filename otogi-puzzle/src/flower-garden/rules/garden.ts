@@ -1,6 +1,4 @@
 export const PLANTED_MAX = 40
-/** Total flowers at which each visitor first comes to the garden. */
-export const VISITOR_AT = [5, 15, 30, 50, 80, 120]
 
 export interface Garden {
   total: number
@@ -18,8 +16,4 @@ export function plant(garden: Garden, flower: number, gilded: boolean[]): Garden
     recent: [...garden.recent, ...gilded.map(() => flower)].slice(-PLANTED_MAX),
     golden: [...garden.golden, ...gilded].slice(-PLANTED_MAX),
   }
-}
-
-export function visitorCount(total: number): number {
-  return VISITOR_AT.filter((at) => total >= at).length
 }

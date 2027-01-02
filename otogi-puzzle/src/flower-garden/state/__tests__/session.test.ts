@@ -4,7 +4,9 @@ import { cellsOf, seeded, valuesOf } from '../../rules/__tests__/helpers'
 import { PLANTED_MAX, plant } from '../../rules/garden'
 import { stubStorage } from '../../../shared/__tests__/memoryStorage'
 import { SAVE_KEY, emptySave, loadSave, writeSave } from '../save'
-import { openField, rescuePieces, swipe, type Session } from '../session'
+import { arrivesAt, residentCount } from '../../rules/residents'
+import { scoreOf } from '../../rules/score'
+import { arrivalsOf, openField, rescuePieces, swipe, type Session } from '../session'
 
 beforeEach(() => void stubStorage())
 
@@ -70,10 +72,20 @@ it('goes on from where a chance was missed, and reads saves from before golden f
   expect(loadSave()).toMatchObject({ boards: { ten: { bloomed: 2, golden: [false, false], missed: false } }, garden: { total: 2, recent: [7, 10], golden: [false, false] } })
 })
 
-it('takes every visitor of an older save as already announced', () => {
-  const { greetedVisitors: _, ...old } = { ...emptySave(), garden: { total: 31, recent: [7] } }
-  localStorage.setItem(SAVE_KEY, JSON.stringify(old))
-  expect(loadSave()).toMatchObject({ greetedVisitors: 3, garden: { total: 31 } })
+describe('points', () => {
+  it('leave everybody in the garden who came for flowers before there were points', () => {
+    for (const [total, here] of [[0, 0], [4, 0], [5, 1], [31, 3], [119, 5], [500, 6]]) {
+      const { points: _points, best: _best, ...old } = { ...emptySave(), garden: { total, recent: [7] } }
+      localStorage.setItem(SAVE_KEY, JSON.stringify(old))
+      expect(residentCount(loadSave().points)).toBe(here)
+    }
+  })
+
+  it('are restored with the records, and a board with its butterfly', () => {
+    const open = openField({ ...emptySave(), points: 730, best: { first: 340, ten: 90 } }, 'ten', seeded(1))
+    writeSave({ ...open.save, boards: { ten: { ...open.board, helper: true } } })
+    expect(loadSave()).toMatchObject({ points: 730, best: { first: 340, ten: 90 }, boards: { ten: { helper: true } } })
+  })
 })
 
 describe('session', () => {
@@ -85,8 +97,11 @@ describe('session', () => {
 
   it('plants the flower and moves on to the next field when complete', () => {
     const start = withBoard(openField(emptySave(), 'ten', seeded(1)), [3, 7, ...Array(14).fill(0)], 9)
+    start.board.golden = Array(9).fill(false)
     const { session } = swipe(start, 'left', seeded(1))!
-    expect(session.finished).toEqual({ field: 'ten', visitor: null, guest: null })
+    // One golden flower, and fifteen cells left empty.
+    expect(session.finished).toEqual({ field: 'ten', filled: true, score: 90 + 20 + 150, record: true, best: 0, pointsBefore: 0, guest: null })
+    expect(session.save).toMatchObject({ points: 260, best: { ten: 260 } })
     expect(session.save.garden).toEqual({ total: 1, recent: [10], golden: [true] })
     expect(session.save).toMatchObject({ lastField: 'caterpillar', clearedFields: ['ten'] })
     expect(session.save.boards.ten).toBeUndefined()
@@ -104,22 +119,26 @@ describe('session', () => {
     expect(openField(session.save, 'various', seeded(2)).board.twists).toHaveLength(2)
   })
 
-  it('announces a visitor who came during the field', () => {
-    const save = { ...emptySave(), garden: { total: 4, recent: [7, 7, 7, 7], golden: Array(4).fill(false) } }
-    const start = withBoard(openField(save, 'ten', seeded(1)), [3, 7, ...Array(14).fill(0)], 9)
-    expect(swipe(start, 'left', seeded(1))!.session.finished?.visitor).toBe(0)
+  it('ends where nothing can move, keeps what was won, and begins the same field again', () => {
+    // Only the 5 and the 6 in the last row can move, into the corner; then the board is full.
+    const values = [9, 2, 9, 5, 8, 9, 8, 9, 9, 8, 9, 8, 8, 7, 8, 0]
+    const open = openField({ ...emptySave(), points: 80, best: { ten: 200 } }, 'ten', seeded(1))
+    const start = withBoard(open, values, 2)
+    const next = { ...start.board.next, kind: 'fairy' as const, value: 9 }
+    const { session } = swipe({ ...start, board: { ...start.board, golden: [true, true], next } }, 'right', seeded(1))!
+    expect(session.finished).toEqual({ field: 'ten', filled: false, score: 50, record: false, best: 200, pointsBefore: 80, guest: null })
+    expect(arrivalsOf(session.finished!)).toEqual([0])
+    expect(session.save).toMatchObject({ lastField: 'ten', clearedFields: [], points: 130, best: { ten: 200 }, boards: {} })
+    expect(openField(session.save, 'ten', seeded(2)).board.bloomed).toBe(0)
   })
 
-  it('still announces a visitor when the app was closed after they came', () => {
-    const save = { ...emptySave(), garden: { total: 4, recent: [7, 7, 7, 7], golden: Array(4).fill(false) } }
-    const start = withBoard(openField(save, 'ten', seeded(1)), [3, 7, ...Array(14).fill(0)], 8)
-    writeSave(swipe(start, 'left', seeded(1))!.session.save)
-    const reopened = withBoard(openField(loadSave(), 'ten', seeded(2)), [3, 7, ...Array(14).fill(0)], 9)
-    const { session } = swipe(reopened, 'left', seeded(1))!
-    expect(session.finished?.visitor).toBe(0)
-
-    const next = withBoard(openField(session.save, 'ten', seeded(3)), [3, 7, ...Array(14).fill(0)], 9)
-    expect(swipe(next, 'left', seeded(1))!.session.finished?.visitor).toBeNull()
+  it('ends a board at once that was left stuck when help still came every time', () => {
+    const open = openField(emptySave(), 'ten', seeded(1))
+    const { save } = withBoard(open, Array(16).fill(6), 3)
+    save.boards.ten!.golden = [false, true, false]
+    writeSave(save)
+    const { finished } = openField(loadSave(), 'ten', seeded(2))
+    expect(finished).toMatchObject({ filled: false, score: 40, record: true })
   })
 
   it('invites a new guest to every golden dance, and remembers her', () => {
@@ -149,8 +168,26 @@ describe('session', () => {
     expect(rescuePieces(open, [0, 1])).toBeNull()
     const stuck = withBoard(open, Array(16).fill(6))
     expect(swipe(stuck, 'left', seeded(1))).toBeNull()
-    expect(rescuePieces(stuck, [0, 1])!.board.cells.filter(Boolean)).toHaveLength(14)
+    expect(rescuePieces(stuck, [0, 1])).toBeNull()
+    const helped = rescuePieces({ ...stuck, board: { ...stuck.board, helper: true } }, [0, 1])!
+    expect(helped.board.cells.filter(Boolean)).toHaveLength(14)
+    expect(helped.save.boards.ten!.helper).toBe(false)
   })
+})
+
+it('the points on the board and at the end are the same but for the empty cells', () => {
+  let session = openField(emptySave(), 'first', seeded(6))
+  let shown = 0
+  for (let i = 0; !session.finished; i++) {
+    const next = swipe(session, (['left', 'down', 'right', 'up'] as const)[i % 4], seeded(i + 1))
+    if (!next) continue
+    session = next.session
+    if (!session.finished) expect(scoreOf(session.board)).toBeGreaterThanOrEqual(shown)
+    shown = scoreOf(session.board)
+  }
+  expect(session.finished.score).toBe(shown)
+  expect(session.save.points).toBe(shown)
+  expect(arrivalsOf({ pointsBefore: arrivesAt(0) - 10, score: 20 })).toEqual([0])
 })
 
 it('the garden keeps counting past what it can show', () => {

@@ -1,10 +1,10 @@
 .play {
   justify-content: space-between;
   /* The board is as large as the width allows, unless the screen is too short for the
-     header and the next piece to fit around it. */
+     header, the signs and the next piece to fit around it. */
   --board-size: min(
     calc(100vw - 24px),
-    calc(100dvh - 262px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
+    calc(100dvh - 268px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
     480px
   );
 }
@@ -21,9 +21,16 @@
   gap: 6px;
 }
 
+.icon-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.big-button.icon .icon-art,
 .sound-art {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
 }
 
 .play-side {
@@ -35,11 +42,16 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  height: 60px;
+  padding: 0 12px 0 6px;
+  border-radius: 30px;
+  background: var(--sign);
+  box-shadow: 0 4px 0 var(--shadow);
 }
 
 .target-flower {
   /* Gives way first when the buttons need the room (320px screens). */
-  width: min(60px, calc(100vw - 296px));
+  width: min(54px, calc(100vw - 306px));
 }
 
 .target-text {
@@ -56,7 +68,7 @@
 }
 
 .target-text strong {
-  font-size: 44px;
+  font-size: 40px;
   color: var(--pink-deep);
 }
 
@@ -64,13 +76,17 @@
   display: flex;
   justify-content: center;
   gap: 3px;
-  margin-top: 8px;
-  height: 32px;
+  width: fit-content;
+  margin: 8px auto 0;
+  padding: 0 9px;
+  height: 34px;
+  border-radius: 17px;
+  background: rgba(255, 250, 240, 0.82);
 }
 
 /* Ten flowers have to fit side by side on a 320px screen. */
 .bud {
-  --bud: min(32px, calc((100vw - 52px) / 10));
+  --bud: min(30px, calc((100vw - 70px) / 10));
   align-self: center;
   width: var(--bud);
   height: var(--bud);
@@ -81,8 +97,8 @@
   width: 18px;
   height: 18px;
   border-radius: 60% 60% 50% 50%;
-  background: #cfe9c9;
-  border: 2px solid #a7d3a0;
+  background: #d9f0c4;
+  border: 2px solid #8cc183;
 }
 
 .bud.last {
@@ -120,13 +136,118 @@
   }
 }
 
+/* A flower bed: a wooden frame around the grass. */
 .board {
   width: var(--board-size);
   height: var(--board-size);
-  padding: 6px;
+  padding: 9px;
   border-radius: 28px;
-  background: var(--board);
-  box-shadow: 0 6px 0 var(--shadow);
+  background: linear-gradient(180deg, #e9bd8b, #d29a66);
+  box-shadow:
+    inset 0 0 0 2px #b87f4e,
+    inset 0 3px 0 3px rgba(255, 255, 255, 0.28),
+    0 7px 0 #b07a4c,
+    0 14px 14px rgba(84, 110, 60, 0.3);
+}
+
+.signs {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 20px;
+}
+
+/* Wooden signs on the frame's upper edge. */
+.sign {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border: 2px solid #b87f4e;
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: var(--sign);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.score strong {
+  display: inline-block;
+  min-width: 1.1em;
+  text-align: right;
+  font-size: 23px;
+  color: #d9780f;
+}
+
+.score small {
+  margin-left: 3px;
+  font-size: 13px;
+}
+
+.seat {
+  position: relative;
+  gap: 3px;
+  padding-right: 42px;
+}
+
+.seat i::before {
+  content: '★';
+  display: block;
+  font-size: 17px;
+  font-style: normal;
+  line-height: 1;
+  color: #e6d7b6;
+}
+
+.seat i.lit::before {
+  color: #ffb91f;
+  animation: star-lit 0.5s 0.6s both;
+}
+
+@keyframes star-lit {
+  from {
+    transform: scale(0.4) rotate(-90deg);
+  }
+  60% {
+    transform: scale(1.6);
+  }
+}
+
+.seat-butterfly {
+  position: absolute;
+  right: -6px;
+  bottom: -5px;
+  width: 46px;
+  height: 46px;
+  z-index: 3;
+}
+
+.seat-butterfly svg,
+.seat-butterfly span {
+  display: block;
+  width: 100%;
+}
+
+/* Somebody will come and sit here. */
+.butterfly-shadow {
+  filter: brightness(0);
+  opacity: 0.13;
+  transform: scale(0.8);
+}
+
+.butterfly-flutter {
+  animation: flutter 1.3s ease-in-out infinite;
+}
+
+@keyframes flutter {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(7deg) scaleX(0.84);
+  }
 }
 
 .board-inner {
@@ -135,12 +256,15 @@
   grid-template: repeat(4, 1fr) / repeat(4, 1fr);
   width: 100%;
   height: 100%;
+  border-radius: 21px;
+  background: var(--board);
 }
 
 .cell {
   margin: 3px;
   border-radius: 20px;
   background: var(--cell);
+  box-shadow: inset 0 3px 0 rgba(122, 164, 84, 0.16);
 }
 
 .piece,
@@ -172,6 +296,33 @@
 
 .piece-body.picked {
   box-shadow: 0 0 0 5px var(--pink-deep);
+}
+
+/* No room left: everybody squeezes. */
+.stuck .piece-body {
+  animation: squeeze 0.16s ease-in-out 0.25s 7 alternate both;
+}
+
+@keyframes squeeze {
+  from {
+    transform: rotate(-3deg) scale(1, 0.96);
+  }
+  to {
+    transform: rotate(3deg) scale(0.95, 1.03);
+  }
+}
+
+.stuck-words {
+  position: absolute;
+  z-index: 6;
+  top: 42%;
+  margin: 0;
+  padding: 14px 26px;
+  border-radius: 30px;
+  background: var(--sign);
+  box-shadow: 0 6px 0 var(--shadow);
+  font-size: min(7.4vw, 32px);
+  font-weight: 800;
 }
 
 .effects,
@@ -259,6 +410,17 @@
   color: #e08a00;
 }
 
+.praise.long {
+  font-size: min(6.6vw, 30px);
+}
+
+.praise b {
+  display: block;
+  font-size: 1.15em;
+  line-height: 1.05;
+  color: #e08a00;
+}
+
 .rain {
   position: absolute;
   inset: 0;
@@ -315,10 +477,6 @@
   color: var(--yellow);
 }
 
-.overlay.dance {
-  background: linear-gradient(180deg, rgba(255, 246, 209, 0.94), rgba(255, 221, 130, 0.94));
-}
-
 .pickers {
   position: absolute;
   inset: 0;
@@ -346,7 +504,7 @@
   position: absolute;
   top: 38%;
   left: 38%;
-  font-size: 60px;
+  width: 70px;
 }
 
 .next,
@@ -365,6 +523,10 @@
   width: 100%;
   max-width: 480px;
   padding-right: 14px;
+}
+
+.next-text {
+  text-shadow: var(--halo);
 }
 
 .next-text > span {
@@ -465,8 +627,13 @@
   }
 }
 
+/* On a cushion of its own, so that it is not taken for one on the board. */
 .next-piece {
   width: clamp(72px, calc(14dvh - 14px), 104px);
+  padding: 5px;
+  border-radius: 28%;
+  background: var(--sign);
+  box-shadow: 0 4px 0 var(--shadow);
 }
 
 .talk {
@@ -475,6 +642,10 @@
 
 .talk p {
   margin: 0;
+  padding: 8px 20px;
+  border-radius: 24px;
+  background: var(--sign);
+  box-shadow: 0 4px 0 var(--shadow);
   text-align: center;
 }
 
@@ -493,27 +664,6 @@
   width: 64px;
 }
 
-.dancers {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 10px;
-}
-
-.dancer {
-  width: min(28vw, 13dvh, 122px);
-}
-
-.dancer svg {
-  display: block;
-  width: 100%;
-}
-
-/* As tall as the fairy alone would be, so the panel still fits with a visitor's news. */
-.coco-dancer {
-  width: min(25vw, 11.6dvh, 109px);
-}
-
 .sum {
   display: flex;
   align-items: center;
@@ -524,42 +674,6 @@
 .sum svg {
   display: block;
   width: 72px;
-}
-
-.dancers.three {
-  gap: 4px;
-}
-
-/* As tall as ココ beside her: 109px, 11.6dvh or 25vw wide make her this high. */
-.guest-dancer {
-  position: relative;
-}
-
-/* The other two stay in front of the queen's rainbow. */
-.dancers.three .dancer {
-  position: relative;
-  z-index: 1;
-}
-
-.guest-dancer svg {
-  display: block;
-  width: auto;
-  height: min(37vw, 17dvh, 160px);
-}
-
-.guest-dancer .rainbow {
-  position: absolute;
-  left: -32%;
-  bottom: 28%;
-  width: 164%;
-  height: auto;
-  transform-origin: 50% 100%;
-}
-
-/* The longest guest's name has to fit beside the narrowest panel's edges. */
-.panel .big.one-line {
-  font-size: min(26px, 6.1vw);
-  white-space: nowrap;
 }
 
 .coco-sum > svg {
@@ -575,70 +689,12 @@
   margin-top: 48px;
 }
 
-.bouquet {
-  width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-/* Eight to a row, however narrow the panel. */
-.bouquet > span {
-  width: min(42px, 12.5%);
-}
-
-.visitor-news span {
-  display: block;
-  width: min(92px, 11dvh);
-  margin: 0 auto;
-}
-
-.visitor.guest {
-  width: auto;
-  height: min(24%, 118px);
-}
-
-.visitor.guest svg {
-  width: auto;
-  height: 100%;
-}
-
-.visitor svg,
-.visitor-news svg {
-  display: block;
-  width: 100%;
-}
-
-.title-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  max-width: 480px;
-}
-
-.title-row h1 {
-  margin: 0;
-  font-size: 23px;
-}
-
-.title-row small {
-  display: block;
-  margin-top: 3px;
-  font-size: 15px;
-  color: var(--text-soft);
-}
-
-.fields {
-  gap: min(14px, 2dvh);
-}
-
 .field-card {
   position: relative;
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: min(16px, 3vw);
   width: 100%;
   max-width: 480px;
   max-height: 150px;
@@ -679,57 +735,598 @@
   font-size: 15px;
 }
 
-.field-cleared {
+
+/* The end of a field: the meadow again, with the score on a sign and everybody on the grass. */
+.overlay.result {
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  padding: calc(env(safe-area-inset-top) + 10px) max(12px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px)
+    max(12px, env(safe-area-inset-left));
+  background: var(--grass) 50% 100% / cover no-repeat;
+}
+
+.overlay.result.dance::before {
+  content: '';
   position: absolute;
-  top: 6px;
-  right: 12px;
-  font-size: 13px;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 244, 196, 0.35), rgba(255, 214, 102, 0.55));
+}
+
+.result > :not(.rain, .overlay) {
+  position: relative;
+}
+
+.result-title {
+  margin: 0;
+  font-size: min(8.4vw, 36px);
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--pink-deep);
+  -webkit-text-stroke: 7px var(--white);
+  paint-order: stroke fill;
+}
+
+/* The longest guest's name has to fit beside the narrowest screen's edges. */
+.result-title.one-line {
+  font-size: min(7vw, 32px);
+}
+
+.score-sign {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 400px);
+  padding: 8px 10px 10px;
+  border: 3px solid #b87f4e;
+  border-radius: 28px;
+  background: var(--sign);
+  box-shadow:
+    0 6px 0 #b07a4c,
+    0 14px 14px rgba(84, 110, 60, 0.25);
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.total-number {
+  display: inline-block;
+  font-size: clamp(52px, 9.5dvh, 84px);
+  color: #e5810c;
+  -webkit-text-stroke: 6px var(--white);
+  paint-order: stroke fill;
+}
+
+.total small {
+  font-size: 22px;
+}
+
+.total-crown {
+  position: absolute;
+  left: 16px;
+  top: 8px;
+  width: clamp(48px, 7.4dvh, 64px);
+}
+
+.total-crown svg {
+  display: block;
+  width: 100%;
+}
+
+.best {
+  margin: 2px 0 6px;
+  min-height: 1.3em;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.best.record {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.05;
   color: var(--pink-deep);
 }
 
-.garden {
-  gap: 10px;
+.bouquet {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 0;
+  width: 100%;
 }
 
-.meadow {
+/* Two rows: four and four, or five and five. */
+.bouquet > span {
+  width: 20%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 0.45;
+}
+
+.bouquet:not(:has(> .flower:nth-child(9))) > span {
+  width: 25%;
+}
+
+.bouquet > .counted {
+  opacity: 1;
+}
+
+.bouquet svg {
+  display: block;
+  width: min(5.4dvh, 46px);
+}
+
+.bouquet small {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--text-soft);
+}
+
+.bouquet small.golden {
+  color: #d9780f;
+}
+
+.bouquet > .room {
+  flex-direction: row;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.room small.golden::before {
+  content: '+';
+}
+
+/* They stand on the grass, whatever there is above them. */
+.dancers {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 230px;
+  margin-top: 16px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2vw;
+}
+
+.dancers > * {
   position: relative;
-  flex: 1;
+  height: min(100%, 50vw);
+}
+
+.dancers.three > * {
+  height: min(100%, 37vw);
+}
+
+.dancer > svg,
+.guest-dancer svg:not(.rainbow) {
+  display: block;
+  width: auto;
+  height: 100%;
+}
+
+.guest-dancer > div {
+  height: 100%;
+}
+
+/* The other two stay in front of the queen's rainbow. */
+.dancers.three .dancer {
+  z-index: 1;
+}
+
+.guest-dancer .rainbow {
+  position: absolute;
+  left: -32%;
+  bottom: 28%;
+  width: 164%;
+  height: auto;
+  transform-origin: 50% 100%;
+}
+
+.coming {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.coming-one {
+  position: relative;
+  flex: none;
+  width: clamp(76px, 13dvh, 112px);
+}
+
+.coming-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 190px;
+  min-height: 58px;
+  margin-bottom: 8px;
+  padding: 8px 14px;
+  border-radius: 24px;
+  background: var(--sign);
+  box-shadow: 0 4px 0 var(--shadow);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.coming-text small {
+  font-size: 15px;
+}
+
+.coming-bar {
+  width: 100%;
+  height: 16px;
+  overflow: hidden;
+  border: 2px solid #b87f4e;
+  border-radius: 9px;
+  background: var(--white);
+}
+
+.coming-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #ffd75e, #ffb02e);
+  transform-origin: 0 50%;
+  transition: transform 0.7s ease-out;
+}
+
+/* Somebody moving in, in the place where they are going to live. */
+.overlay.arrival {
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: calc(env(safe-area-inset-top) + 24px) 16px calc(env(safe-area-inset-bottom) + 24px);
+  background: var(--grass) 50% 100% / cover no-repeat;
+}
+
+.arrival > :not(.arrival-stage) {
+  position: relative;
+  z-index: 1;
+}
+
+.arrival-words {
+  min-height: 5.4em;
+  margin: 0;
+  font-size: min(7.4vw, 32px);
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--pink-deep);
+  -webkit-text-stroke: 7px var(--white);
+  paint-order: stroke fill;
+}
+
+.arrival-words span,
+.arrival-words strong,
+.arrival-words small {
+  display: block;
+}
+
+.arrival-words strong {
+  font-size: 1.25em;
+}
+
+.arrival-words small {
+  margin-top: 4px;
+  font-size: 0.72em;
+  color: #c76d00;
+}
+
+.arrival-stage {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: min(68vw, 42dvh, 360px);
+  margin-bottom: 5dvh;
+  /* The light around them reaches as far as the button on small phones. */
+  pointer-events: none;
+}
+
+.arrival-one {
+  position: relative;
+  width: 100%;
+}
+
+.arrival-one::before {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: -3%;
+  height: 11%;
+  border-radius: 50%;
+  background: rgba(70, 104, 58, 0.24);
+}
+
+.arrival-one .shadow {
+  filter: brightness(0) opacity(0.6);
+}
+
+.rays {
+  position: absolute;
+  inset: -45%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 244, 178, 0.85) 0 12deg, transparent 12deg 30deg);
+  mask: radial-gradient(closest-side, #000 30%, transparent);
+  animation: rays 16s linear infinite;
+}
+
+@keyframes rays {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.arrival-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+
+.arrival-burst > span {
+  position: absolute;
+}
+
+.result-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.title-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
   width: 100%;
   max-width: 480px;
-  border-radius: 32px;
+}
+
+.title-row h1 {
+  margin: 0;
+  font-size: 23px;
+  line-height: 1.25;
+}
+
+.title-row small {
+  display: block;
+  font-size: 15px;
+}
+
+.on-picture {
+  text-shadow: var(--halo);
+}
+
+.fields {
+  gap: min(14px, 2dvh);
+}
+
+.field-best {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  justify-content: center;
+  justify-items: center;
+  margin-left: auto;
+  font-size: 23px;
+  line-height: 1.1;
+  color: #d9780f;
+}
+
+.field-best .icon-art {
+  grid-column: 1 / 3;
+  width: 32px;
+  height: 32px;
+}
+
+.field-best small {
+  margin-left: 2px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+/* The garden: each place fills the screen, and everybody stands on its ground. */
+.screen.garden {
+  /* What lies in front of the ground: the next one's sign and the buttons. */
+  --foot: 166px;
+  justify-content: space-between;
   overflow: hidden;
-  background: linear-gradient(180deg, #d3effd 0 22%, #c9ecbd 22%, #a9dba0);
+}
+
+.screen.garden:not(:has(.coming)) {
+  --foot: 100px;
+}
+
+.place {
+  /* How high the picture is when it covers the screen from the bottom up. */
+  --height: max(100dvh, 100vw * 1190 / 756);
+  --top: calc(100dvh - var(--height));
+  --far: calc(var(--top) + var(--height) * 0.645);
+  --near: min(calc(var(--top) + var(--height) * 0.88), calc(100dvh - var(--foot) - env(safe-area-inset-bottom)));
+  position: absolute;
+  inset: 0;
+  background: #e3edc2 50% var(--top) / auto var(--height) no-repeat;
+}
+
+.place.garden {
+  --height: max(100dvh, 100vw * 1344 / 756);
+  --far: calc(var(--top) + var(--height) * 0.445);
+  --near: calc(100dvh - var(--foot) - env(safe-area-inset-bottom));
+}
+
+.stands {
+  position: absolute;
+  top: calc(var(--far) + (var(--near) - var(--far)) * var(--down));
+  transform: translate(-50%, -100%);
 }
 
 .planted {
-  position: absolute;
-  width: 12%;
+  width: min(10%, 6.4dvh);
 }
 
-.visitor {
-  position: absolute;
-  z-index: 20;
-  width: clamp(62px, 13dvh, 84px);
+.planted svg {
+  display: block;
+  width: 100%;
+}
+
+.friend {
+  width: clamp(78px, 13.5dvh, 124px);
   padding: 0;
   border: 0;
   background: none;
 }
 
-/* Short phones: the finished panel has to fit with a visitor's news in it. */
-@media (max-height: 640px) {
-  .dancer {
-    width: 11.4dvh;
+.friend.guest {
+  width: clamp(62px, 11dvh, 96px);
+}
+
+.friend-body,
+.friend-sway {
+  display: block;
+  position: relative;
+}
+
+.friend-sway {
+  transform-origin: 50% 100%;
+  animation: stand-sway 2.9s ease-in-out infinite alternate;
+}
+
+.friend:nth-of-type(2n) .friend-sway {
+  animation-duration: 3.5s;
+  animation-delay: -1.2s;
+}
+
+.friend:nth-of-type(3n) .friend-sway {
+  animation-duration: 2.5s;
+  animation-delay: -0.7s;
+}
+
+.friend svg {
+  display: block;
+  width: 100%;
+}
+
+.friend-name {
+  position: absolute;
+  left: 50%;
+  bottom: 102%;
+  translate: -50% 0;
+  padding: 5px 13px;
+  border-radius: 18px;
+  background: var(--sign);
+  box-shadow: 0 3px 0 var(--shadow);
+  color: var(--text);
+  font: 700 16px var(--font);
+  white-space: nowrap;
+}
+
+/* Over whoever moved in last. */
+.newest {
+  position: absolute;
+  top: -6%;
+  right: 2%;
+  animation: coco-star 0.7s ease-in-out infinite alternate;
+}
+
+.garden-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 480px;
+}
+
+.coming.in-garden {
+  align-items: center;
+  padding: 4px 18px 4px 8px;
+  border-radius: 30px;
+  background: var(--sign);
+  box-shadow: 0 4px 0 var(--shadow);
+}
+
+.in-garden .coming-one {
+  width: 54px;
+}
+
+.in-garden .coming-one::before {
+  content: none;
+}
+
+.in-garden .coming-text {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.garden-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.arrow.back .icon-art {
+  transform: scaleX(-1);
+}
+
+.arrow.gone {
+  visibility: hidden;
+}
+
+/* Short phones: the dancers need what room there is. */
+@media (max-height: 640px) and (orientation: portrait) {
+  .result-title {
+    font-size: min(7.4vw, 28px);
   }
 
-  .coco-dancer {
-    width: 10.1dvh;
+  .result-title.one-line {
+    font-size: min(6.6vw, 26px);
   }
 
-  .guest-dancer svg {
-    height: 14.8dvh;
+  .total-number {
+    font-size: 46px;
   }
 
-  .visitor-news span {
+  .best {
+    margin: 0 0 3px;
+  }
+
+  .bouquet svg {
+    width: 26px;
+  }
+
+  .bouquet small {
+    font-size: 14px;
+    line-height: 1;
+  }
+
+  .coming-one {
     width: 64px;
   }
 }

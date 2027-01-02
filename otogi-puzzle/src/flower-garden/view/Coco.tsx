@@ -52,8 +52,8 @@ export function Coco({ cue, cheer, taps, smiling, golden, petals }: Props) {
         </motion.div>
       </div>
       {pose === 'cue' && [0, 1, 2].map((i) => <span key={i} className="coco-star star" />)}
-      <svg className="hedge" viewBox="0 0 120 30" preserveAspectRatio="none">
-        <path d="M0 30V20Q2 8 14 11 20 1 33 7 45-1 57 6 70-1 82 7 97 1 105 11 118 8 120 20V30z" fill="#a9dba0" stroke="#86c48d" strokeWidth={1.5} />
+      <svg className="hedge" viewBox="0 0 120 34" preserveAspectRatio="none">
+        <path d="M9 31Q-3 30 2 20 2 9 14 11 20 1 33 7 45-1 57 6 70-1 82 7 97 1 105 11 118 9 118 20 123 30 111 31 103 35 94 32 82 36 70 32 58 36 46 32 34 36 24 32 15 35 9 31z" fill="#a9dba0" stroke="#86c48d" strokeWidth={1.5} />
       </svg>
       {Array.from({ length: golden }, (_, i) => (
         <motion.span

@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { useState, type ReactNode } from 'react'
 import { BigButton } from '../../shared/BigButton'
 import { statusOf } from '../rules/board'
@@ -7,7 +7,6 @@ import { canBloom, flowersOf } from '../rules/move'
 import type { Direction, Twist } from '../rules/types'
 import type { GuideId } from '../state/save'
 import type { Session } from '../state/session'
-import { Dancers, PetalRain } from './Celebration'
 import { Coco } from './Coco'
 import { CocoArt } from './CocoArt'
 import { FlowerArt } from './FlowerArt'
@@ -15,17 +14,22 @@ import { GuideScreen } from './GuideScreen'
 import { ButterflyArt, PieceArt } from './PieceArt'
 import { PlayArea, type ShownRescue, type ShownTurn } from './PlayArea'
 import { PlayHeader } from './PlayHeader'
+import { Result } from './Result'
+import { ScoreSigns } from './ScoreSigns'
 import { S } from './strings'
 import { playFlutter, playPick } from './sounds'
 import { CarriedOff } from './TurnEffects'
 import { useActive } from './useActive'
-import { VisitorArt } from './VisitorArt'
 
 /** While a flower opens no swipe counts, or a child swiping on and on would never see it. */
 const OPENING_MS = 800
 /** How long ココ goes on smiling when nothing else needs her. */
 const GLAD_MS = 1400
 const TAPPED_MS = 700
+/** What is seen of the board before the points are counted: the last flower, or everybody
+ * squeezing. */
+const LAST_FLOWER_MS = 1100
+const STUCK_MS = 1900
 
 interface Props {
   session: Session
@@ -44,7 +48,6 @@ export function PlayScreen({ session, turn, rescued, onSwipe, onRescue, onGuideS
   const { board, save, finished } = session
   const [picked, setPicked] = useState<number[]>([])
   const [taps, setTaps] = useState(0)
-  const reducedMotion = useReducedMotion()
   const goal = flowerGoal(board.field)
   const status = statusOf(board)
   const bloomKey = turn && flowersOf(turn.plan) > 0 ? turn.key : null
@@ -94,6 +97,8 @@ export function PlayScreen({ session, turn, rescued, onSwipe, onRescue, onGuideS
       onSwipe={onSwipe}
       onPick={status === 'rescue' ? pick : undefined}
       picked={picked}
+      stuck={status === 'stuck'}
+      signs={<ScoreSigns board={board} />}
       onTap={(touched) => {
         if (!touched.closest('.coco')) return
         playPick()
@@ -151,40 +156,14 @@ export function PlayScreen({ session, turn, rescued, onSwipe, onRescue, onGuideS
           </div>
         </Meeting>
       )}
+      {status === 'stuck' && turn && (
+        <motion.p className="stuck-words" initial={{ scale: 0, opacity: 1 }} animate={{ scale: [0, 1.15, 1, 1], opacity: [1, 1, 1, 0] }} transition={{ duration: STUCK_MS / 1000, times: [0, 0.2, 0.85, 1] }}>
+          {S.stuck}
+        </motion.p>
+      )}
       {finished && (
-        // Waits for the last flower to open before covering the board. Until it can be seen it
-        // must not be touched either: a child still swiping would skip the whole celebration.
-        <motion.div
-          className={`overlay${finished.guest ? ' dance' : ''}`}
-          initial={{ opacity: 0, pointerEvents: 'none' }}
-          animate={{ opacity: 1, transitionEnd: { pointerEvents: 'auto' } }}
-          transition={{ delay: 1.1, duration: 0.3 }}
-        >
-          {!reducedMotion && <PetalRain guest={finished.guest} />}
-          <div className="panel finish">
-            <Dancers guest={finished.guest} still={reducedMotion === true} />
-            <p className={`big${finished.guest ? ' one-line' : ''}`}>{finished.guest ? S.danceWith(S.guests[finished.guest]) : S.complete}</p>
-            <div className="bouquet">
-              {Array.from({ length: goal }, (_, i) => (
-                <motion.span key={i} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.3 + i * 0.08, type: 'spring' }}>
-                  <FlowerArt petals={board.target} golden={board.golden[i]} />
-                </motion.span>
-              ))}
-            </div>
-            {finished.visitor !== null && (
-              <motion.p className="visitor-news" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 2, type: 'spring' }}>
-                <span>
-                  <VisitorArt index={finished.visitor} />
-                </span>
-                {S.visitor}
-              </motion.p>
-            )}
-            <BigButton className="main" onClick={onNext}>
-              {S.goOn}
-            </BigButton>
-            <BigButton onClick={onGarden}>{S.seeGarden}</BigButton>
-          </div>
-        </motion.div>
+        // Until it can be seen it must not be touched either: a child still swiping would skip it.
+        <Result board={board} finished={finished} delayMs={!turn ? 0 : finished.filled ? LAST_FLOWER_MS : STUCK_MS} onNext={onNext} onGarden={onGarden} />
       )}
     </PlayArea>
   )

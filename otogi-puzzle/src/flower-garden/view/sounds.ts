@@ -50,14 +50,48 @@ export function playStart(): void {
   playTones([0, 2, 4, 7].map((n, i) => bell(5 + n, i * 0.08, 0.45, 0.08)))
 }
 
+/** One flower's points going onto the pile: a step higher each time, brighter the more it is
+ * worth. */
+export function playCount(step: number, points: number): void {
+  const note = 4 + Math.min(step, MOST_FLOWERS)
+  playTones([bell(note, 0, 0.4, 0.1)])
+  if (points > 10) playTones([bell(note + 7, 0.05, 0.35, 0.02 + points / 1500)])
+}
+
+/** The total, when there is nothing else to celebrate: still a friendly one. */
+export function playTotal(): void {
+  playTones([5, 7, 9].map((n, i) => bell(n, i * 0.1, 0.8, 0.09)))
+}
+
+/** The crown coming down. After a fanfare it joins in at its last chord. */
+export function playRecord(afterFanfare: boolean): void {
+  const at = afterFanfare ? 1.4 : 0.35
+  playTones([12, 16, 19, 21, 24].map((n, i) => bell(n, at + i * 0.07, 0.8, 0.06)))
+}
+
+export function playMovedIn(): void {
+  playTones([5, 7, 9, 12, 14, 16].map((n, i) => bell(n, i * 0.09, 0.6, 0.09)))
+  playTones([bell(12, 0.6, 1, 0.07), bell(16, 0.6, 1, 0.06), bell(19, 0.6, 1.2, 0.05)])
+}
+
+/** Nobody has room left. Two soft low notes, and no more: it is not a scolding. */
+export function playStuck(): void {
+  playTones([{ ...bell(2, 0.35, 0.7, 0.1) }, { ...bell(0, 0.65, 1, 0.1) }])
+}
+
+/** A butterfly coming to sit beside the board. */
+export function playHelper(): void {
+  playTones([14, 16, 15, 17, 16, 19].map((n, i) => bell(n, 0.9 + i * 0.07, 0.3, 0.045)))
+}
+
 export function playComplete(): void {
   hushBgm(3.2)
   const tune: [note: number, at: number, length: number][] = [
     [5, 0, 0.3], [5, 0.16, 0.3], [7, 0.32, 0.3], [9, 0.48, 0.5], [7, 0.8, 0.3], [9, 0.96, 0.3], [12, 1.12, 1.6],
   ]
-  playTones(tune.map(([n, at, length]) => bell(n, 0.7 + at, length, 0.12)))
-  playTones([0, 5, 7, 9].map((n) => bell(n, 1.82, 1.8, 0.07)))
-  playTones([15, 17, 19, 20].map((n, i) => bell(n, 2.0 + i * 0.08, 0.6, 0.03)))
+  playTones(tune.map(([n, at, length]) => bell(n, 0.05 + at, length, 0.12)))
+  playTones([0, 5, 7, 9].map((n) => bell(n, 1.17, 1.8, 0.07)))
+  playTones([15, 17, 19, 20].map((n, i) => bell(n, 1.35 + i * 0.08, 0.6, 0.03)))
 }
 
 /** What each guest brings to the fanfare as she glides in. */
@@ -67,23 +101,19 @@ const GUEST_TONES: Record<GuestId, Tone[]> = {
   mermaid: [420, 560, 480, 700, 620, 860].map((freq, i) => ({ freq, to: freq * 2, at: i * 0.13, length: 0.09, volume: 0.08 })),
   ballerina: [12, 15, 12, 17, 15, 19].map((n, i) => bell(n, i * 0.14, 0.14, 0.08)),
 }
-/** Seconds after the last flower: together with her coming in (Celebration.tsx). */
-const GUEST_ENTERS = 1.4
+/** Seconds after the total: together with her coming in (Celebration.tsx). */
+const GUEST_ENTERS = 0.3
 
 /** A longer and livelier fanfare, on the beat they dance to. */
 export function playDance(guest: GuestId): void {
   playTones(GUEST_TONES[guest].map((tone) => ({ ...tone, at: GUEST_ENTERS + (tone.at ?? 0) })))
   hushBgm(5.6)
   const tune = [5, 7, 9, 10, 9, 12, 10, 12, 14, 12, 14, 15]
-  playTones(tune.map((n, i) => bell(n, 0.7 + i * (DANCE_BEAT / 2), 0.45, 0.12)))
-  for (let beat = 0; beat < 6; beat++) playTones([0, 4].map((n) => bell(n - (beat % 2 ? 1 : 0), 0.7 + beat * DANCE_BEAT, 0.5, 0.06)))
-  const end = 0.7 + 6 * DANCE_BEAT
+  playTones(tune.map((n, i) => bell(n, 0.05 + i * (DANCE_BEAT / 2), 0.45, 0.12)))
+  for (let beat = 0; beat < 6; beat++) playTones([0, 4].map((n) => bell(n - (beat % 2 ? 1 : 0), 0.05 + beat * DANCE_BEAT, 0.5, 0.06)))
+  const end = 0.05 + 6 * DANCE_BEAT
   playTones([5, 9, 12, 15, 17].map((n) => bell(n, end, 2, 0.07)))
   playTones([15, 17, 19, 20, 22, 24].map((n, i) => bell(n, end + 0.15 + i * 0.08, 0.7, 0.03)))
-}
-
-export function playVisitor(): void {
-  playTones([12, 14, 12, 15].map((n, i) => bell(n, 2 + i * 0.13, 0.5, 0.06)))
 }
 
 export function playPick(): void {

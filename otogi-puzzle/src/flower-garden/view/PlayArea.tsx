@@ -6,6 +6,8 @@ import { CELL_COUNT, SIZE } from '../rules/fields'
 import { planMove } from '../rules/move'
 import type { Cells, Direction, MovePlan, Piece } from '../rules/types'
 import { STEP } from './geometry'
+import { IconArt } from './IconArt'
+import { pictureSrc } from './pictures'
 import { PieceView } from './PieceView'
 import { RescueEffects, TurnEffects } from './TurnEffects'
 
@@ -17,9 +19,12 @@ export interface ShownTurn {
   /** For each flower that opened, whether it is golden. */
   gilded?: boolean[]
   lap?: boolean
+  points?: number
+  /** Three golden flowers in a row have just brought a butterfly. */
+  helperCame?: boolean
 }
 
-/** The pieces the butterflies have just taken off the board. */
+/** The pieces the butterfly has just taken off the board. */
 export interface ShownRescue {
   leaving: { cell: number; piece: Piece }[]
 }
@@ -39,13 +44,17 @@ interface Props {
   onTap?: (touched: Element) => void
   /** Shows a finger drawing this direction over the board. */
   hint?: Direction | null
+  /** Nobody can move any more: they all squeeze. */
+  stuck?: boolean
   above: ReactNode
+  /** Fixed to the upper edge of the board. */
+  signs?: ReactNode
   below: ReactNode
   children?: ReactNode
 }
 
 /** The whole play screen: the board in the middle, and the full screen as the swipe area. */
-export function PlayArea({ cells, target, turn, rescued, swipeEnabled, onSwipe, onPick, picked = [], onTap, hint, above, below, children }: Props) {
+export function PlayArea({ cells, target, turn, rescued, swipeEnabled, onSwipe, onPick, picked = [], onTap, hint, stuck = false, above, signs, below, children }: Props) {
   const boardRef = useRef<HTMLDivElement>(null)
   const [unit, setUnit] = useState(80)
   const drag = useMotionValue(0)
@@ -104,9 +113,11 @@ export function PlayArea({ cells, target, turn, rescued, swipeEnabled, onSwipe, 
   const meeting = new Set(preview && [...preview.merges.flatMap((m) => [m.moved.id, m.stayed.id]), ...preview.wakes.map((w) => w.piece.id)])
 
   return (
-    <div className="screen play" data-testid="play" {...swipe}>
+    <div className={`screen play${stuck ? ' stuck' : ''}`} data-testid="play" style={{ backgroundImage: `url(${pictureSrc('garden')})` }} {...swipe}>
       {above}
-      <motion.div className="board" animate={shake}>
+      <div className="field">
+        {signs}
+        <motion.div className="board" animate={shake}>
         <div className="board-inner" ref={boardRef}>
           {Array.from({ length: CELL_COUNT }, (_, i) => (
             <div key={i} className="cell" />
@@ -128,7 +139,7 @@ export function PlayArea({ cells, target, turn, rescued, swipeEnabled, onSwipe, 
                 />
               ),
           )}
-          {turn && <TurnEffects key={turn.key} turnKey={turn.key} plan={turn.plan} gilded={turn.gilded} lap={turn.lap} target={target} unit={unit} />}
+          {turn && <TurnEffects key={turn.key} turnKey={turn.key} plan={turn.plan} gilded={turn.gilded} lap={turn.lap} points={turn.points} helperCame={turn.helperCame} target={target} unit={unit} />}
           {rescued && <RescueEffects leaving={rescued.leaving} unit={unit} />}
           {onPick && (
             <div className="pickers">
@@ -149,11 +160,12 @@ export function PlayArea({ cells, target, turn, rescued, swipeEnabled, onSwipe, 
               animate={{ x: STEP[hint].x * unit * 1.5, y: STEP[hint].y * unit * 1.5, opacity: [0, 1, 1, 0] }}
               transition={{ duration: 1.3, repeat: Infinity, repeatDelay: 0.5 }}
             >
-              👆
+              <IconArt icon="hand" />
             </motion.div>
           )}
         </div>
-      </motion.div>
+        </motion.div>
+      </div>
       {below}
       {children}
     </div>

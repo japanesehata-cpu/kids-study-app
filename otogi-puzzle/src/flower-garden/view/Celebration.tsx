@@ -1,12 +1,12 @@
 import { motion, type TargetAndTransition } from 'framer-motion'
 import type { GuestId } from '../rules/guests'
-import { CocoArt } from './CocoArt'
+import { CocoArt, type CocoPose } from './CocoArt'
 import { GuestArt } from './GuestArt'
 import { GUEST_LOOKS } from './guests'
 import { GuideFairyArt } from './PieceArt'
 import { DANCE_BEAT } from './sounds'
 
-/* What the finished screen adds to its panel: who dances, and what comes down behind it. */
+/* What the end of a field adds to its score: who dances, and what comes down behind it. */
 
 /** Four beats, over and over: every dance starts and ends its round together. */
 const ROUND = { duration: DANCE_BEAT * 4, repeat: Infinity }
@@ -18,12 +18,14 @@ const GUEST_DANCES: Record<GuestId, TargetAndTransition> = {
   ballerina: { y: [0, -10, 0, -10, 0], rotateY: [0, 180, 360, 540, 720] },
 }
 
-/** The panel is there by now (see PlayScreen): only then does she glide in. */
-const ENTER_DELAY = 1.3
+/** With her own notes (sounds.ts). */
+const ENTER_DELAY = 0.25
 
-/** ルル and ココ, happy together; for the golden dance a guest comes in between them. */
-export function Dancers({ guest, still }: { guest: GuestId | null; still: boolean }) {
+/** ルル and ココ, watching the points being counted and then happy together; for the golden
+ * dance a guest comes in between them. */
+export function Dancers({ guest, still, pose }: { guest: GuestId | null; still: boolean; pose: CocoPose }) {
   const dance = (side: 1 | -1) => {
+    if (pose === 'stand') return { animate: { rotate: [-2 * side, 2 * side, -2 * side] }, transition: { duration: 2.4, repeat: Infinity } }
     if (!guest) return { animate: { rotate: [-6 * side, 6 * side, -6 * side], y: [0, -8, 0] }, transition: { duration: 1.1, repeat: Infinity } }
     const turnAround = still ? {} : { rotateY: [0, 0, 0, 0, 360] }
     return {
@@ -38,7 +40,7 @@ export function Dancers({ guest, still }: { guest: GuestId | null; still: boolea
       </motion.div>
       {guest && <Guest guest={guest} still={still} />}
       <motion.div className="dancer coco-dancer" {...dance(-1)}>
-        <CocoArt pose="joy" />
+        <CocoArt pose={pose} />
       </motion.div>
     </div>
   )
@@ -69,7 +71,7 @@ function Rainbow({ still }: { still: boolean }) {
   )
 }
 
-/** Petals falling over the whole screen, behind the panel. For the golden dance they are
+/** Petals falling over the whole screen, behind everything else. For the golden dance they are
  * golden, and half of what falls is the guest's own. */
 export function PetalRain({ guest }: { guest: GuestId | null }) {
   return (

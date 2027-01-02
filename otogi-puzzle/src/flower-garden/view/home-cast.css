@@ -1,0 +1,97 @@
+/* What Home shows of this game, loaded with Home: the rest of the styles come with the game. */
+
+.garden-icon {
+  display: block;
+  width: 27px;
+}
+
+.garden-icon svg {
+  display: block;
+  width: 100%;
+}
+
+.resident-art {
+  display: block;
+  width: 100%;
+  position: relative;
+}
+
+/* A dark shape, rather than somebody to be recognised at once. */
+.resident-art.shadow {
+  filter: brightness(0) opacity(0.42);
+}
+
+/* What everybody casts on the ground. */
+.coming-one::before,
+.friend-body::before,
+.dancer::before,
+.cast-one::before {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: -3%;
+  height: 11%;
+  border-radius: 50%;
+  background: rgba(70, 104, 58, 0.24);
+}
+
+@keyframes stand-sway {
+  from {
+    transform: rotate(-1.8deg);
+  }
+  to {
+    transform: rotate(1.8deg) scaleY(1.025);
+  }
+}
+
+/* The front door: everybody on the meadow. */
+.cast {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.cast-one {
+  position: relative;
+  display: block;
+  transform-origin: 50% 100%;
+  animation: stand-sway 2.6s ease-in-out infinite alternate;
+}
+
+.cast-one svg {
+  display: block;
+  position: relative;
+  width: 100%;
+}
+
+.cast-lulu {
+  width: 42%;
+  z-index: 1;
+}
+
+.cast-coco {
+  width: 37%;
+  margin-left: -4%;
+  animation-duration: 3.1s;
+  animation-delay: -1s;
+}
+
+.cast-friend0,
+.cast-friend1 {
+  position: absolute;
+  bottom: -14%;
+  width: 29%;
+  z-index: 2;
+  animation-duration: 2.3s;
+}
+
+.cast-friend0 {
+  right: -4%;
+}
+
+.cast-friend1 {
+  left: -3%;
+  animation-delay: -0.8s;
+}

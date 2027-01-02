@@ -15,6 +15,9 @@ interface Props {
   unit: number
   gilded?: boolean[]
   lap?: boolean
+  /** What the flowers of this turn are worth; nothing is said about it when it is not given. */
+  points?: number
+  helperCame?: boolean
 }
 
 /** The flower next door opens first; a sleeping bud follows it. */
@@ -22,7 +25,7 @@ const WAKE_DELAY = 0.2
 
 /** What is left to see of a finished turn: the board already shows the result, so none of
  * this can hold up the next swipe. Everything ends invisible and is replaced next turn. */
-export function TurnEffects({ turnKey, plan, target, unit, gilded = [], lap = false }: Props) {
+export function TurnEffects({ turnKey, plan, target, unit, gilded = [], lap = false, points, helperCame = false }: Props) {
   const place = (cell: number) => ({ x: column(cell) * unit, y: row(cell) * unit })
   const blooms = plan.merges.filter((m) => m.kind === 'bloom')
   const many = flowersOf(plan) > 1
@@ -49,11 +52,13 @@ export function TurnEffects({ turnKey, plan, target, unit, gilded = [], lap = fa
       ))}
       {blooms.length > 0 && (
         <Praise
-          text={many ? S.bigPraise : golden ? S.goldenPraise : S.praise[turnKey % S.praise.length]}
+          text={helperCame ? S.helperCame : many ? S.bigPraise : golden ? S.goldenPraise : S.praise[turnKey % S.praise.length]}
           cell={blooms[0].at}
           unit={unit}
-          big={many}
+          big={many && !helperCame}
           golden={golden}
+          long={helperCame}
+          points={points}
         />
       )}
       {lap && !reducedMotion && <StarLap unit={unit} />}
@@ -197,19 +202,31 @@ function FlyAway({ x, y, unit }: Spot) {
   )
 }
 
-function Praise({ text, cell, unit, big, golden }: { text: string; cell: number; unit: number; big: boolean; golden: boolean }) {
+interface PraiseProps {
+  text: string
+  cell: number
+  unit: number
+  big: boolean
+  golden: boolean
+  /** Too many words for a place of their own over the flower. */
+  long: boolean
+  points?: number
+}
+
+function Praise({ text, cell, unit, big, golden, long, points }: PraiseProps) {
   // Kept inside the board: centred over the flower's column, but never beyond the edges.
-  const centre = Math.min(Math.max((column(cell) + 0.5) * unit, unit * 1.35), unit * 2.65)
+  const centre = long ? unit * 2 : Math.min(Math.max((column(cell) + 0.5) * unit, unit * 1.35), unit * 2.65)
   const top = Math.max(row(cell) * unit - unit * 0.35, 0)
   return (
     <motion.div
-      className={`effect praise${big ? ' big' : ''}${golden ? ' golden' : ''}`}
+      className={`effect praise${big ? ' big' : ''}${golden ? ' golden' : ''}${long ? ' long' : ''}`}
       style={{ width: unit * 2.4, x: centre - unit * 1.2 }}
       initial={{ y: top + unit * 0.4, scale: 0, opacity: 1 }}
       animate={{ y: [top + unit * 0.4, top, top, top - unit * 0.3], scale: [0, 1.2, 1, 1], opacity: [1, 1, 1, 0] }}
       transition={{ duration: 1.3, times: [0, 0.25, 0.75, 1], delay: 0.15 }}
     >
       {text}
+      {points !== undefined && <b>+{points}</b>}
     </motion.div>
   )
 }

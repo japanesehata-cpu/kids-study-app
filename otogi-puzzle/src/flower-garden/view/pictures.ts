@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { GUESTS } from '../rules/guests'
+import { PLACES, RESIDENTS, type ResidentId } from '../rules/residents'
 
-const NAMES = [
+/** Made for this game in Gemini and kept as they were. */
+const PNGS = [
   'lulu',
   'coco',
   'coco__cue',
@@ -14,19 +16,18 @@ const NAMES = [
   'hira',
   'rainbow',
   'sleeper',
-  'rabbit',
-  'bird',
-  'kitten',
-  'squirrel',
-  'fawn',
-  'unicorn',
   'note',
   'note__off',
   ...GUESTS,
 ] as const
-export type PictureName = (typeof NAMES)[number]
+/** The first residents, from before the others joined them. */
+const PNG_RESIDENTS: readonly ResidentId[] = ['rabbit', 'bird', 'kitten', 'squirrel', 'fawn', 'unicorn']
+const WEBPS = ['icon-home', 'icon-hand', 'icon-arrow', 'crown', ...PLACES] as const
+export type PictureName = (typeof PNGS)[number] | (typeof WEBPS)[number] | ResidentId
+const NAMES: readonly PictureName[] = [...PNGS, ...WEBPS, ...RESIDENTS]
+const isPng = (name: PictureName) => [...PNGS, ...PNG_RESIDENTS].some((other) => other === name)
 
-export const pictureSrc = (name: PictureName) => `${import.meta.env.BASE_URL}images/flower-garden/${name}.png`
+export const pictureSrc = (name: PictureName) => `${import.meta.env.BASE_URL}images/flower-garden/${name}.${isPng(name) ? 'png' : 'webp'}`
 
 const failed = new Set<PictureName>()
 const listeners = new Set<() => void>()

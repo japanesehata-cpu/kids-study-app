@@ -1,6 +1,7 @@
 import { CELL_COUNT, FIELDS, FIELD_ORDER, TWIST_SETS, TWIST_VALUES } from '../rules/fields'
-import { PLANTED_MAX, visitorCount, type Garden } from '../rules/garden'
+import { PLANTED_MAX, type Garden } from '../rules/garden'
 import { GUESTS, type GuestId } from '../rules/guests'
+import { arrivesAt } from '../rules/residents'
 import type { Board, Cells, FieldId, Piece, Twist } from '../rules/types'
 import { readJson, removeKey, writeJson } from '../../shared/storage'
 
@@ -18,8 +19,10 @@ export interface Save {
   lastTwists: Twist[]
   clearedFields: FieldId[]
   seenGuides: GuideId[]
-  /** How many garden visitors the child has already been told about. */
-  greetedVisitors: number
+  /** Of every field that has ended: what brings new residents to the garden. */
+  points: number
+  /** The highest score of each field. */
+  best: Partial<Record<FieldId, number>>
   /** The princesses who have come to a golden dance, in the order they were met. */
   metGuests: GuestId[]
   lastGuest: GuestId | null
@@ -35,7 +38,8 @@ export function emptySave(): Save {
     lastTwists: [],
     clearedFields: [],
     seenGuides: [],
-    greetedVisitors: 0,
+    points: 0,
+    best: {},
     metGuests: [],
     lastGuest: null,
     boards: {},
@@ -55,7 +59,7 @@ export function writeSave(save: Save): void {
   const boards = Object.fromEntries(
     Object.entries(save.boards).map(([field, b]) => [
       field,
-      { field: b.field, target: b.target, twists: b.twists, cells: b.cells.map((p) => p && strip(p)), next: strip(b.next), bloomed: b.bloomed, golden: b.golden, missed: b.missed },
+      { field: b.field, target: b.target, twists: b.twists, cells: b.cells.map((p) => p && strip(p)), next: strip(b.next), bloomed: b.bloomed, golden: b.golden, missed: b.missed, helper: b.helper },
     ]),
   )
   writeJson(SAVE_KEY, { ...save, boards })
@@ -101,7 +105,16 @@ function readBoard(field: FieldId, raw: unknown): Board | null {
   const next = readPiece(raw.next, target, CELL_COUNT + 1)
   if (!next || cells.every((p) => !p)) return null
   const golden = Array.from({ length: raw.bloomed }, (_, i) => isGolden(raw.golden, i))
-  return { field, target, twists: twistsOf(field, raw.twists), cells, next, bloomed: raw.bloomed, golden, missed: raw.missed === true, nextId: CELL_COUNT + 2 }
+  return { field, target, twists: twistsOf(field, raw.twists), cells, next, bloomed: raw.bloomed, golden, missed: raw.missed === true, helper: raw.helper === true, nextId: CELL_COUNT + 2 }
+}
+
+/** Before there were points, the first six came for this many flowers. */
+const CAME_FOR_FLOWERS = [5, 15, 30, 50, 80, 120]
+
+/** Nobody who already lives in the garden may be gone, and nobody new be there unannounced. */
+function pointsFromFlowers(total: number): number {
+  const here = CAME_FOR_FLOWERS.filter((at) => total >= at).length
+  return here > 0 ? arrivesAt(here - 1) : total * 10
 }
 
 /** Reads the save piece by piece: a damaged part goes back to its initial state without
@@ -131,8 +144,10 @@ export function loadSave(): Save {
     const total = isCount(raw.garden.total) ? raw.garden.total : 0
     save.garden = { total: Math.max(total, recent.length), recent, golden: flowers.map((f) => f.golden) }
   }
-  // Saves from before this was recorded: everyone already there counts as told.
-  const here = visitorCount(save.garden.total)
-  save.greetedVisitors = isCount(raw.greetedVisitors) ? Math.min(raw.greetedVisitors, here) : here
+  save.points = isCount(raw.points) ? raw.points : pointsFromFlowers(save.garden.total)
+  for (const field of FIELD_ORDER) {
+    const best = isRecord(raw.best) ? raw.best[field] : undefined
+    if (isCount(best) && best > 0) save.best[field] = best
+  }
   return save
 }

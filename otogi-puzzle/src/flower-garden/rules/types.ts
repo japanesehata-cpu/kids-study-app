@@ -27,6 +27,8 @@ export interface Board {
   golden: boolean[]
   /** A flower could have opened since the last one did, but the swipe went elsewhere. */
   missed: boolean
+  /** A butterfly is here, to help once when nothing can move any more. */
+  helper: boolean
   nextId: number
 }
 

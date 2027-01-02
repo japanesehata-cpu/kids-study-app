@@ -8,6 +8,7 @@ interface Props {
   width: number
   height: number
   clipPath?: string
+  preserveAspectRatio?: string
   /** Drawn instead when the picture cannot be loaded (docs/architecture.md 4). */
   children: ReactNode
 }

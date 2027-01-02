@@ -1,6 +1,7 @@
-import { CELL_COUNT, FIELDS, MAX_PER_TWIST, RESCUE_PICKS, TWIST_CHANCE, TWIST_VALUES, drawPetals, flowerGoal } from './fields'
+import { CELL_COUNT, FIELDS, MAX_PER_TWIST, RESCUE_PICKS, TWIST_CHANCE, TWIST_VALUES, drawPetals } from './fields'
 import { completesLap, gild, misses } from './golden'
 import { canMove, flowersOf, planMove } from './move'
+import { isFilled } from './score'
 import type { Board, Cells, Direction, FieldId, MovePlan, Piece, Rng, Twist } from './types'
 
 const pick = <T>(items: T[], rng: Rng): T => items[Math.floor(rng() * items.length)]
@@ -21,7 +22,7 @@ const emptyCells = (cells: Cells): number[] => cells.flatMap((p, cell) => (p ? [
 
 /** Sleeping buds can be all that is left, or shut a lone piece in a corner. An extra fairy
  * then joins, so that a board is only ever stuck when it is full and there are enough
- * pieces for the butterflies to take. Returns the next free id. */
+ * pieces for the butterfly to take. Returns the next free id. */
 function unlock(cells: Cells, field: FieldId, target: number, nextId: number, rng: Rng): number {
   let id = nextId
   for (let empty = emptyCells(cells); empty.length > 0 && !canMove(cells, target); empty = emptyCells(cells)) {
@@ -38,7 +39,7 @@ export function createBoard(field: FieldId, target: number, twists: Twist[], rng
   for (const twist of twists) cells[pick(emptyCells(cells), rng)] = newTwist(twist, id++, rng)
   id = unlock(cells, field, target, id, rng)
   const next = drawNext({ field, target, twists }, cells, id++, rng)
-  return { field, target, twists, cells, next, bloomed: 0, golden: [], missed: false, nextId: id }
+  return { field, target, twists, cells, next, bloomed: 0, golden: [], missed: false, helper: false, nextId: id }
 }
 
 export interface Turn {
@@ -61,11 +62,12 @@ export function playTurn(board: Board, dir: Direction, rng: Rng): Turn | null {
   const blooms = flowersOf(plan)
   const gilded = gild(board, plan)
   const golden = [...board.golden, ...gilded]
+  const lap = completesLap(board.golden, golden)
   return {
     plan,
     blooms,
     gilded,
-    lap: completesLap(board.golden, golden),
+    lap,
     board: {
       ...board,
       cells,
@@ -74,24 +76,26 @@ export function playTurn(board: Board, dir: Direction, rng: Rng): Turn | null {
       bloomed: board.bloomed + blooms,
       golden,
       missed: misses(board, plan),
+      helper: board.helper || lap,
     },
   }
 }
 
-export type Status = 'playing' | 'rescue' | 'complete'
+export type Status = 'playing' | 'rescue' | 'complete' | 'stuck'
 
 export function statusOf(board: Board): Status {
-  if (board.bloomed >= flowerGoal(board.field)) return 'complete'
-  return canMove(board.cells, board.target) ? 'playing' : 'rescue'
+  if (isFilled(board)) return 'complete'
+  if (canMove(board.cells, board.target)) return 'playing'
+  return board.helper ? 'rescue' : 'stuck'
 }
 
 /** Anyone awake can be taken for a walk. */
 export const canBeRescued = (piece: Piece | null): boolean => piece !== null && piece.kind !== 'sleeper'
 
-/** The butterflies take the chosen pieces away. Null unless exactly the right number of
- * different cells with someone awake was chosen. */
+/** The butterfly takes the chosen pieces away, and is gone with them. Null unless exactly the
+ * right number of different cells with someone awake was chosen. */
 export function rescue(board: Board, chosen: number[]): Board | null {
   const valid = new Set(chosen.filter((cell) => canBeRescued(board.cells[cell])))
   if (valid.size !== RESCUE_PICKS || chosen.length !== RESCUE_PICKS) return null
-  return { ...board, cells: board.cells.map((p, cell) => (valid.has(cell) ? null : p)), missed: false }
+  return { ...board, cells: board.cells.map((p, cell) => (valid.has(cell) ? null : p)), missed: false, helper: false }
 }

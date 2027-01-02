@@ -2,6 +2,8 @@ import { motion } from 'framer-motion'
 import { BigButton } from '../../shared/BigButton'
 import { setSoundOn, useSoundOn } from '../../shared/settings'
 import { FlowerArt } from './FlowerArt'
+import { GardenIcon } from './GardenIcon'
+import { IconArt } from './IconArt'
 import { Picture } from './Picture'
 import { S } from './strings'
 
@@ -33,7 +35,7 @@ export function PlayHeader({ target, bloomed, golden = [], goal, onHome, onField
     <header className="play-header">
       <div className="play-buttons">
         <BigButton className="icon" label={S.home} onClick={onHome}>
-          🏠
+          <IconArt icon="home" />
         </BigButton>
         <div className="target" aria-label={`${S.target} ${target}`}>
           <span className="target-flower">
@@ -46,7 +48,7 @@ export function PlayHeader({ target, bloomed, golden = [], goal, onHome, onField
         </div>
         <div className="play-side">
           <BigButton className="icon" label={S.fields} onClick={onFields}>
-            🌷
+            <GardenIcon />
           </BigButton>
           <BigButton className="icon" label={sound ? S.soundOn : S.soundOff} onClick={() => setSoundOn(!sound)}>
             <SoundArt on={sound} />

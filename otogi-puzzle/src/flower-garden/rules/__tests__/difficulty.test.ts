@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { canBeRescued, createBoard, playTurn, rescue, statusOf } from '../board'
 import { CELL_COUNT, FIELDS, FIELD_ORDER, SIZE, TWIST_SETS, drawPetals, maxPetals, pickTwists, targetsFor } from '../fields'
 import { earnsDance } from '../golden'
+import { scoreOf } from '../score'
 import { DIRECTIONS, combine, flowersOf, planMove } from '../move'
 import type { Board, Cells, Direction, FieldId, Rng, Twist } from '../types'
 import { seeded } from './helpers'
@@ -45,7 +46,7 @@ const choosing: Player = ({ cells, target }) => {
   return ORDER.reduce((best, dir) => (score(dir) > score(best) ? dir : best))
 }
 
-/** The share of games finished without ever needing the butterflies. */
+/** The share of games finished without a butterfly's help. */
 function unaided(player: Player, field: FieldId, twists: Twist[], target: number): number {
   let finished = 0
   for (let seed = 1; seed <= GAMES; seed++) {
@@ -57,6 +58,23 @@ function unaided(player: Player, field: FieldId, twists: Twist[], target: number
   return finished / GAMES
 }
 
+/** One game by the real rules, to its end. */
+function play(player: Player, field: FieldId, twists: Twist[], target: number, seed: number): Board {
+  const rng = seeded(seed)
+  let board = createBoard(field, target, twists, rng)
+  for (;;) {
+    const status = statusOf(board)
+    if (status === 'playing') board = playTurn(board, player(board, rng), rng)!.board
+    else if (status === 'rescue') board = rescue(board, board.cells.flatMap((piece, cell) => (canBeRescued(piece) ? [cell] : [])).slice(0, 2))!
+    else return board
+  }
+}
+
+/** Enough for an average: the differences looked for are large. */
+const SCORED = 100
+const averageScore = (player: Player, field: FieldId, twists: Twist[], target: number): number =>
+  Array.from({ length: SCORED }, (_, i) => scoreOf(play(player, field, twists, target, i + 1))).reduce((a, b) => a + b) / SCORED
+
 /** Swipes anywhere, whatever the board looks like. */
 const random: Player = ({ cells, target }, rng) => {
   const possible = DIRECTIONS.filter((dir) => planMove(cells, target, dir).moved)
@@ -67,7 +85,7 @@ const random: Player = ({ cells, target }, rng) => {
 const noticing: Player = (board, rng) =>
   DIRECTIONS.find((dir) => flowersOf(planMove(board.cells, board.target, dir)) > 0) ?? random(board, rng)
 
-/** The share of games, helped by the butterflies where needed, that end in the golden dance. */
+/** The share of games that would end in the golden dance if help always came. */
 function dances(player: Player, field: FieldId, twists: Twist[], target: number): number {
   let danced = 0
   for (let seed = 1; seed <= GAMES; seed++) {
@@ -97,6 +115,13 @@ describe.each(CASES)('%s with %j and magic number %i', (field, twists, target) =
 
   it('lets a child who picks partners finish without help', () => {
     expect(unaided(choosing, field, [...twists], target)).toBeGreaterThan(0.7)
+  })
+
+  it('is worth more than twice the points to a child who notices the flowers', () => {
+    const noticed = averageScore(noticing, field, [...twists], target)
+    expect(averageScore(random, field, [...twists], target)).toBeLessThan(noticed / 2)
+    expect(averageScore(blind, field, [...twists], target)).toBeLessThan(noticed / 2)
+    expect(averageScore(choosing, field, [...twists], target)).toBeGreaterThan(noticed * 0.95)
   })
 
   it('ends in the golden dance for a child who notices the flowers, seldom for one who does not look', () => {

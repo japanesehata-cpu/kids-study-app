@@ -6,7 +6,7 @@
     --insets: calc(max(12px, env(safe-area-inset-left)) + max(12px, env(safe-area-inset-right)));
     --gap: 14px;
     --board-size: min(
-      calc(100dvh - 22px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
+      calc(100dvh - 26px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
       calc(100vw - var(--insets) - 2 * (104px + var(--gap)))
     );
     /* The width of each side. */
@@ -57,7 +57,9 @@
     grid-area: buds;
     align-self: start;
     flex-wrap: wrap;
-    max-width: calc(var(--per-row) * var(--bud) + (var(--per-row) - 1) * 3px);
+    max-width: calc(var(--per-row) * var(--bud) + (var(--per-row) - 1) * 3px + 12px);
+    margin-top: 6px;
+    padding: 3px 6px;
     height: auto;
   }
 
@@ -67,12 +69,13 @@
 
   .buds,
   .bud {
-    --bud: min(30px, calc((var(--side) - 16px) / 5));
+    --bud: min(30px, calc((var(--side) - 26px) / 5));
   }
 
   .board {
     grid-area: board;
     align-self: start;
+    padding: 7px;
   }
 
   .praise {
@@ -163,101 +166,201 @@
     width: 21dvh;
   }
 
-  .garden {
-    display: grid;
-    grid-template: 'title meadow' 1fr 'go meadow' auto / 156px minmax(0, 1fr);
-    align-items: stretch;
-    gap: 0 14px;
+  .field-name {
+    font-size: min(20px, 3.1vw);
   }
 
-  .garden .title-row {
-    grid-area: title;
+  .field-name small {
+    font-size: 13px;
+  }
+
+  /* The signs leave the board for the corners beside the buttons. */
+  .field,
+  .signs {
+    display: contents;
+  }
+
+  .sign {
+    height: auto;
+    min-height: 34px;
+    border: 2px solid #b87f4e;
+    border-radius: 14px;
+  }
+
+  .score {
+    grid-area: home;
+    align-self: center;
+    justify-self: end;
     flex-direction: column;
-    align-items: flex-start;
+    justify-content: center;
+    padding: 4px 6px;
   }
 
-  .garden > .big-button {
-    grid-area: go;
+  .score small {
+    margin: 0;
+    font-size: 11px;
   }
 
-  .meadow {
-    grid-area: meadow;
+  .seat {
+    grid-area: fields;
+    align-self: end;
+    justify-self: end;
+    padding: 0 3px;
+    gap: 0;
+  }
+
+  .seat i::before {
+    font-size: 12px;
+  }
+
+  .seat-butterfly {
+    right: 2px;
+    bottom: 26px;
+    width: 38px;
+    height: 38px;
+  }
+
+  /* The ground fills the screen here; the picture would show hardly more than sky. */
+  .place,
+  .place.garden {
+    --top: calc(100dvh * 0.3 - var(--height) * 0.645);
+    --near: calc(100dvh - 92px);
+  }
+
+  .place.garden {
+    --top: calc(100dvh * 0.24 - var(--height) * 0.42);
+  }
+
+  .planted {
+    width: min(5%, 11dvh);
+  }
+
+  .friend {
+    width: 25dvh;
+  }
+
+  .friend.guest {
+    width: 21dvh;
+  }
+
+  .garden-foot {
+    flex-direction: row;
+    justify-content: space-between;
     max-width: none;
   }
 
-  /* By the height here: the rows lie closer together, and there is width to spare. */
-  .planted {
-    width: 9dvh;
+  .screen.garden .title-row {
+    max-width: none;
   }
 
-  /* Still wide enough for a small finger. */
-  .visitor.guest {
-    padding: 0 4px;
+  /* The sign on the right, everybody on the left. */
+  .overlay.result,
+  .overlay.arrival.garden {
+    background-position: 50% 33%;
   }
 
-  /* The dance on the left, all there is to read and to press on the right. */
-  .panel.finish {
+  .overlay.arrival:not(.garden) {
+    background-position: 50% 88%;
+  }
+
+  .overlay.result {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
     justify-items: center;
-    gap: 8px 14px;
-    width: min(100%, 640px);
+    gap: 6px 14px;
+    padding: 8px max(12px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 8px) max(12px, env(safe-area-inset-left));
   }
 
-  .finish .dancers {
-    grid-column: 1;
-    grid-row: 1 / 4;
+  .result-title {
+    grid-area: 1 / 1;
+    font-size: min(4.4vw, 32px);
   }
 
-  .finish .dancers:has(~ .visitor-news) {
-    grid-row: 1 / 3;
+  .result-title.one-line {
+    font-size: min(3.8vw, 30px);
   }
 
-  .finish .visitor-news {
-    grid-column: 1;
-    grid-row: 3;
-    max-width: 200px;
-    font-size: 15px;
+  .score-sign {
+    grid-area: 1 / 2 / 3 / 3;
+    padding: 6px 8px;
   }
 
-  .visitor-news span {
+  .total-number {
+    font-size: min(14dvh, 64px);
+  }
+
+  .total-crown {
+    left: 10px;
+    top: 6px;
     width: 15dvh;
   }
 
-  .finish .big,
-  .finish .bouquet {
-    grid-column: 2 / 4;
+  .best {
+    margin-bottom: 4px;
   }
 
-  /* Two rows here as well, like the buds. */
-  .finish .bouquet {
-    max-width: 210px;
+  .bouquet svg {
+    width: min(9dvh, 40px);
   }
 
-  .finish .bouquet > span {
-    width: 20%;
+  .dancers {
+    margin: 0;
+    grid-area: 2 / 1;
+    align-self: stretch;
+    max-height: none;
   }
 
-  .finish .big.one-line {
-    font-size: min(24px, 3.5vw);
+  .dancers > * {
+    height: min(100%, 24vw);
   }
 
-  .panel.finish .big-button {
-    grid-row: 3;
-    width: 100%;
-    padding: 0 6px;
+  .dancers.three > * {
+    height: min(100%, 17vw);
   }
 
-  .dancer {
-    width: 22dvh;
+  .coming {
+    grid-area: 3 / 1;
   }
 
-  .coco-dancer {
-    width: 19.6dvh;
+  .coming-one {
+    width: 20dvh;
   }
 
-  .guest-dancer svg {
-    height: 28.7dvh;
+  .coming-text {
+    width: 150px;
+    font-size: 15px;
+  }
+
+  .overlay.arrival {
+    display: grid;
+    grid-template: 1fr auto / 1fr 1fr;
+    align-items: center;
+    justify-items: center;
+    padding: 12px 24px calc(env(safe-area-inset-bottom) + 12px);
+  }
+
+  .arrival-words {
+    grid-column: 2;
+    min-height: 0;
+    font-size: min(8dvh, 32px);
+  }
+
+  .arrival-stage {
+    grid-area: 1 / 1 / 3 / 2;
+    width: min(40vw, 66dvh);
+    margin: 0;
+  }
+
+  .arrival > :last-child {
+    grid-area: 2 / 2;
+  }
+
+  .result-buttons {
+    grid-area: 3 / 2;
+  }
+
+  .result-buttons .big-button {
+    padding: 0 12px;
   }
 }

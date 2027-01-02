@@ -7,8 +7,8 @@ import type { Board, MovePlan } from './types'
 
 /** The share of a field's flowers that must be golden for the golden dance. */
 export const DANCE_SHARE = 0.8
-/** Every so many golden flowers in a row, stars run around the board. */
-const LAP_EVERY = 3
+/** Every so many golden flowers in a row, a butterfly comes to help. */
+export const LAP_EVERY = 3
 
 /** The flowers this swipe opens, golden or not: those of merging fairies first, then those of
  * woken buds. `board` is the one before the swipe. */
@@ -27,7 +27,7 @@ export function misses(board: Board, plan: MovePlan): boolean {
 }
 
 /** How many golden flowers there have been in a row, up to the latest. */
-const run = (golden: boolean[]): number => golden.length - 1 - golden.lastIndexOf(false)
+export const run = (golden: boolean[]): number => golden.length - 1 - golden.lastIndexOf(false)
 
 /** Whether the latest flowers completed another set of golden ones in a row. */
 export function completesLap(before: boolean[], after: boolean[]): boolean {

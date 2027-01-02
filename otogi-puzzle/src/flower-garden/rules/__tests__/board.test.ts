@@ -14,6 +14,7 @@ const boardOf = (values: Parameters<typeof cellsOf>, over: Partial<Board> = {}):
   bloomed: 0,
   golden: [],
   missed: false,
+  helper: false,
   nextId: 18,
   ...over,
 })
@@ -36,11 +37,20 @@ describe('playTurn', () => {
   })
 })
 
+it('brings a butterfly with the third golden flower in a row, and keeps her until she has helped', () => {
+  const bloom = (golden: boolean[], helper = false) => playTurn(boardOf([3, 7, ...Array(14).fill(0)], { bloomed: golden.length, golden, helper }), 'left', seeded(1))!.board.helper
+  expect(bloom([true])).toBe(false)
+  expect(bloom([true, true])).toBe(true)
+  expect(bloom([true, true, false])).toBe(false)
+  expect(bloom([false], true)).toBe(true)
+})
+
 describe('statusOf', () => {
   const stuck = Array(16).fill(6)
-  it('asks for a rescue only when nothing can move', () => {
-    expect(statusOf(boardOf(stuck))).toBe('rescue')
-    expect(statusOf(boardOf([4, ...stuck.slice(1)]))).toBe('playing')
+  it('ends when nothing can move, unless a butterfly is there to help', () => {
+    expect(statusOf(boardOf(stuck))).toBe('stuck')
+    expect(statusOf(boardOf(stuck, { helper: true }))).toBe('rescue')
+    expect(statusOf(boardOf([4, ...stuck.slice(1)], { helper: true }))).toBe('playing')
   })
   it('is complete rather than stuck when both happen at once', () => {
     expect(statusOf(boardOf(stuck, { bloomed: 10 }))).toBe('complete')
@@ -70,6 +80,9 @@ describe('rescue', () => {
         }
       }
     }
+  })
+  it('sends the butterfly away again', () => {
+    expect(rescue(boardOf(Array(16).fill(6), { helper: true }), [0, 1])!.helper).toBe(false)
   })
   it('refuses anything but two different pieces', () => {
     expect(rescue(stuck, [1])).toBeNull()
@@ -124,7 +137,7 @@ describe.each(PLAYED)('random play in %s with %j', (field, twists) => {
       let turns = 0
       while (statusOf(board) !== 'complete') {
         expect(++turns).toBeLessThan(1000)
-        if (statusOf(board) === 'rescue') {
+        if (statusOf(board) !== 'playing') {
           expect(board.cells.every(Boolean)).toBe(true)
           board = rescue(board, [Math.floor(rng() * 16), Math.floor(rng() * 16)]) ?? board
           continue

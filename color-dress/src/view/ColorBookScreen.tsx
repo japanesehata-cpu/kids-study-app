@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { BigButton } from '../lib/BigButton'
 import { BOOK, COLORS, dropsOf, type Color, type Mix } from '../rules/colors'
 import { loadSave } from '../state/save'
+import { Backdrop } from './Backdrop'
 import { DropArt } from './DropArt'
 import { Header } from './Header'
 import { IconArt } from './IconArt'
@@ -14,6 +15,7 @@ export function ColorBookScreen({ onHome }: { onHome: () => void }) {
   const [open, setOpen] = useState<Color | null>(null)
   return (
     <div className="screen book">
+      <Backdrop name="workshop" />
       <Header onHome={onHome} />
       <div className="colors">
         {BOOK.map((color) =>

@@ -1,5 +1,6 @@
 .start {
   justify-content: space-evenly;
+  isolation: isolate;
   overflow: hidden;
 }
 
@@ -8,42 +9,140 @@
 }
 
 .start h1 {
-  margin: 0;
-  font-size: min(7.4vw, 36px);
-  text-align: center;
-  color: var(--pink-deep);
-  /* Legible in front of the room too. */
-  -webkit-text-stroke: 8px #fff;
-  paint-order: stroke fill;
-  filter: drop-shadow(0 4px 5px var(--shadow));
-}
-
-.start-character {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 18px 34px;
-  border-radius: 48px;
+  gap: 2px;
+  margin: 0;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.start-whose {
+  color: var(--pink-deep);
+  font-size: min(8vw, 4.4dvh, 34px);
+  -webkit-text-stroke: 7px #fff;
+  paint-order: stroke fill;
+}
+
+/* Every letter dyed in another color. */
+.start-name {
+  display: flex;
+  font-size: min(12.6vw, 7dvh, 56px);
+  filter: drop-shadow(0 4px 0 rgba(150, 100, 140, 0.3));
+}
+
+.start-name span {
+  color: #e63946;
+  -webkit-text-stroke: 0.2em #fff;
+  paint-order: stroke fill;
+  animation: title-bob 2.8s ease-in-out infinite alternate;
+}
+
+.start-name span:nth-child(2) { color: #ef7d17; }
+.start-name span:nth-child(3) { color: #2f9e43; }
+.start-name span:nth-child(4) { color: #2b76d9; }
+.start-name span:nth-child(5) { color: #8138ad; }
+.start-name span:nth-child(6) { color: #dd4f9c; }
+.start-name span:nth-child(7) { color: #e0588d; }
+.start-name span:nth-child(2n) { animation-delay: -1.4s; }
+
+@keyframes title-bob {
+  from { transform: translateY(2px) rotate(-3deg); }
+  to { transform: translateY(-3px) rotate(3deg); }
+}
+
+.start-play {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2dvh;
+  width: 100%;
+  max-width: 440px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Coco in her workshop, drops of color in the air around her. */
+.start-scene {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: min(40dvh, 400px);
+}
+
+.start-scene::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -1%;
+  width: min(18dvh, 180px);
+  height: 6%;
+  border-radius: 50%;
+  background: rgba(122, 76, 46, 0.26);
+  translate: -50%;
 }
 
 .start-art {
+  position: relative;
+  z-index: 1;
   display: block;
-  height: min(42dvh, 400px);
+  height: 100%;
   aspect-ratio: 0.7;
   transform-origin: 50% 100%;
 }
 
-.start-play {
+.start-drop {
+  position: absolute;
+  width: min(14%, 7dvh);
+  animation: start-float 3s ease-in-out infinite;
+}
+
+.start-drop:nth-child(1) { left: 5%; top: 14%; rotate: -10deg; }
+.start-drop:nth-child(2) { right: 6%; top: 8%; rotate: 9deg; animation-delay: -0.9s; }
+.start-drop:nth-child(3) { left: 1%; bottom: 20%; rotate: 8deg; animation-delay: -1.7s; }
+.start-drop:nth-child(4) { right: 2%; bottom: 26%; rotate: -8deg; animation-delay: -2.3s; }
+
+@keyframes start-float {
+  50% { transform: translateY(-14%); }
+}
+
+.start-label {
+  flex: none;
   display: grid;
   place-items: center;
-  width: 130px;
-  height: 62px;
-  border-radius: 31px;
-  border: 3px solid var(--pink);
-  background: var(--pink-pale);
-  color: var(--pink-deep);
+  width: 190px;
+  height: 70px;
+  border-radius: 35px;
+  background: var(--pink-deep);
+  box-shadow: 0 5px 0 #b53f6e;
+  color: #fff;
   font-size: 30px;
+  animation: start-beckon 1.7s ease-in-out infinite;
+}
+
+@keyframes start-beckon {
+  0%, 70%, 100% { transform: scale(1); }
+  85% { transform: scale(1.06); }
+}
+
+.start-best {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: #b9650a;
+  -webkit-text-stroke: 5px #fff;
+  paint-order: stroke fill;
+}
+
+.start-best i {
+  width: 32px;
+  height: 26px;
 }
 
 .start-more {
@@ -64,7 +163,7 @@
   -webkit-text-stroke: 4px #fff;
   paint-order: stroke fill;
   font-size: min(11px, 3.1vw);
-  line-height: 1.7;
+  line-height: 1.6;
   text-align: center;
 }
 
@@ -74,7 +173,7 @@
 
 /* Quiet, for the parents, but legible on the picture. */
 .start-restart {
-  min-height: 60px;
+  min-height: 48px;
   background: none;
   box-shadow: none;
   color: var(--text);
@@ -139,29 +238,102 @@
   width: 150px;
 }
 
+/* Everything still has to stand apart from everything else. */
+@media (orientation: portrait) and (max-height: 620px) {
+  .start-play {
+    gap: 1.5dvh;
+  }
+
+  .start-scene {
+    height: 33dvh;
+  }
+
+  .start-label {
+    height: 56px;
+  }
+
+  .start-book {
+    height: 58px;
+    font-size: 32px;
+  }
+
+  .start-restart {
+    min-height: 44px;
+  }
+}
+
 @media (orientation: landscape) and (max-height: 500px) {
   .start {
-    flex-flow: row wrap;
-    justify-content: center;
-    align-content: space-evenly;
-    gap: 0 28px;
+    display: grid;
+    grid-template: auto 84px auto auto 1fr / 1.2fr 1fr;
+    justify-items: center;
+    align-items: center;
+    gap: 2px 20px;
   }
 
   .start h1 {
-    width: 100%;
-    font-size: 30px;
-  }
-
-  .start-character {
+    grid-area: 1 / 1 / 2 / 3;
     flex-direction: row;
-    padding: 8px 26px;
+    gap: 14px;
   }
 
-  .start-art {
-    height: 50dvh;
+  .start-whose {
+    font-size: 24px;
+  }
+
+  .start-name {
+    font-size: 36px;
+  }
+
+  /* The button itself reaches over both columns: the scene left, its label right. */
+  .start-play {
+    grid-area: 2 / 1 / 6 / 3;
+    align-self: stretch;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    align-items: center;
+    justify-items: center;
+    gap: 20px;
+    max-width: none;
+  }
+
+  .start-scene {
+    align-self: start;
+    max-width: 380px;
+    height: 62dvh;
+  }
+
+  .start-label {
+    align-self: start;
+    margin-top: 10px;
+    height: 62px;
+  }
+
+  .start-best {
+    grid-area: 5 / 1;
+    align-self: end;
+    z-index: 1;
+  }
+
+  .start-more {
+    grid-area: 3 / 2;
+    z-index: 1;
+  }
+
+  .start-book {
+    height: 60px;
+    font-size: 32px;
+  }
+
+  .start-restart {
+    grid-area: 4 / 2;
+    z-index: 1;
+    min-height: 44px;
   }
 
   .start-note {
-    width: 100%;
+    grid-area: 5 / 2;
+    align-self: start;
+    z-index: 1;
   }
 }

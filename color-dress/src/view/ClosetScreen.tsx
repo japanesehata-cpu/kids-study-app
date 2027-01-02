@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BigButton } from '../lib/BigButton'
 import { loadSave } from '../state/save'
+import { Backdrop } from './Backdrop'
 import { DressArt } from './DressArt'
 import { Header } from './Header'
 import { IconArt } from './IconArt'
@@ -16,6 +17,7 @@ export function ClosetScreen({ onHome }: { onHome: () => void }) {
   const shown = closet.slice(page * PAGE, (page + 1) * PAGE)
   return (
     <div className="screen closet">
+      <Backdrop name="workshop" />
       <Header onHome={onHome} />
       <div className="dresses">
         {Array.from({ length: PAGE }, (_, i) => (

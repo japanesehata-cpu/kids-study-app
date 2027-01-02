@@ -6,7 +6,7 @@ import { stubStorage } from '../../lib/__tests__/memoryStorage'
 import { BOOK, COLORS, type Drop, type Mix } from '../../rules/colors'
 import { noDishes, type Part } from '../../rules/orders'
 import { SAVE_KEY, emptySave, loadSave, type Dress, type Round, type Save } from '../../state/save'
-import { PART_NAMES, S, WEARER_NAMES } from '../strings'
+import { FRIEND_NAMES, PART_NAMES, S, WEARER_NAMES } from '../strings'
 
 let storage: Map<string, string>
 beforeEach(() => {
@@ -162,7 +162,7 @@ describe('help', () => {
 
 describe('her own dress and the ball', () => {
   const OWN: Round = { kind: 'own', wearer: 'coco', wish: { ribbon: '?', sleeves: '?', skirt: '?' }, shelf: [1, 0, 0, 1], dishes: { ribbon: ['red', 'blue'], sleeves: ['blue'], skirt: [] }, tries: 0 }
-  const guests: Dress[] = (['bob', 'braids', 'buns', 'waves', 'curls'] as const).map((wearer) => ({ wearer, colors: { skirt: 'pink' } }))
+  const guests: Dress[] = (['bob', 'braids', 'buns', 'waves', 'curls'] as const).map((wearer, i) => ({ wearer, colors: { skirt: 'pink' }, points: 50 + i * 10 }))
 
   it('is ready when it is left alone, and everybody dances', () => {
     open({ dressed: 5, level: 1, phase: 'own', round: OWN, guests })
@@ -176,11 +176,17 @@ describe('her own dress and the ball', () => {
     expect(loadSave().phase).toBe('own')
     wait(700)
     expect(loadSave()).toMatchObject({ phase: 'ball', round: null, closet: [{ ribbon: 'purple', sleeves: 'blue', skirt: 'pink' }] })
-    wait(6500)
-    for (const name of Object.values(WEARER_NAMES)) expect(button(name)).toBeTruthy()
-    wait(2400)
+    // First the points are counted, as long as she likes to look at them.
+    wait(20000)
+    expect(document.querySelector('.score-total')?.getAttribute('aria-label')).toBe('350てん')
+    expect(screen.getByText(S.record)).toBeTruthy()
+    press(S.dance)
+    wait(1000)
+    for (const name of [...Object.values(WEARER_NAMES), FRIEND_NAMES.strawberryFairy]) expect(button(name)).toBeTruthy()
+    expect(screen.getByText('いちごの ようせいが きたよ！')).toBeTruthy()
+    wait(3800)
     expect(document.querySelector('.gift')).toBeTruthy()
-    wait(9000)
+    wait(7000)
     // The next five, now with yellow.
     expect(loadSave()).toMatchObject({ phase: 'order', dressed: 5, guests: [] })
     expect(left()[2]).not.toBeNull()
@@ -194,7 +200,10 @@ describe('her own dress and the ball', () => {
   })
 
   it('goes on dancing as long as she touches them', () => {
-    open({ dressed: 10, phase: 'ball', guests })
+    open({ dressed: 10, phase: 'ball', guests, best: 900, beaten: 900 })
+    wait(4000)
+    expect(screen.getByText(S.best(900))).toBeTruthy()
+    press(S.dance)
     for (let i = 0; i < 4; i++) {
       wait(8000)
       fireEvent.pointerDown(button(WEARER_NAMES.bob))
@@ -214,6 +223,29 @@ it('shows no words but the names of colors', () => {
   const names = Object.values(COLORS).map(({ name }) => name as string)
   expect(words.sort()).toEqual(['あか', 'むらさき'])
   expect(words.every((word) => names.includes(word!))).toBe(true)
+})
+
+describe('the points', () => {
+  const ready: Round = { ...ROUND, shelf: [1, 0, 0, 0], dishes: { ribbon: ['red', 'red', 'blue', 'blue'], sleeves: [], skirt: ['yellow'] } }
+
+  it('pop up with the dress and add up on the tag', () => {
+    open({ ...AT, round: ready, row: 2, guests: [{ wearer: 'bob', colors: { skirt: 'pink' }, points: 90 }] })
+    expect(screen.getByRole('img', { name: '90てん' })).toBeTruthy()
+    choose('skirt')
+    pour('red')
+    expect(document.querySelector('.points')?.textContent).toBe('+120てん3かい れんぞく')
+    expect(screen.getByRole('img', { name: '210てん' })).toBeTruthy()
+  })
+
+  it('show their record on the start screen, once there is one', () => {
+    storage.set(SAVE_KEY, JSON.stringify({ ...emptySave(), best: 540 }))
+    render(<App />)
+    expect(screen.getByText('いちばん 540てん')).toBeTruthy()
+    cleanup()
+    storage.clear()
+    render(<App />)
+    expect(document.querySelector('.start-best')).toBeNull()
+  })
 })
 
 describe('the book of colors', () => {

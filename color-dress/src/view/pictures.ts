@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { DROPS } from '../rules/colors'
+import { FRIENDS } from '../rules/friends'
 import { PARTS } from '../rules/orders'
 import { WEARERS } from '../rules/people'
 
@@ -26,7 +27,8 @@ export function usePicture(name: string) {
 export const PICTURES = [
   ...WEARERS.flatMap((wearer) => [`wearer-${wearer}`, ...PARTS.map((part) => `area-${wearer}-${part}`)]),
   ...DROPS.map((drop) => `bottle-${drop}`),
-  'workshop', 'hall', 'flower',
+  'workshop', 'hall', 'flower', 'crown',
+  ...FRIENDS.map((friend) => `friend-${friend}`),
   ...ICONS.map((icon) => `icon-${icon}`),
 ]
 

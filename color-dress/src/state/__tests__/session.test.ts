@@ -126,11 +126,41 @@ describe('set after set', () => {
   })
 })
 
+describe('the points', () => {
+  const right = (save: Save) => add(add(save, 'skirt', 'red')!.save, 'skirt', 'yellow')!
+  const fresh = (more: Partial<Save> = {}) => at({ wish: { ribbon: 'purple', skirt: 'orange' }, shelf: [1, 0, 1, 0], dishes: { ...noDishes(), ribbon: ['red', 'blue'] } }, more)
+
+  it('give more the more dresses in a row are right at the first go', () => {
+    const first = right(fresh())
+    expect(first.score).toEqual({ row: 1, points: 40 + 20 })
+    expect(first.save).toMatchObject({ row: 1, guests: [{ points: 60 }] })
+    expect(right(fresh({ row: 6 })).score).toEqual({ row: 7, points: 40 + 140 })
+  })
+
+  it('begin the row again after "not yet", but count the drops all the same', () => {
+    const save = fresh({ row: 6 })
+    const wrong = add(add(save, 'ribbon', 'red')!.save, 'skirt', 'yellow')!
+    expect(wrong.outcome).toBe('notYet')
+    const back = take(wrong.save, 'ribbon', 2)!
+    const done = add(back, 'skirt', 'red')!
+    expect(done).toMatchObject({ outcome: 'done', score: { row: 0, points: 40 }, save: { row: 0 } })
+  })
+
+  it('leave the highest score of five dresses, and remember what it was before', () => {
+    const own: Round = { kind: 'own', wearer: 'coco', wish: { ribbon: '?', sleeves: '?', skirt: '?' }, shelf: [0, 0, 0, 0], dishes: { ribbon: ['red'], sleeves: ['blue'], skirt: ['white'] }, tries: 0 }
+    const guests = ([90, 120] as const).map((points, i) => ({ wearer: (['bob', 'buns'] as const)[i], colors: { skirt: 'pink' as const }, points }))
+    const at = (best: number): Save => finishOwn({ ...emptySave(), dressed: 5, phase: 'own', round: own, guests, best })!.save
+    expect(at(150)).toMatchObject({ best: 210, beaten: 150 })
+    expect(at(300)).toMatchObject({ best: 300, beaten: 300 })
+    expect(at(150).guests.at(-1)).toMatchObject({ wearer: 'coco', points: 0 })
+  })
+})
+
 describe('the record', () => {
   const KEPT = { dressed: 12, colors: { pink: [1, 0, 0, 1] as const }, closet: [{ ribbon: 'red', sleeves: 'sky', skirt: 'lemon' }] as const }
 
   it('comes back as it was', () => {
-    const save = at({ tries: 2, shelf: [2, 2, 1, 0], dishes: { ...noDishes(), ribbon: ['red'] } }, { ...KEPT, level: 3, streak: -1, last: { skirt: '?', ribbon: 'teal' }, guests: [{ wearer: 'bob', colors: { skirt: 'pink' } }] })
+    const save = at({ tries: 2, shelf: [2, 2, 1, 0], dishes: { ...noDishes(), ribbon: ['red'] } }, { ...KEPT, level: 3, streak: -1, last: { skirt: '?', ribbon: 'teal' }, guests: [{ wearer: 'bob', colors: { skirt: 'pink' }, points: 90 }], row: 4, best: 540, beaten: 300 })
     writeSave(save)
     expect(loadSave()).toEqual(save)
     eraseSave()
@@ -146,7 +176,7 @@ describe('the record', () => {
     ['far too many drops', { round: { ...ROUND, shelf: [900000, 2, 1, 0] } }],
     ['a round of another phase', { round: { ...ROUND, kind: 'own' } }],
     ['nobody to wear it', { round: { ...ROUND, wearer: 'ghost' } }],
-    ['broken numbers', { level: 99, streak: 7, last: 'pink', guests: 'all', round: 7 }],
+    ['broken numbers', { level: 99, streak: 7, last: 'pink', guests: 'all', round: 7, row: -1, best: 'many' }],
   ])('keeps the book and her dresses in spite of %s', (_, damage) => {
     storage.set(SAVE_KEY, JSON.stringify({ ...at({}, KEPT), ...damage }))
     const save = loadSave()

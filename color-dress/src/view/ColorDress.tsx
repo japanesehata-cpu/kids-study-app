@@ -1,16 +1,18 @@
-import { AnimatePresence } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { setSong } from '../lib/bgm'
 import { random } from '../lib/random'
 import { SET } from '../rules/people'
 import { loadSave, writeSave, type Save } from '../state/save'
-import { add, begin, finishOwn, hasYellow, nextSet, take } from '../state/session'
+import { add, begin, finishOwn, hasYellow, nextSet, pointsOf, take } from '../state/session'
 import { Backdrop } from './Backdrop'
 import { BallScene } from './BallScene'
 import { ClosetScreen } from './ClosetScreen'
 import { ColorBookScreen } from './ColorBookScreen'
 import { Header } from './Header'
 import { RoundScene } from './RoundScene'
+import { ScoreBoard } from './ScoreBoard'
+import { S } from './strings'
 import './color-dress.css'
 
 export type Screen = 'dress' | 'book' | 'closet'
@@ -43,16 +45,21 @@ function DressScreen({ onHome }: { onHome: () => void }) {
 
   const { phase, dressed, round, guests } = shown.save
   const atBall = phase === 'ball'
+  /** The points are counted before the dance begins. */
+  const [dancing, setDancing] = useState(false)
+  const isWorth = pointsOf(guests) > 0
+  const points = pointsOf(save.guests)
+  const waltz = atBall && (dancing || !isWorth)
   useEffect(() => {
-    setSong(atBall ? 'ball' : 'workshop')
+    setSong(waltz ? 'ball' : 'workshop')
     return () => setSong('workshop')
-  }, [atBall])
+  }, [waltz])
 
   return (
     <div className="screen dressing">
       <Backdrop name={atBall ? 'hall' : 'workshop'} />
       {/* Counted from the record: the mark lights up while she is still spinning. */}
-      <Header onHome={onHome} done={phase === 'order' ? save.dressed - Math.floor(dressed / SET) * SET : SET} />
+      <Header onHome={onHome} done={atBall ? undefined : phase === 'order' ? save.dressed - Math.floor(dressed / SET) * SET : SET} />
       <div className="scenes">
         {/* Not initial={false}: the hearts inside the first scene would not fly either. */}
         <AnimatePresence>
@@ -77,10 +84,11 @@ function DressScreen({ onHome }: { onHome: () => void }) {
               onDone={goOn}
             />
           ) : (
-            atBall && (
+            waltz && (
               <BallScene
-                key={shown.serial} guests={guests} gift={dressed === SET}
+                key={shown.serial} guests={guests} ball={Math.max(1, save.closet.length)} gift={dressed === SET}
                 onNext={() => {
+                  setDancing(false)
                   update(nextSet(latest.current))
                   goOn()
                 }}
@@ -88,6 +96,14 @@ function DressScreen({ onHome }: { onHome: () => void }) {
             )
           )}
         </AnimatePresence>
+        {/* Counted from the record too, while the dress is still being shown. */}
+        {!atBall && points > 0 && (
+          <motion.span key={points} className="score-sign" role="img" aria-label={`${points}${S.points}`} initial={{ scale: 1.35 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 320, damping: 11 }}>
+            <b>{points}</b>
+            <small>{S.points}</small>
+          </motion.span>
+        )}
+        {atBall && !waltz && <ScoreBoard guests={guests.filter(({ wearer }) => wearer !== 'coco')} beaten={shown.save.beaten} onDone={() => setDancing(true)} />}
       </div>
     </div>
   )

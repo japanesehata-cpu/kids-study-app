@@ -18,24 +18,36 @@
 }
 
 .steps {
+  position: relative;
   display: flex;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 24px;
-  background: rgba(255, 255, 255, 0.78);
+  gap: 5px;
+  padding: 9px 12px 2px;
+}
+
+/* The rail they hang on. */
+.steps::before {
+  content: '';
+  position: absolute;
+  inset: 2px 0 auto;
+  height: 9px;
+  border: 2px solid #8a5a3c;
+  border-radius: 6px;
+  background: #e2b07e;
 }
 
 .step {
-  font-size: 17px;
-  opacity: 0.3;
-  filter: grayscale(0.9);
+  position: relative;
+  font-size: 18px;
+  opacity: 0.45;
+  filter: grayscale(1) brightness(1.35);
+  transform-origin: 50% 0;
   transition: opacity 0.4s, filter 0.4s, transform 0.4s;
 }
 
 .step.done {
   opacity: 1;
   filter: none;
-  transform: scale(1.15);
+  transform: scale(1.14);
 }
 
 .backdrop {
@@ -282,15 +294,28 @@
   gap: 8px;
   width: min(100%, 440px);
   margin: 0 auto;
-  padding: 0 10px;
+  padding: 10px 10px 0;
 }
 
-.desk > :not(.new-colors) {
+/* The counter she stands behind, down to the edge of the screen. */
+.desk::before {
+  content: '';
+  position: absolute;
+  inset: 0 -100vw -100vh;
+  z-index: -1;
+  border-top: 3px solid #8a5a3c;
+  background: linear-gradient(180deg, #f8dcb8 0 7px, #d9a272 7px 11px, #f0cda3 11px 100%);
+  box-shadow: 0 -5px 10px rgba(120, 76, 50, 0.16);
+}
+
+.dish,
+.shelf {
   transition: opacity 0.4s;
 }
 
-.desk.resting > :not(.new-colors) {
-  opacity: 0.45;
+.resting > .dish,
+.resting > .shelf {
+  opacity: 0.4;
 }
 
 .dish {
@@ -299,10 +324,10 @@
   align-items: center;
   gap: 4px;
   padding: 7px 10px;
-  border: 3px solid #f0c9a0;
+  border: 3px solid #8a5a3c;
   border-radius: 30px;
   background: #fffaf3;
-  box-shadow: 0 4px 0 var(--shadow);
+  box-shadow: inset 0 -5px 0 #f3e2cf, 0 4px 0 rgba(122, 76, 46, 0.35);
 }
 
 /* The two colors touch each other, so that the eye can compare them. */
@@ -341,6 +366,11 @@
   text-align: center;
   -webkit-text-stroke: 4px #fff;
   paint-order: stroke fill;
+}
+
+/* Beside the small dress. */
+.swatch.wanted b {
+  left: 30px;
 }
 
 /* "This is the one on the card", on the far side from the other color. */
@@ -397,17 +427,28 @@
 .bottle {
   position: relative;
   display: grid;
-  grid-template: 1fr 22px / auto 1fr;
+  grid-template: 1fr 26px / auto 1fr;
   flex: 1;
   max-width: 110px;
   height: 104px;
-  padding: 5px 6px 4px;
+  padding: 0 4px;
   border: 0;
   border-radius: 22px;
-  background: #fff;
+  background: none;
   color: var(--text);
-  box-shadow: 0 4px 0 var(--shadow);
   transition: transform 0.08s;
+}
+
+/* Its shadow on the counter, and the paper label in front of it. */
+.bottle::before {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 23px;
+  height: 11px;
+  border-radius: 50%;
+  background: rgba(122, 76, 46, 0.28);
 }
 
 .bottle:active:not(:disabled) {
@@ -425,8 +466,10 @@
 }
 
 .bottle b {
-  min-width: 20px;
-  font: 700 22px/22px var(--font);
+  min-width: 26px;
+  border-radius: 9px 0 0 9px;
+  background: #fffaf0;
+  font: 800 21px/26px var(--font);
 }
 
 .left {
@@ -434,6 +477,8 @@
   flex-wrap: wrap;
   align-content: center;
   gap: 1px 2px;
+  border-radius: 0 9px 9px 0;
+  background: #fffaf0;
 }
 
 .left .drop-art {
@@ -463,17 +508,181 @@
 
 /* When it is done */
 .hearts {
+  /* As tall as she is, like .person. Her head is a fifth of that in every direction. */
+  --head: calc(min(100cqh, 130cqw) * 0.2);
   position: absolute;
   left: 50%;
-  top: 34%;
+  top: 22%;
   z-index: 2;
   pointer-events: none;
 }
 
 .hearts > * {
   position: absolute;
-  margin: -14px;
-  font-size: 20px;
+  display: grid;
+  place-items: center;
+  width: var(--head);
+  height: var(--head);
+  margin: calc(var(--head) / -2);
+  font-size: 21px;
+}
+
+.points {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  color: #d9680c;
+  font-weight: 800;
+  line-height: 1.1;
+  -webkit-text-stroke: 9px #fff;
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+
+.points b {
+  font-size: 68px;
+}
+
+.points small {
+  font-size: 28px;
+}
+
+.points span {
+  color: var(--pink-deep);
+  font-size: 26px;
+  -webkit-text-stroke-width: 7px;
+}
+
+/* What the dresses of this set are worth so far: a tag, across from the card. */
+.score-sign {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  padding: 3px 11px 4px;
+  border: 3px solid #8a5a3c;
+  border-radius: 14px;
+  background: #fff6df;
+  color: #d9680c;
+  font-weight: 800;
+  line-height: 1.15;
+  rotate: 3deg;
+  pointer-events: none;
+}
+
+.score-sign b {
+  font-size: 24px;
+}
+
+.score-sign small {
+  font-size: 13px;
+}
+
+/* The five dresses are counted */
+.score-place {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  padding: 0 14px;
+}
+
+.score-board {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 400px);
+  padding: 16px 12px 18px;
+  border: 4px solid #8a5a3c;
+  border-radius: 32px;
+  background: #fffaf3;
+  box-shadow: 0 8px 0 #d9b48e, 0 20px 24px rgba(90, 70, 50, 0.25);
+}
+
+.score-board p {
+  margin: 0;
+}
+
+.score-title {
+  font-size: min(6.2vw, 25px);
+  font-weight: 800;
+  color: var(--pink-deep);
+}
+
+.score-crown {
+  position: absolute;
+  left: -8px;
+  top: -38px;
+  width: clamp(54px, 9dvh, 78px);
+  height: clamp(48px, 8dvh, 68px);
+}
+
+.score-dresses {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+  margin: 8px 0 6px;
+}
+
+.score-dress {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+}
+
+.score-wearer {
+  position: relative;
+  display: block;
+  width: min(100%, 15dvh);
+  aspect-ratio: 0.7;
+}
+
+.score-dress b {
+  font-size: min(5.6vw, 22px);
+  color: #d9680c;
+}
+
+.score-total {
+  display: flex;
+  align-items: baseline;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.score-total b {
+  font-size: clamp(54px, 10.5dvh, 90px);
+  color: #e5810c;
+}
+
+.score-total small {
+  font-size: 24px;
+}
+
+.score-best {
+  min-height: 1.5em;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.score-best.record {
+  font-size: 23px;
+  line-height: 1.2;
+  color: var(--pink-deep);
+}
+
+.score-board .main {
+  margin-top: 10px;
+  min-width: 170px;
 }
 
 .new-colors {
@@ -524,7 +733,7 @@
 }
 
 .dancer {
-  --tall: min(42cqh, 64cqw);
+  --tall: min(37cqh, 62cqw);
   position: absolute;
   height: var(--tall);
   width: calc(var(--tall) * 0.7);
@@ -534,20 +743,69 @@
   background: none;
 }
 
-/* Three behind and three in front, Coco in the middle of these. */
+/* Three behind and three in front, Coco in the middle of these, and the friends before them. */
 .place-0 { left: 19%; top: 11%; }
-.place-1 { left: 50%; top: 6%; }
+.place-1 { left: 50%; top: 7%; }
 .place-2 { left: 81%; top: 11%; }
-.place-3 { left: 19%; bottom: 7%; }
-.place-4 { left: 81%; bottom: 7%; }
-.place-5 { left: 50%; bottom: 1%; }
+.place-3 { left: 19%; bottom: 17%; }
+.place-4 { left: 81%; bottom: 17%; }
+.place-5 { left: 50%; bottom: 13%; }
+
+.friend {
+  --tall: min(20cqh, 26cqw);
+  position: absolute;
+  bottom: 1.5%;
+  left: var(--at);
+  width: calc(var(--tall) * 0.8);
+  height: var(--tall);
+  margin-left: calc(var(--tall) * -0.4);
+}
+
+.friend-0 { --at: 50%; z-index: 1; }
+.friend-1 { --at: 31%; }
+.friend-2 { --at: 69%; }
+.friend-3 { --at: 12%; }
+.friend-4 { --at: 88%; }
+
+.friend-body {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* Who has just come stands in a light. */
+.friend-body.new::before {
+  content: '';
+  position: absolute;
+  inset: -12% -18%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 236, 150, 0.95), transparent);
+}
+
+.ball-news {
+  position: absolute;
+  inset: 0.5% 0 auto;
+  z-index: 3;
+  margin: 0;
+  color: var(--pink-deep);
+  font-size: min(5.8vw, 32px);
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  -webkit-text-stroke: 7px #fff;
+  paint-order: stroke fill;
+  pointer-events: none;
+}
 
 .gift {
   position: absolute;
   /* Between the rows, where it hides nobody's face. */
-  --tall: min(150px, 26cqh);
+  --tall: min(130px, 18cqh);
   left: 50%;
-  top: 45%;
+  top: 44%;
   z-index: 2;
   width: calc(var(--tall) * 0.87);
   height: var(--tall);
@@ -578,14 +836,21 @@
 }
 
 /* The book of colors */
+/* A page of the open book. */
 .colors {
+  position: relative;
   display: grid;
   grid-template: repeat(6, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr));
   flex: 1;
-  gap: min(8px, 1.8vw);
-  width: min(100%, 480px);
+  gap: min(6px, 1.4vw);
+  width: min(100% - 16px, 480px);
   min-height: 0;
-  padding: 4px min(12px, 2.4vw);
+  margin-bottom: 6px;
+  padding: 12px min(12px, 2.4vw);
+  border: 4px solid #8a5a3c;
+  border-radius: 26px;
+  background: linear-gradient(90deg, #f6e3c8, #fffaf0 7% 93%, #f6e3c8);
+  box-shadow: 0 6px 0 #d9b48e;
 }
 
 .color {
@@ -595,10 +860,12 @@
   min-height: 0;
   padding: 5px;
   border-radius: 20px;
+  background: none;
+  box-shadow: none;
 }
 
 span.color {
-  background: rgba(255, 255, 255, 0.5);
+  opacity: 0.55;
 }
 
 .color .drop-art {
@@ -644,29 +911,32 @@ span.color {
 }
 
 /* The rail of her own dresses */
+/* A cupboard with three boards, its doors wide open. */
 .dresses {
+  position: relative;
   display: grid;
   grid-template: repeat(3, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
   flex: 1;
-  gap: 10px;
-  width: min(100%, 560px);
+  width: min(100% - 20px, 560px);
   min-height: 0;
-  padding: 4px 12px;
+  padding: 6px 0 0;
+  overflow: hidden;
+  border: 5px solid #8a5a3c;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #e9c29a, #f7dfc2 24px, #f9e7d0);
+  box-shadow: 0 6px 0 #c79a70;
 }
 
 .hanger {
   position: relative;
-  border-radius: 26px;
-  background: rgba(255, 255, 255, 0.85);
+  border-bottom: 12px solid #d9a272;
+  background: linear-gradient(0deg, rgba(122, 76, 46, 0.2), transparent 12px);
+  box-shadow: inset 0 -3px 0 #8a5a3c;
   container-type: size;
 }
 
-.hanger.bare {
-  background: rgba(255, 255, 255, 0.45);
-}
-
 .hanger > .dress {
-  --tall: min(96cqh, 136cqw);
+  --tall: min(98cqh, 136cqw);
   inset: auto;
   left: 50%;
   top: 50%;
@@ -708,7 +978,12 @@ span.color {
   }
 
   .desk {
-    gap: 5px;
+    gap: 4px;
+    padding-top: 14px;
+  }
+
+  .points b {
+    font-size: 54px;
   }
 
   .dish {
@@ -727,6 +1002,15 @@ span.color {
   .bottle {
     height: 84px;
   }
+
+  .score-board {
+    padding: 10px 10px 12px;
+  }
+
+  .score-board .main {
+    min-height: 58px;
+    margin-top: 4px;
+  }
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
@@ -739,6 +1023,41 @@ span.color {
     width: 46%;
     max-width: 440px;
     margin: 0 20px 0 0;
+    padding-top: 0;
+  }
+
+  .desk::before {
+    inset: 0 -14px -100vh;
+    border: 3px solid #8a5a3c;
+    border-radius: 26px;
+    background: #f0cda3;
+  }
+
+  .score-sign {
+    right: 54%;
+  }
+
+  .score-board {
+    display: grid;
+    grid-template: auto 1fr auto auto / 1.35fr 1fr;
+    justify-items: center;
+    align-items: center;
+    column-gap: 10px;
+    width: min(100%, 600px);
+  }
+
+  .score-board > .score-title { grid-area: 1 / 1 / 2 / 3; }
+  .score-board > .score-dresses { grid-area: 2 / 1 / 5 / 2; }
+  .score-board > .score-total { grid-area: 2 / 2; }
+  .score-board > .score-best { grid-area: 3 / 2; }
+  .score-board > :last-child { grid-area: 4 / 2; }
+
+  .score-wearer {
+    width: min(100%, 24dvh);
+  }
+
+  .score-total b {
+    font-size: 56px;
   }
 
   .swatch i {
@@ -751,24 +1070,37 @@ span.color {
 
   .colors {
     grid-template: repeat(3, minmax(0, 1fr)) / repeat(10, minmax(0, 1fr));
-    width: min(100%, 800px);
+    width: min(100% - 20px, 800px);
   }
 
   .dresses {
     grid-template: minmax(0, 1fr) / repeat(6, minmax(0, 1fr));
-    width: min(100%, 860px);
+    width: min(100% - 20px, 860px);
   }
 
   .dancer {
-    --tall: min(76cqh, 22cqw);
+    --tall: min(68cqh, 22cqw);
   }
 
-  .place-0 { left: 10%; top: auto; bottom: 14%; }
-  .place-1 { left: 26%; top: auto; bottom: 4%; }
-  .place-5 { left: 42%; bottom: 10%; }
-  .place-2 { left: 58%; top: auto; bottom: 4%; }
-  .place-3 { left: 74%; bottom: 12%; }
-  .place-4 { left: 90%; bottom: 5%; }
+  .place-0 { left: 10%; top: auto; bottom: 25%; }
+  .place-1 { left: 26%; top: auto; bottom: 19%; }
+  .place-5 { left: 42%; bottom: 23%; }
+  .place-2 { left: 58%; top: auto; bottom: 19%; }
+  .place-3 { left: 74%; bottom: 25%; }
+  .place-4 { left: 90%; bottom: 20%; }
+
+  .friend {
+    --tall: 34cqh;
+  }
+
+  .friend-1 { --at: 34%; }
+  .friend-2 { --at: 66%; }
+  .friend-3 { --at: 18%; }
+  .friend-4 { --at: 82%; }
+
+  .ball-news {
+    font-size: 26px;
+  }
 
   .gift {
     --tall: 34cqh;

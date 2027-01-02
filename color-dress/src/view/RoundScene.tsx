@@ -3,6 +3,7 @@ import { useRef, useState, type CSSProperties } from 'react'
 import { usePress } from '../lib/usePress'
 import { colorOf, mixOf, type Color, type Drop } from '../rules/colors'
 import { nextTouch } from '../rules/hint'
+import type { Score } from '../rules/score'
 import { partsOf, wrongParts, type Part } from '../rules/orders'
 import type { DressColors, Round, Save } from '../state/save'
 import { isOwnReady, type Step } from '../state/session'
@@ -13,7 +14,7 @@ import { Hearts } from './Hearts'
 import { NewColors } from './NewColors'
 import { Shelf } from './Shelf'
 import { playBack, playChoose, playDone, playDrop, playFull, playNews, playNotYet } from './sounds'
-import { PART_NAMES } from './strings'
+import { PART_NAMES, S } from './strings'
 import { useIdleHint } from './useIdleHint'
 import { useLater } from './useLater'
 import { WishCard } from './WishCard'
@@ -55,7 +56,7 @@ export function RoundScene({ round: initial, yellow, teaching, first, onAdd, onT
   const [wrong, setWrong] = useState<readonly Part[]>([])
   const [wonders, setWonders] = useState(0)
   const [nudge, setNudge] = useState(false)
-  const [end, setEnd] = useState<{ stage: keyof typeof END_MS; colors: DressColors; news: readonly Color[] } | null>(null)
+  const [end, setEnd] = useState<{ stage: keyof typeof END_MS; colors: DressColors; news: readonly Color[]; score?: Score } | null>(null)
   // Also read between two drawings: a second finger must not pour into a dress that is done.
   const busy = useRef(false)
   const present = useIsPresent()
@@ -63,9 +64,9 @@ export function RoundScene({ round: initial, yellow, teaching, first, onAdd, onT
   const own = round.kind === 'own'
   const parts = partsOf(round.wish)
 
-  const finish = ({ colors = {}, news = [] }: Step) => {
+  const finish = ({ colors = {}, news = [], score }: Step) => {
     busy.current = true
-    setEnd({ stage: 'joy', colors, news })
+    setEnd({ stage: 'joy', colors, news, score })
     playDone()
   }
 
@@ -162,9 +163,23 @@ export function RoundScene({ round: initial, yellow, teaching, first, onAdd, onT
       <motion.div className={`desk${end ? ' resting' : ''}`} initial={first ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
         <Dish key={chosen} wanted={own ? null : (end ? end.colors[chosen] : round.wish[chosen]) ?? null} drops={round.dishes[chosen]} fresh={fresh} hint={touch?.on === 'dish' ? touch.index : null} refused={refused} busy={end !== null} onTake={takeBack} />
         <Shelf shelf={round.shelf} yellow={yellow} hint={touch?.on === 'bottle' ? touch.drop : null} hand={teaching} busy={end !== null} onPour={pour} />
+        {end?.stage === 'joy' && end.score && <Points {...end.score} />}
         {end?.stage === 'news' && <NewColors colors={end.news} />}
       </motion.div>
     </div>
+  )
+}
+
+/** What the dress was worth, and how many in a row were right at the first go. */
+function Points({ points, row }: Score) {
+  return (
+    <motion.span className="points" initial={{ scale: 0, y: 30 }} animate={{ scale: [0, 1.2, 1], y: 0 }} transition={{ duration: 0.45, delay: 0.25 }}>
+      <b>
+        +{points}
+        <small>{S.points}</small>
+      </b>
+      {row > 1 && <span>{S.inARow(row)}</span>}
+    </motion.span>
   )
 }
 

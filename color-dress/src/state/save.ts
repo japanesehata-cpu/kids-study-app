@@ -17,6 +17,8 @@ export type DressColors = Partial<Record<Part, Color>>
 export interface Dress {
   wearer: Wearer
   colors: DressColors
+  /** None for her own. */
+  points: number
 }
 
 export interface Save {
@@ -35,10 +37,15 @@ export interface Save {
   streak: number
   /** The wish of the dress before. */
   last: Wish
+  /** So many dresses in a row were right at the first go. */
+  row: number
+  /** The most points for five dresses, and the same as it was before this ball. */
+  best: number
+  beaten: number
 }
 
 export function emptySave(): Save {
-  return { version: 1, dressed: 0, phase: 'order', round: null, guests: [], colors: {}, closet: [], level: 0, streak: 0, last: {} }
+  return { version: 1, dressed: 0, phase: 'order', round: null, guests: [], colors: {}, closet: [], level: 0, streak: 0, last: {}, row: 0, best: 0, beaten: 0 }
 }
 
 export function writeSave(save: Save): void {
@@ -67,7 +74,7 @@ const readWish = (raw: unknown): Wish | null => readParts(raw, (v): v is Color |
 function readDress(raw: unknown): Dress | null {
   if (!isRecord(raw) || !isWearer(raw.wearer)) return null
   const colors = readParts(raw.colors, isColor)
-  return colors && { wearer: raw.wearer, colors }
+  return colors && { wearer: raw.wearer, colors, points: isCount(raw.points) ? raw.points : 0 }
 }
 
 /** A round that cannot be finished would hold her up for ever, so it is checked to the end. */
@@ -108,6 +115,7 @@ export function loadSave(): Save {
   if (Number.isInteger(raw.streak) && (raw.streak as number) < UP_AFTER && (raw.streak as number) > -DOWN_AFTER) save.streak = raw.streak as number
   save.guests = readList(raw.guests, readDress)
   save.last = readWish(raw.last) ?? {}
+  for (const count of ['row', 'best', 'beaten'] as const) if (isCount(raw[count])) save[count] = raw[count]
   if (raw.phase === 'own' || raw.phase === 'ball') save.phase = raw.phase
   save.round = readRound(raw.round, save.phase)
   return save

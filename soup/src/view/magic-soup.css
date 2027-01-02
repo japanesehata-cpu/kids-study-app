@@ -2,6 +2,38 @@
 .soup-castle {
   justify-content: space-between;
   gap: 6px;
+  overflow: hidden;
+  animation: soup-appear 0.35s;
+}
+
+/* From one room into the other, softly. */
+@keyframes soup-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Nobody stands stock-still. */
+@keyframes soup-breathe {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-1%) scale(0.994, 1.014);
+  }
+}
+
+.soup-princess-body > svg,
+.soup-resident-body .soup-friend-art > *,
+.soup-customer .soup-friend-art > * {
+  transform-origin: 50% 100%;
+  animation: soup-breathe 2.8s ease-in-out infinite;
+}
+
+.soup-resident:nth-child(2n) .soup-friend-art > *,
+.soup-customer .soup-friend-art > * {
+  animation-delay: -1.3s;
 }
 
 .soup-header {
@@ -17,7 +49,7 @@
  * worktop: at 64% of its height. The wall ends at 59.2%. */
 .soup-kitchen {
   --item: max(60px, min(20.5vw, 10.6dvh, 92px));
-  --under-pot: calc(env(safe-area-inset-bottom) + 30px + 3 * var(--item));
+  --under-pot: calc(env(safe-area-inset-bottom) + 36px + 3 * var(--item));
   --picture: max((100dvh - var(--under-pot)) / 0.64, var(--under-pot) / 0.36, 100vw / 0.5625);
   background-position: 50% calc(100dvh - var(--under-pot) - 0.64 * var(--picture));
   background-size: auto var(--picture);
@@ -262,19 +294,24 @@
   max-width: 420px;
 }
 
+/* The cupboard below the worktop, its doors open. */
 .soup-shelves {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  overflow: hidden;
+  border: 3px solid #9a6a4e;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #d9ac80, #f1d3ae 16px, #f7e1c4);
 }
 
 .soup-shelf {
   display: flex;
   justify-content: space-evenly;
+  box-sizing: content-box;
   height: var(--item);
-  border-radius: 20px;
-  background: var(--card);
-  box-shadow: 0 5px 0 var(--shadow);
+  border-bottom: 6px solid #d9a272;
+  background: linear-gradient(0deg, rgba(122, 76, 46, 0.22), transparent 14px);
+  box-shadow: inset 0 -2px 0 #9a6a4e;
 }
 
 .soup-item {
@@ -326,6 +363,27 @@
   height: 118px;
   padding: 10px 14px;
   border-radius: 36px;
+}
+
+.soup-to-castle {
+  display: grid;
+  place-items: center;
+  font-size: 62px;
+}
+
+.soup-next {
+  animation: soup-beckon 1.7s 1.5s ease-in-out infinite;
+}
+
+@keyframes soup-beckon {
+  0%,
+  70%,
+  100% {
+    transform: scale(1);
+  }
+  85% {
+    transform: scale(1.07);
+  }
 }
 
 /* The friend's arrival */
@@ -579,25 +637,23 @@
 }
 
 /* Castle */
+/* The whole screen is the room; the buttons float over it. */
 .soup-room {
-  position: relative;
-  flex: 1;
-  width: 100%;
-  max-width: 480px;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
+  isolation: isolate;
   container-type: size;
-  --resident: min(33vw, 19dvh, 150px);
-  --above: min(76px, 9dvh);
-  --below: min(68px, 8dvh);
-  border-radius: 36px;
+  --resident: min(36vw, 17dvh, 165px);
+  --above: calc(env(safe-area-inset-top) + 68px + min(76px, 9dvh));
+  --below: calc(env(safe-area-inset-bottom) + 130px + min(60px, 7dvh));
   background: #fff3f8;
-  box-shadow: 0 6px 0 var(--shadow);
 }
 
 .soup-room-art {
   position: absolute;
   inset: 0;
+  filter: hue-rotate(var(--hue));
 }
 
 /* The wall of the picture ends at 56.5% of its height, and does so a little above the feet of
@@ -618,7 +674,7 @@
 /* Inset by about half a friend, so that nobody can be lost over the edge. */
 .soup-floor {
   position: absolute;
-  inset: var(--above) 56px var(--below);
+  inset: var(--above) max(60px, 50% - 190px) var(--below);
 }
 
 .soup-seat {
@@ -627,11 +683,43 @@
   aspect-ratio: 1.25;
   /* Its lower edge is where the feet of a resident would be. */
   margin: calc(var(--resident) * 0.55 - clamp(76px, 12dvh, 96px) * 0.8) 0 0 calc(clamp(76px, 12dvh, 96px) / -2);
-  padding: 7px;
+  padding: 0;
   border: 0;
+  background: none;
+}
+
+.soup-seat > * {
+  position: absolute;
+  inset: -18% 19% 32%;
+  width: 62%;
+  height: 86%;
+}
+
+/* A cushion, with what somebody loves on top. */
+.soup-seat::before,
+.soup-seat::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 5px 0 var(--shadow);
+}
+
+.soup-seat::before {
+  inset: 34% 0 0;
+  border: 2.5px solid #a8867c;
+  background: radial-gradient(ellipse 62% 54% at 50% 38%, #ffe3ea 55%, #fbc3d2 58%, #f3a9bf);
+  box-shadow: 0 6px 6px rgba(110, 70, 110, 0.24);
+  filter: hue-rotate(var(--hue));
+}
+
+.soup-seat::after {
+  inset: 60% 45% 34%;
+  background: #d8809b;
+  filter: hue-rotate(var(--hue));
+}
+
+.soup-seat:has(*)::after {
+  display: none;
 }
 
 .soup-party {
@@ -648,8 +736,13 @@
   background: none;
 }
 
+.soup-resident-body {
+  position: relative;
+  display: block;
+}
+
 /* Stays on the floor while its owner jumps. */
-.soup-resident::before {
+.soup-resident-body::before {
   content: '';
   position: absolute;
   left: 16%;
@@ -661,6 +754,7 @@
 }
 
 .soup-castle-buttons {
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -681,6 +775,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .soup-princess-body > svg,
+  .soup-resident-body .soup-friend-art > *,
+  .soup-customer .soup-friend-art > *,
+  .soup-next,
   .soup-boil,
   .soup-dipped > * {
     animation: none;
@@ -698,7 +796,7 @@
   }
 
   .soup-kitchen {
-    --item: clamp(60px, calc((100dvh - 110px) / 3), 88px);
+    --item: clamp(60px, calc((100dvh - 122px) / 3), 88px);
     --under-pot: calc(env(safe-area-inset-bottom) + 12px);
   }
 
@@ -731,9 +829,17 @@
   }
 
   .soup-room {
-    --resident: 26dvh;
-    max-width: none;
-    height: 100%;
+    --resident: 27dvh;
+    --above: 74px;
+    --below: 52px;
+  }
+
+  .soup-floor {
+    inset: var(--above) 23% var(--below) 14%;
+  }
+
+  .soup-castle-buttons {
+    grid-column: 2;
   }
 
   .soup-castle-buttons {

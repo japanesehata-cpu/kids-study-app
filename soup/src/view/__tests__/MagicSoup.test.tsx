@@ -41,10 +41,35 @@ it('makes a whole soup with taps alone, each counted once', () => {
 
   // The way on appears only once the friend has arrived.
   expect(screen.queryByRole('button', { name: 'スープを つくる' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'おしろへ いく' })).toBeNull()
   act(() => vi.advanceTimersByTime(1600))
+  // Somebody new: first the rabbit moves into the castle.
+  tap(button('おしろへ いく'))
+  expect(button('うさぎ')).toBeTruthy()
   tap(button('スープを つくる'))
   tap(button('たまご'))
   expect(saved().pot).toEqual(['egg'])
+})
+
+it('shows only those moving in who have not lived in the castle yet', () => {
+  stored.set(SAVE_KEY, JSON.stringify({ ...emptySave(), friends: [resident], totalFriends: 1 }))
+  const { container } = render(<MagicSoup onHome={() => {}} />)
+  const cook = (treat: string) => {
+    for (const name of [treat, 'ほし', 'ほし']) tap(button(name))
+    times(5, () => tap(button('おなべ')))
+    act(() => vi.advanceTimersByTime(1600))
+  }
+  // The bear only changes clothes.
+  cook('はちみつ')
+  tap(button('スープを つくる'))
+  cook('ほね')
+  tap(button('おしろへ いく'))
+  expect(button('こいぬ')).toBeTruthy()
+  expect(container.querySelector('.soup-party')).not.toBeNull()
+  // Once only: after a look into another room, it is at home.
+  tap(button('まえの へや'))
+  tap(button('つぎの へや'))
+  expect(container.querySelector('.soup-party')).toBeNull()
 })
 
 it('stirs by drawing on the pot, and keeps what was stirred when the finger lifts', () => {
@@ -91,9 +116,9 @@ it('takes taps that slip, for the ingredients, the pot and the buttons', () => {
   slip(button('おなべ'))
   expect(saved().friends).toHaveLength(1)
   act(() => vi.advanceTimersByTime(1600))
-  slip(button('スープを つくる'))
+  slip(button('おしろへ いく'))
   act(() => vi.advanceTimersByTime(100))
-  expect(screen.queryByRole('button', { name: 'スープを つくる' })).toBeNull()
+  expect(button('うさぎ')).toBeTruthy()
 })
 
 it('lets one hand play while a finger of the other rests on the screen', () => {
@@ -288,6 +313,7 @@ it('paints the animal of the treat in the finery, and nobody else', () => {
   const pieces = [...container.querySelectorAll('.soup-arrival-friend > .soup-friend-art:first-child image')].map((i) => i.getAttribute('href')!.split('/').pop())
   expect(new Set(pieces)).toEqual(new Set(['flower.webp', 'crown.webp']))
   act(() => vi.advanceTimersByTime(1600))
+  tap(button('おしろへ いく'))
   tap(button('スープを つくる'))
   cook(['にんじん', 'ほし', 'ほし'])
   expect(shown()).toEqual(['friend-rabbit.webp'])

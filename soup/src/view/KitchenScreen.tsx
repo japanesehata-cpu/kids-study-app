@@ -40,6 +40,8 @@ interface Props {
   served: Served | null
   /** New on the shelves with this soup. */
   fresh: Ingredient[]
+  /** Somebody new is about to move into the castle. */
+  movesIn: boolean
   onAdd: (ingredient: Ingredient) => void
   onServe: () => void
   onNext: () => void
@@ -60,7 +62,7 @@ const centreOf = (el: Element | null) => {
   return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: 0, y: 0 }
 }
 
-export function KitchenScreen({ save, served, fresh, onAdd, onServe, onNext, onHome, onCastle }: Props) {
+export function KitchenScreen({ save, served, fresh, movesIn, onAdd, onServe, onNext, onHome, onCastle }: Props) {
   const potRef = useRef<HTMLButtonElement>(null)
   const [touches] = useState(createTouches)
   const flightKey = useRef(0)
@@ -124,6 +126,8 @@ export function KitchenScreen({ save, served, fresh, onAdd, onServe, onNext, onH
       </SoupHeader>
 
       <div className="soup-stage">
+        {/* Behind everybody: nothing may cover a face. */}
+        {served?.granted && <Hearts />}
         <motion.div
           className="soup-princess"
           animate={served?.granted ? { y: [0, -16, 0], rotate: [0, -5, 5, 0] } : { y: 0, rotate: 0 }}
@@ -155,8 +159,8 @@ export function KitchenScreen({ save, served, fresh, onAdd, onServe, onNext, onH
         </Shelves>
         {arrived && (
           <motion.div className="soup-next-place" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}>
-            <BigButton className="soup-again soup-next" label={S.kitchen} onClick={onNext}>
-              <PotArt pot={[]} stirred={0} />
+            <BigButton className={`soup-again soup-next${movesIn ? ' soup-to-castle' : ''}`} label={movesIn ? S.toCastle : S.kitchen} onClick={onNext}>
+              {movesIn ? <IconArt icon="castle" /> : <PotArt pot={[]} stirred={0} />}
             </BigButton>
           </motion.div>
         )}
@@ -330,6 +334,21 @@ function Customer({ species, happy }: { species: Special; happy: boolean }) {
   )
 }
 
+function Hearts() {
+  return [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+    <motion.span
+      key={i}
+      className="soup-heart"
+      style={{ left: `${1 + i * 13}%` }}
+      initial={{ y: 130, opacity: 0, scale: 0.4 }}
+      animate={{ y: -190, opacity: [0, 1, 1, 0], scale: 1 }}
+      transition={{ duration: 1.9, delay: 1.1 + (i % 4) * 0.22, repeat: 1 }}
+    >
+      <IconArt icon={i % 2 ? 'heart' : 'sparkle'} />
+    </motion.span>
+  ))
+}
+
 /** Steam, a shadow, and out jumps the friend, with what was in the soup below it. */
 function Arrival({ served }: { served: Served }) {
   const { friend, granted } = served
@@ -346,20 +365,6 @@ function Arrival({ served }: { served: Served }) {
           transition={{ duration: 1.1, delay: 0.1 + Math.abs(side) * 0.1 }}
         />
       ))}
-      {/* Behind the friend: nothing may cover the face. */}
-      {granted &&
-        [0, 1, 2, 3, 4, 5, 6].map((i) => (
-          <motion.span
-            key={i}
-            className="soup-heart"
-            style={{ left: `${8 + i * 13}%` }}
-            initial={{ y: 130, opacity: 0, scale: 0.4 }}
-            animate={{ y: -150, opacity: [0, 1, 1, 0], scale: 1 }}
-            transition={{ duration: 1.8, delay: 1.1 + (i % 4) * 0.22, repeat: 1 }}
-          >
-            <IconArt icon={i % 2 ? 'heart' : 'sparkle'} />
-          </motion.span>
-        ))}
       <motion.div
         className="soup-arrival-jump"
         initial={{ y: 120, scale: 0.2 }}

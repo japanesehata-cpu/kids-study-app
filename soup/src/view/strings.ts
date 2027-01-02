@@ -7,6 +7,7 @@ export const S = {
   app: 'まほうの スープやさん',
   play: 'あそぶ',
   castle: 'おしろ',
+  toCastle: 'おしろへ いく',
   home: 'おうち',
   kitchen: 'スープを つくる',
   pot: 'おなべ',

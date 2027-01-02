@@ -5,6 +5,7 @@ import { loadSave, writeSave, type Save } from '../state/save'
 import { addIngredient, placeFriend, serve, startSoup, type Served } from '../state/session'
 import { CastleScreen } from './CastleScreen'
 import { KitchenScreen } from './KitchenScreen'
+import type { Species } from '../rules/friends'
 import { playReveal } from './sounds'
 import './magic-soup.css'
 
@@ -23,6 +24,8 @@ export function MagicSoup({ start = 'kitchen', onHome }: { start?: Place; onHome
   const [save, setSave] = useState<Save>(first.save)
   const [served, setServed] = useState<Served | null>(null)
   const [fresh, setFresh] = useState<Ingredient[]>(first.fresh)
+  /** Who came out of this soup, or for it, and has never lived in the castle. */
+  const [newcomer, setNewcomer] = useState<Species | null>(null)
   // Two touches can arrive before React has drawn the first, so changes build on this and
   // not on the state of the last render.
   const latest = useRef(save)
@@ -40,6 +43,7 @@ export function MagicSoup({ start = 'kitchen', onHome }: { start?: Place; onHome
     const unseen = served || latest.current.pot.length > 0 ? [] : fresh.filter(isFinery)
     setFresh(next.fresh.length > 0 ? next.fresh : unseen)
     setServed(null)
+    setNewcomer(null)
     update(next.save)
     setView('kitchen')
   }
@@ -49,6 +53,7 @@ export function MagicSoup({ start = 'kitchen', onHome }: { start?: Place; onHome
       <CastleScreen
         friends={save.friends}
         shelf={save.shelf}
+        newcomer={newcomer}
         onPlace={(species, x, y) => update(placeFriend(latest.current, species, x, y))}
         onHome={onHome}
         onKitchen={nextSoup}
@@ -60,15 +65,19 @@ export function MagicSoup({ start = 'kitchen', onHome }: { start?: Place; onHome
       save={save}
       served={served}
       fresh={fresh}
+      movesIn={newcomer !== null}
       onAdd={(ingredient) => update(addIngredient(latest.current, ingredient))}
       onServe={() => {
+        const before = latest.current.friends
         const result = serve(latest.current)
         if (!result) return
+        const last = result.save.friends.at(-1)!.species
+        setNewcomer(before.some(({ species }) => species === last) ? null : last)
         update(result.save)
         setServed(result.served)
         playReveal(result.served.friend.species, result.served.granted)
       }}
-      onNext={nextSoup}
+      onNext={newcomer ? () => setView('castle') : nextSoup}
       onHome={onHome}
       onCastle={() => setView('castle')}
     />

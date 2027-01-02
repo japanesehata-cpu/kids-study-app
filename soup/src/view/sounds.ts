@@ -61,6 +61,13 @@ export function playCustomer(): void {
   playTones([14, 17, 14, 17].map((n, i) => bell(n, 0.35 + i * 0.13, 0.6, 0.07)))
 }
 
+/** Steps on the floor, and at the seat a hello that the others answer. */
+export function playMoveIn(species: Species, arrivesAt: number): void {
+  playTones([0, 1, 2, 3, 4].map((i) => ({ freq: 300 + (i % 2) * 60, to: 220, at: 0.1 + (i * arrivesAt) / 5, length: 0.07, volume: 0.07, type: 'triangle' as const })))
+  playTones(later(cryOf(species), arrivesAt))
+  playTones([5, 9, 12, 16].map((n, i) => bell(n, arrivesAt + 0.25 + i * 0.1, i === 3 ? 1.2 : 0.5, 0.09)))
+}
+
 /** Everybody in a full room of the castle dances. */
 export function playParty(): void {
   playTones([5, 7, 9, 12, 9, 12, 14].map((n, i) => bell(n, 0.3 + i * 0.13, 0.5, 0.09)))

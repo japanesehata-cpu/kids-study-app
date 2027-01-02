@@ -1,55 +1,159 @@
+/* The pot stands on the worktop, as in the kitchen (view/magic-soup.css): at 64% of the height of
+ * the picture. What is below fills a known height. */
 .start {
-  justify-content: space-evenly;
-  background-position: 50% 30%;
-  background-size: cover;
+  --under-pot: calc(env(safe-area-inset-bottom) + 252px);
+  --picture: max((100dvh - var(--under-pot)) / 0.64, var(--under-pot) / 0.36, 100vw / 0.5625);
+  justify-content: flex-end;
+  gap: 8px;
+  overflow: hidden;
+  background-position: 50% calc(100dvh - var(--under-pot) - 0.64 * var(--picture));
+  background-size: auto var(--picture);
+  background-repeat: no-repeat;
 }
 
 .start h1 {
-  margin: 0;
-  font-size: min(8.2vw, 40px);
-  text-align: center;
-  color: var(--pink-deep);
-  /* Legible in front of the window too. */
-  -webkit-text-stroke: 8px #fff;
-  paint-order: stroke fill;
-  filter: drop-shadow(0 4px 5px var(--shadow));
-}
-
-.start-character {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 26px 36px;
-  border-radius: 48px;
+  gap: 2px;
+  margin: 0 0 auto;
+  padding-top: 1dvh;
+  font-weight: 900;
+  line-height: 1.1;
 }
 
-.start-art {
-  display: block;
-  width: min(46vw, 19dvh, 190px);
+.start-whose {
+  color: var(--pink-deep);
+  font-size: min(8vw, 4.4dvh, 34px);
+  -webkit-text-stroke: 7px #fff;
+  paint-order: stroke fill;
+}
+
+/* As bright as what goes into the soup. */
+.start-name {
+  display: flex;
+  font-size: min(13.6vw, 7.6dvh, 60px);
+  filter: drop-shadow(0 4px 0 rgba(150, 100, 140, 0.3));
+}
+
+.start-name span {
+  color: #ef7d17;
+  -webkit-text-stroke: 0.2em #fff;
+  paint-order: stroke fill;
+  animation: title-bob 2.8s ease-in-out infinite alternate;
+}
+
+.start-name span:nth-child(3n + 2) { color: #e0588d; }
+.start-name span:nth-child(3n) { color: #3a93cf; }
+.start-name span:nth-child(2n) { animation-delay: -1.4s; }
+
+@keyframes title-bob {
+  from { transform: translateY(2px) rotate(-3deg); }
+  to { transform: translateY(-3px) rotate(3deg); }
 }
 
 .start-play {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  max-width: 440px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* ココ behind her pot, and what she cooks with in the air around her. */
+.start-scene {
+  --tall: min(100dvh - var(--under-pot) - env(safe-area-inset-top) - 17dvh, 96vw, 400px);
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--tall);
+}
+
+.start-princess {
+  position: absolute;
+  left: 50%;
+  bottom: 33%;
+  height: 68%;
+  aspect-ratio: 200 / 220;
+  margin-left: calc(var(--tall) * -0.31);
+  transform-origin: 50% 100%;
+}
+
+.start-princess > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.start-pot {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: calc(var(--tall) * 0.62);
+  aspect-ratio: 240 / 200;
+  translate: -50%;
+}
+
+.start-pot::before {
+  content: '';
+  position: absolute;
+  inset: auto 4% -4%;
+  height: 16%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(110, 70, 60, 0.4), rgba(110, 70, 60, 0));
+}
+
+.start-item {
+  position: absolute;
+  width: min(17%, calc(var(--tall) * 0.2));
+  aspect-ratio: 1;
+  animation: start-float 3s ease-in-out infinite;
+}
+
+.start-item:nth-child(1) { left: 3%; top: 20%; rotate: -10deg; }
+.start-item:nth-child(2) { right: 4%; top: 12%; rotate: 9deg; animation-delay: -0.9s; }
+.start-item:nth-child(3) { left: 1%; bottom: 20%; rotate: 8deg; animation-delay: -1.7s; }
+.start-item:nth-child(4) { right: 1%; bottom: 28%; rotate: -8deg; animation-delay: -2.3s; }
+
+@keyframes start-float {
+  50% { transform: translateY(-14%); }
+}
+
+.start-label {
+  flex: none;
   display: grid;
   place-items: center;
-  width: 130px;
-  height: 62px;
-  border-radius: 31px;
-  border: 3px solid var(--pink);
-  background: var(--pink-pale);
-  color: var(--pink-deep);
+  width: 190px;
+  height: 70px;
+  border-radius: 35px;
+  background: var(--pink-deep);
+  box-shadow: 0 5px 0 #b53f6e;
+  color: #fff;
   font-size: 30px;
+  animation: start-beckon 1.7s ease-in-out infinite;
+}
+
+@keyframes start-beckon {
+  0%, 70%, 100% { transform: scale(1); }
+  85% { transform: scale(1.06); }
 }
 
 .start-castle {
-  width: 84px;
+  flex: none;
+  width: 96px;
   height: 78px;
-  font-size: 42px;
+  margin-top: 6px;
+  font-size: 44px;
 }
 
 /* Quiet, for the parents, but legible on the picture. */
 .start-restart {
-  min-height: 60px;
+  flex: none;
+  min-height: 48px;
   background: none;
   box-shadow: none;
   color: var(--text);
@@ -116,23 +220,63 @@
 
 @media (orientation: landscape) and (max-height: 500px) {
   .start {
-    flex-flow: row wrap;
-    justify-content: center;
-    align-content: space-evenly;
-    gap: 0 40px;
+    --under-pot: calc(env(safe-area-inset-bottom) + 26px);
+    display: grid;
+    grid-template: auto 84px auto 1fr / 1.2fr 1fr;
+    justify-items: center;
+    align-items: center;
+    gap: 4px 20px;
   }
 
   .start h1 {
-    width: 100%;
-    font-size: 32px;
+    grid-area: 1 / 1 / 2 / 3;
+    flex-direction: row;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
   }
 
-  .start-character {
-    padding: 14px 30px;
-    gap: 8px;
+  .start-whose {
+    font-size: 24px;
   }
 
-  .start-art {
-    width: 22dvh;
+  .start-name {
+    font-size: 36px;
+  }
+
+  /* The button itself reaches over both columns: the scene left, its label right. */
+  .start-play {
+    grid-area: 2 / 1 / 5 / 3;
+    align-self: stretch;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    justify-items: center;
+    gap: 20px;
+    max-width: none;
+  }
+
+  .start-scene {
+    --tall: calc(100dvh - var(--under-pot) - 62px);
+    align-self: end;
+    max-width: 400px;
+    margin-bottom: 18px;
+  }
+
+  .start-label {
+    align-self: start;
+    margin-top: 10px;
+    height: 62px;
+  }
+
+  .start-castle {
+    grid-area: 3 / 2;
+    z-index: 1;
+    margin: 0;
+  }
+
+  .start-restart {
+    grid-area: 4 / 2;
+    align-self: start;
+    z-index: 1;
   }
 }

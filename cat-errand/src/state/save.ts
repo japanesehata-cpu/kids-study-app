@@ -9,12 +9,16 @@ export interface Save {
   version: 1
   /** Finished so far. The town, who asks and the difficulty follow from it. */
   rounds: number
+  /** So many errands in a row were settled by the first walk. */
+  row: number
+  /** The highest score of an errand. */
+  best: number
   round: Round | null
   /** The kinds whose round of practice is done. */
   practised: Kind[]
 }
 
-export const emptySave = (): Save => ({ version: 1, rounds: 0, round: null, practised: [] })
+export const emptySave = (): Save => ({ version: 1, rounds: 0, row: 0, best: 0, round: null, practised: [] })
 
 export function writeSave(save: Save): void {
   writeJson(SAVE_KEY, save)
@@ -59,5 +63,9 @@ function readRound(raw: unknown): Round | null {
 export function loadSave(): Save {
   const raw = readJson(SAVE_KEY)
   if (!isRecord(raw)) return emptySave()
-  return { version: 1, rounds: isCount(raw.rounds) ? raw.rounds : 0, round: readRound(raw.round), practised: KINDS.filter((kind) => Array.isArray(raw.practised) && raw.practised.includes(kind)) }
+  const count = (v: unknown) => (isCount(v) ? v : 0)
+  return {
+    version: 1, rounds: count(raw.rounds), row: count(raw.row), best: count(raw.best), round: readRound(raw.round),
+    practised: KINDS.filter((kind) => Array.isArray(raw.practised) && raw.practised.includes(kind)),
+  }
 }

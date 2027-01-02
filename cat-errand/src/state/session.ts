@@ -2,6 +2,7 @@ import { kindAfter, type Kind } from '../rules/level'
 import { practiceOf } from '../rules/practice'
 import type { Random } from '../rules/random'
 import { makeRound, runOf, type Round, type Run } from '../rules/round'
+import { scoreOf, type Score } from '../rules/score'
 import type { Save } from './save'
 
 const isKnown = (save: Save, kind: Kind) => kind === 'plain' || save.practised.includes(kind)
@@ -30,16 +31,27 @@ export function takeCard(save: Save, place: number): Save {
   return !round || (round.slots[place] ?? null) === null ? save : withSlot(save, round, place, null)
 }
 
+export interface Arrival {
+  score: Score
+  /** The highest score before this errand. */
+  best: number
+}
+
 /** The kitten starts. What will come of it is settled, and kept, at once. */
-export function launch(save: Save): { save: Save; run: Run } | null {
+export function launch(save: Save): { save: Save; run: Run; arrival: Arrival | null } | null {
   const { round } = save
   if (!round || round.slots.every((card) => card === null)) return null
   const run = runOf(round)
   if (run.arrived) {
     const practised = round.practice && !isKnown(save, round.kind) ? [...save.practised, round.kind] : save.practised
-    return { run, save: { ...save, rounds: save.rounds + 1, round: null, practised } }
+    const score = scoreOf(run, save.row)
+    return {
+      run,
+      save: { ...save, rounds: save.rounds + 1, row: score.row, best: Math.max(save.best, score.total), round: null, practised },
+      arrival: { score, best: save.best },
+    }
   }
   // To see first where a row goes wrong that was given like that is no try of the child's own.
   const asGiven = round.given !== null && round.slots.every((card, i) => card === round.given![i])
-  return { run, save: { ...save, round: { ...round, tries: round.tries + (asGiven ? 0 : 1) } } }
+  return { run, save: { ...save, row: asGiven ? save.row : 0, round: { ...round, tries: round.tries + (asGiven ? 0 : 1) } }, arrival: null }
 }

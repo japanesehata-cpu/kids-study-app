@@ -33,9 +33,10 @@ it('goes on from round to round, and comes back to every one as it was left', ()
     save = solved(save)
     writeSave(save)
     expect(loadSave()).toEqual(save)
-    const { run, save: next } = launch(save)!
+    const { run, save: next, arrival } = launch(save)!
     expect(run).toMatchObject({ arrived: true, first: true })
-    expect(next).toEqual({ version: 1, rounds: n + 1, round: null, practised: (['jump', 'ring', 'fix'] as const).filter((_, i) => n >= 4 + i * 2) })
+    expect(arrival!.score).toMatchObject({ row: n + 1, bonus: (n + 1) * 20 })
+    expect(next).toEqual({ version: 1, rounds: n + 1, row: n + 1, best: Math.max(save.best, arrival!.score.total), round: null, practised: (['jump', 'ring', 'fix'] as const).filter((_, i) => n >= 4 + i * 2) })
     save = next
   }
 })
@@ -93,12 +94,30 @@ it('keeps the row and counts the try when the kitten does not arrive', () => {
 })
 
 it('does not count a look at the row as it was given', () => {
-  const save = play({ ...emptySave(), rounds: 8, practised: ALL }, seeded(4))
+  const save = play({ ...emptySave(), rounds: 8, row: 3, practised: ALL }, seeded(4))
   const { run, save: next } = launch(save)!
   expect(run.arrived).toBe(false)
   expect(next.round!.tries).toBe(0)
+  expect(next.row).toBe(3)
   expect(launch(solved(next))!.run.first).toBe(true)
   expect(launch(takeCard(next, 0))!.save.round!.tries).toBe(1)
+})
+
+it('takes only the row away when the kitten does not arrive', () => {
+  const save = { ...play(emptySave(), seeded(1)), row: 4, best: 180 }
+  const straight = launch(solved(save))!.arrival!
+  expect(straight).toMatchObject({ best: 180, score: { row: 5, bonus: 100 } })
+  const tried = launch(layCard(save, 1))!
+  expect(tried.arrival).toBeNull()
+  expect(tried.save).toMatchObject({ row: 0, best: 180 })
+  const { arrival, save: next } = launch(solved(tried.save))!
+  expect(arrival!.score).toEqual({ way: straight.score.way, row: 0, bonus: 0, total: straight.score.way })
+  expect(next).toMatchObject({ rounds: 1, row: 0, best: 180 })
+})
+
+it('reads a record from before there were points', () => {
+  storage.set(SAVE_KEY, JSON.stringify({ version: 1, rounds: 9, round: null }))
+  expect(loadSave()).toEqual({ ...emptySave(), rounds: 9 })
 })
 
 it('keeps the town when the round is damaged', () => {
@@ -109,7 +128,7 @@ it('keeps the town when the round is damaged', () => {
     { ...round, given: null }, { ...round, slots: [] }, { ...round, ring: { from: 9, size: 2, times: 2 } }, { ...round, rocks: Array.from({ length: 16 }, (_, i) => i) },
   ]) {
     storage.set(SAVE_KEY, JSON.stringify({ ...save, round: bad }))
-    expect(loadSave()).toEqual({ version: 1, rounds: 8, round: null, practised: ALL })
+    expect(loadSave()).toEqual({ ...emptySave(), rounds: 8, practised: ALL })
   }
   storage.set(SAVE_KEY, JSON.stringify({ ...save, round: { ...round, slots: [1, 1, 'x'] } }))
   expect(loadSave().round!.slots).toEqual([1, null, null])

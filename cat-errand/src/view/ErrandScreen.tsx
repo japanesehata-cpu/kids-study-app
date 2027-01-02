@@ -3,6 +3,7 @@ import { BigButton } from '../lib/BigButton'
 import { friendAfter, giftsFor } from '../rules/town'
 import { hintOf, type Round, type Run } from '../rules/round'
 import { FieldArt } from './FieldArt'
+import { GiftArt } from './GiftArt'
 import { GuideHand, Hand } from './Hand'
 import { PictureArt } from './PictureArt'
 import { PlayHeader } from './PlayHeader'
@@ -18,6 +19,8 @@ interface Props {
   round: Round
   /** Finished before this one. */
   rounds: number
+  /** So many in a row were settled by the first walk. */
+  row: number
   onLay: (card: number) => void
   onTake: (place: number) => void
   /** Settles, and tells, what will come of it. */
@@ -27,7 +30,7 @@ interface Props {
 }
 
 /** One round. Give it a new key for the next. */
-export function ErrandScreen({ round, rounds, onLay, onTake, onLaunch, onArrive, onHome }: Props) {
+export function ErrandScreen({ round, rounds, row, onLay, onTake, onLaunch, onArrive, onHome }: Props) {
   const [trail, setTrail] = useState<number[]>([])
   const [mark, setMark] = useState<{ place: number; lap: number } | null>(null)
   const [full, setFull] = useState(0)
@@ -103,6 +106,7 @@ export function ErrandScreen({ round, rounds, onLay, onTake, onLaunch, onArrive,
         <SpellRow round={round} active={step?.slot ?? null} lap={step?.lap ?? 0} mark={mark} hint={hint && 'slot' in hint ? hint.slot : null} guide={guide && 'slot' in guide ? guide.slot : null} full={full} onTake={take}>
           <BigButton className={`go${ready && !walking ? '' : ' off'}`} onClick={go}>
             {S.go}
+            {row > 0 && <span className="go-row" role="img" aria-label={S.inARow(row)}><i><GiftArt gift="star" /></i>{row}</span>}
             <span className="go-star"><PictureArt name="wand" emoji="🪄" /></span>
             {shows && guide === null && <GuideHand />}
           </BigButton>

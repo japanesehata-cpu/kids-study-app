@@ -57,6 +57,13 @@ it('goes from the first touch to the town, and on to the next round', () => {
   expect(loadSave()).toMatchObject({ rounds: 1, round: null })
   wait(15000)
   expect(screen.getByRole('group', { name: 'おはな どおり' })).toBeTruthy()
+  // The points first; the street is still dark.
+  for (let i = 0; i < 4; i++) wait(800)
+  expect(screen.getByLabelText('40てん')).toBeTruthy()
+  expect(screen.getByText('しんきろく！')).toBeTruthy()
+  expect(document.querySelectorAll('.house.lit')).toHaveLength(0)
+  press('まちへ')
+  expect(screen.getByText('うさぎが きたよ！')).toBeTruthy()
   expect(screen.getAllByRole('button', { name: 'おともだち' })).toHaveLength(1)
   expect(document.querySelectorAll('.house.lit')).toHaveLength(1)
   expect(document.querySelector('.fireworks')).not.toBeNull()

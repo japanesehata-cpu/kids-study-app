@@ -71,6 +71,16 @@ export function playFlight(): void {
 }
 
 /** The windows light up, and the fireworks go off. */
+/** One more on the pile, a step higher each time. */
+export function playCount(step: number): void {
+  playTones([bell(5 + step * 2, 0, 0.5, 0.1), bell(12 + step * 2, 0.05, 0.4, 0.035)])
+}
+
+export function playTotal(record: boolean): void {
+  playTones([5, 7, 9].map((n, i) => bell(n, i * 0.09, 0.8, 0.09)))
+  if (record) playTones([12, 16, 19, 21, 24].map((n, i) => bell(n, 0.35 + i * 0.08, 0.9, 0.06)))
+}
+
 export function playArrival(): void {
   hushBgm(3.5)
   playTones([

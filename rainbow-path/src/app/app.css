@@ -120,6 +120,7 @@
 }
 
 .start-label {
+  flex: none;
   display: grid;
   place-items: center;
   width: 190px;
@@ -234,6 +235,29 @@
 .error-art {
   width: 150px;
   height: 170px;
+}
+
+/* Everything still has to stand apart from everything else. */
+@media (orientation: portrait) and (max-height: 620px) {
+  .start-play {
+    gap: 1.5dvh;
+  }
+
+  .start-scene {
+    height: 28dvh;
+  }
+
+  .start-label {
+    height: 60px;
+  }
+
+  .start-islands {
+    min-height: 56px;
+  }
+
+  .start-restart {
+    min-height: 44px;
+  }
 }
 
 @media (orientation: landscape) and (max-height: 500px) {

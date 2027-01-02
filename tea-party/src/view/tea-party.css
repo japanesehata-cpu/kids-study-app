@@ -224,7 +224,8 @@
 
 .effect-orbit {
   position: absolute;
-  inset: -8% -14%;
+  /* Round the manes and horns, which reach above the frame. */
+  inset: -18% -14% -8%;
   pointer-events: none;
 }
 

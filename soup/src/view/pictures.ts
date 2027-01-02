@@ -34,6 +34,9 @@ export function loadPictures(): void {
   if (kept.length > 0) return
   kept = [...POSES, 'pot', 'ladle', ...ICONS.map((icon) => `icon-${icon}`), 'kitchen', 'castle', ...INGREDIENTS, 'boot', ...FRIENDS].map((name) => {
     const image = new Image()
+    // Masks are asked for with CORS. Loaded in any other way, they would be fetched once more, and
+    // the animals would stand there without their colours until then.
+    if (name.endsWith('-areas')) image.crossOrigin = 'anonymous'
     image.src = pictureUrl(name)
     return image
   })

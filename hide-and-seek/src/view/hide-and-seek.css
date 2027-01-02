@@ -1,6 +1,87 @@
 .seek {
   background: #e9f7df 50% 100% / cover no-repeat;
   gap: 6px;
+  isolation: isolate;
+  animation: seek-appear 0.35s;
+}
+
+/* From one scene into the other, softly. */
+@keyframes seek-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Petals in the wind, and fireflies at night. */
+.drift {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.drift > span {
+  position: absolute;
+  left: calc(var(--at) * 1%);
+  top: -3%;
+  width: 13px;
+  height: 9px;
+  border-radius: 90% 10% 90% 20%;
+  background: #f9bccb;
+  box-shadow: inset -1px -1px 0 #e79aae;
+  animation: petal-fall 13s linear infinite;
+}
+
+.drift > span:nth-child(1) { --at: 12; animation-delay: -1s; }
+.drift > span:nth-child(2) { --at: 34; animation-delay: -9s; animation-duration: 16s; }
+.drift > span:nth-child(3) { --at: 55; animation-delay: -4s; }
+.drift > span:nth-child(4) { --at: 72; animation-delay: -12s; animation-duration: 17s; }
+.drift > span:nth-child(5) { --at: 90; animation-delay: -6s; }
+.drift > span:nth-child(6) { --at: 24; animation-delay: -6.5s; animation-duration: 15s; }
+.drift > span:nth-child(7) { --at: 82; animation-delay: -2.6s; animation-duration: 18s; }
+
+@keyframes petal-fall {
+  0% { transform: none; opacity: 0; }
+  6% { opacity: 1; }
+  30% { transform: translate(26px, 30dvh) rotate(190deg); }
+  60% { transform: translate(-16px, 60dvh) rotate(330deg); }
+  92% { opacity: 1; }
+  100% { transform: translate(20px, 104dvh) rotate(620deg); opacity: 0; }
+}
+
+.night .drift > span {
+  top: calc(22% + var(--at) * 0.45%);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #fff3a8;
+  box-shadow: 0 0 12px 5px rgba(255, 232, 120, 0.65);
+  animation: firefly 5.5s ease-in-out infinite;
+}
+
+.night .drift > span:nth-child(2n) { animation-duration: 7s; }
+
+@keyframes firefly {
+  0%, 100% { transform: none; opacity: 0.1; }
+  30% { transform: translate(14px, -22px); opacity: 1; }
+  60% { transform: translate(-10px, -38px); opacity: 0.35; }
+  80% { transform: translate(-18px, -12px); opacity: 1; }
+}
+
+/* Nobody stands stock-still. */
+@keyframes seek-breathe {
+  50% { transform: translateY(-1%) scale(0.994, 1.014); }
+}
+
+.visitor .friend-art,
+.seeker .princess-art {
+  transform-origin: 50% 100%;
+  animation: seek-breathe 2.8s ease-in-out infinite;
+}
+
+.seat:nth-child(2n) .friend-art,
+.seeker .princess-art {
+  animation-delay: -1.3s;
 }
 
 /* The same forest after dark: not so dark that it frightens. */
@@ -38,10 +119,15 @@
   position: relative;
   width: min(38px, 10vw);
   aspect-ratio: 1;
-  border: 3px solid #fff;
+  border: 3px dashed #f19ab8;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.82);
   overflow: hidden;
+}
+
+.face:not(:empty) {
+  border-style: solid;
+  background: #fff;
 }
 
 /* The head only. */
@@ -50,6 +136,12 @@
   left: -12%;
   top: -2%;
   width: 124%;
+  animation: face-in 0.6s 0.75s backwards;
+}
+
+@keyframes face-in {
+  from { transform: translateY(150%) scale(1.5); opacity: 0; }
+  60% { transform: translateY(-10%) scale(1.15); opacity: 1; }
 }
 
 /* The forest. */
@@ -124,6 +216,23 @@
   width: 100%;
   aspect-ratio: 3 / 2;
   cursor: pointer;
+  transform-origin: 50% 100%;
+  animation: cover-rise 0.45s backwards;
+}
+
+@keyframes cover-rise {
+  from { transform: scale(0.7, 0.2); opacity: 0; }
+  65% { transform: scale(0.97, 1.08); opacity: 1; }
+}
+
+/* What stands on the grass throws a shadow on it. */
+.place::before {
+  content: '';
+  position: absolute;
+  inset: auto 2% -3%;
+  height: 15%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(70, 105, 55, 0.34), rgba(70, 105, 55, 0));
 }
 
 .cover-body {
@@ -193,7 +302,7 @@
 
 .seeker {
   flex: none;
-  width: clamp(52px, 26vw - 32px, 96px);
+  width: clamp(52px, 57vw - 128px, 110px);
 }
 
 .bubble {
@@ -209,6 +318,16 @@
   border-radius: 30px;
   background: var(--card);
   box-shadow: 0 4px 0 var(--shadow);
+}
+
+/* Everything is found: only the way on is left. */
+.bubble.done {
+  background: none;
+  box-shadow: none;
+}
+
+.bubble.done::before {
+  content: none;
 }
 
 /* She has nothing to ask yet. */
@@ -244,10 +363,18 @@
 }
 
 .next {
-  width: 96px;
-  height: 80px;
-  background: var(--pink-pale);
-  font-size: 38px;
+  width: 124px;
+  height: 84px;
+  border-radius: 34px;
+  font-size: 42px;
+  animation: seek-beckon 1.7s 0.6s ease-in-out infinite;
+}
+
+@keyframes seek-beckon {
+  0%,
+  70%,
+  100% { transform: scale(1); }
+  85% { transform: scale(1.07); }
 }
 
 .petals {
@@ -298,7 +425,13 @@
   filter: drop-shadow(0 4px 5px var(--shadow));
 }
 
-/* もりの ひろば */
+/* もりの ひろば: the grass begins high up, so that everybody stands on it. */
+@media (orientation: portrait) {
+  .seek.plaza {
+    background-size: auto 130%;
+  }
+}
+
 .meadow {
   flex: 1;
   display: grid;
@@ -310,21 +443,58 @@
 }
 
 .seat {
+  --far: 1;
   position: relative;
   min-height: 0;
   container-type: size;
+}
+
+/* Further back, smaller. */
+.seat:nth-child(-n + 9) { --far: 0.97; }
+.seat:nth-child(-n + 6) { --far: 0.92; }
+.seat:nth-child(-n + 3) { --far: 0.86; }
+
+.seat[data-walking='true'] {
+  z-index: 2;
 }
 
 .seat .visitor {
   position: absolute;
   left: 50%;
   bottom: 0;
-  width: min(100cqw, 80cqh);
+  width: calc(min(100cqw, 80cqh) * var(--far));
   transform: translateX(-50%);
 }
 
-.stranger {
-  opacity: 0.28;
+/* On the grass under the feet. */
+.seat .visitor::before {
+  content: '';
+  position: absolute;
+  inset: auto 10% -4%;
+  height: 14%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(70, 105, 55, 0.42), rgba(70, 105, 55, 0));
+}
+
+.moving-in,
+.welcome {
+  position: absolute;
+  inset: 0;
+}
+
+.welcome {
+  pointer-events: none;
+}
+
+.welcome > span {
+  position: absolute;
+  top: 4%;
+  font-size: 20px;
+}
+
+.seat .stranger .friend-art {
+  opacity: 0.2;
+  animation: none;
 }
 
 .plaza-buttons {
@@ -376,6 +546,21 @@
   .panel-row {
     align-self: end;
   }
+
+  /* ばあ！ has the whole meadow, in two rows instead of three. */
+  .seek:has(.finale) {
+    grid-template-columns: minmax(0, 1fr) min(38vw, 260px);
+  }
+
+  .scene.finale {
+    --place: min(30cqw, 42cqh);
+  }
+
+  .finale .place:nth-child(1) { left: 17% !important; bottom: 47% !important; }
+  .finale .place:nth-child(2) { left: 50% !important; bottom: 47% !important; }
+  .finale .place:nth-child(3) { left: 83% !important; bottom: 47% !important; }
+  .finale .place:nth-child(4) { left: 33% !important; bottom: 4% !important; }
+  .finale .place:nth-child(5) { left: 67% !important; bottom: 4% !important; }
 
   .seeker {
     width: min(84px, 10vw);

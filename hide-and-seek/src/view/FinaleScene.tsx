@@ -66,7 +66,7 @@ export function FinaleScene({ party, games, onNext }: { party: Friend[]; games: 
         <span className="seeker">
           <PrincessArt mood={everybody ? 'joy' : hidden ? 'calm' : 'count'} />
         </span>
-        <div className={`bubble${everybody ? '' : ' gone'}`}>
+        <div className={`bubble done${everybody ? '' : ' gone'}`}>
           <BigButton className={`icon next${canGoOn ? '' : ' gone'}`} label={S.next} onClick={onNext}>
             <IconArt icon="arrow" />
           </BigButton>

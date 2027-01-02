@@ -3,7 +3,8 @@ import { random } from '../lib/random'
 import type { Friend } from '../rules/friends'
 import type { Round } from '../rules/rounds'
 import { loadSave, writeSave, type Save } from '../state/save'
-import { finishGame, guess, hide, isFinale } from '../state/session'
+import { finishGame, guess, hide, isFinale, newcomers } from '../state/session'
+import { Drift } from './Drift'
 import { FinaleScene } from './FinaleScene'
 import { forestStyle } from './pictures'
 import { PlazaScreen } from './PlazaScreen'
@@ -20,6 +21,8 @@ export function HideAndSeek({ start, onHome }: { start: Place; onHome: () => voi
   /** The round just won, which stays on screen until the arrow is pressed. */
   const [won, setWon] = useState<{ round: Round; atOnce: boolean } | null>(null)
   const [fresh, setFresh] = useState<Friend[]>([])
+  /** Who moves into the plaza today. */
+  const [moving, setMoving] = useState<Friend[]>([])
   const [serial, setSerial] = useState(0)
   // Two touches can arrive before React has drawn the first, so changes build on this and
   // not on the state of the last render.
@@ -41,9 +44,10 @@ export function HideAndSeek({ start, onHome }: { start: Place; onHome: () => voi
   if (place === 'plaza') {
     return (
       <PlazaScreen
-        met={save.met} fresh={fresh} onHome={onHome}
+        met={save.met} fresh={fresh} moving={moving} onHome={onHome}
         onPlay={() => {
           setFresh([])
+          setMoving([])
           setPlace('forest')
           goOn()
         }}
@@ -54,6 +58,7 @@ export function HideAndSeek({ start, onHome }: { start: Place; onHome: () => voi
   const night = round?.kind === 'shadow'
   return (
     <div className={`screen seek${night ? ' night' : ''}`} style={forestStyle}>
+      <Drift />
       <SeekHeader onHome={onHome} party={save.party} />
       {round ? (
         <RoundScene
@@ -77,6 +82,7 @@ export function HideAndSeek({ start, onHome }: { start: Place; onHome: () => voi
             key={serial} party={save.party} games={save.games}
             onNext={() => {
               setFresh(latest.current.party)
+              setMoving(newcomers(latest.current))
               update(finishGame(latest.current, random))
               setPlace('plaza')
             }}

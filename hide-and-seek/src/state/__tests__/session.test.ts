@@ -4,7 +4,7 @@ import { stubStorage } from '../../lib/__tests__/memoryStorage'
 import { seeded } from '../../lib/__tests__/seeded'
 import { ROUND_KINDS, type Round } from '../../rules/rounds'
 import { SAVE_KEY, emptySave, loadSave, writeSave } from '../save'
-import { finishGame, guess, hide, isFinale } from '../session'
+import { finishGame, guess, hide, isFinale, newcomers } from '../session'
 
 const round: Round = { kind: 'who', target: 'bear', friends: ['bear', 'lion', 'chick'], covers: ['bush'], part: 'top', tint: null, step: 0 }
 
@@ -26,6 +26,12 @@ it('judges the level by the first guess alone', () => {
   expect(missed.streak).toBe(-1)
   expect(guess(missed, 'chick').save).toMatchObject({ level: 2, streak: -1 })
   expect(guess(missed, 'bear').save).toMatchObject({ level: 2, streak: -1 })
+})
+
+it('tells who of this game had never been met before', () => {
+  expect(newcomers({ ...emptySave(), met: ['owl', 'bear', 'lion', 'chick'], party: ['lion', 'owl', 'chick'] })).toEqual(['lion', 'chick'])
+  expect(newcomers({ ...emptySave(), met: ['bear', 'lion'], party: ['bear'] })).toEqual([])
+  expect(newcomers({ ...emptySave(), met: ['bear', 'lion'], party: ['bear', 'lion'] })).toEqual(['bear', 'lion'])
 })
 
 it('plays game after game, finding five different friends in each', () => {

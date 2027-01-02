@@ -145,7 +145,7 @@ export function RoundScene({ round, opening, teaching, found, onGuess, onNext }:
         <span className="seeker">
           <PrincessArt mood={found ? 'joy' : phase === 'count' ? 'count' : 'calm'} />
         </span>
-        <div className="bubble">
+        <div className={`bubble${found ? ' done' : ''}`}>
           {found ? (
             <BigButton className={`icon next${canGoOn ? '' : ' gone'}`} label={S.next} onClick={onNext}>
               <IconArt icon="arrow" />

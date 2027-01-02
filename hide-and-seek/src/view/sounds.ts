@@ -47,6 +47,15 @@ export function playPop(index: number, friend: Friend): void {
   playCry(friend, 0.55)
 }
 
+/** Small hops over the grass, and a little bell on arriving. */
+export function playMoveIn(ms: number): void {
+  const steps = Math.round(ms / 225)
+  playTones([
+    ...Array.from({ length: steps }, (_, i) => ({ freq: 420 + i * 40, to: 560 + i * 40, at: i * 0.225, length: 0.07, volume: 0.06, type: 'triangle' as const })),
+    bell(12, ms / 1000, 0.5, 0.08), bell(14, ms / 1000 + 0.1, 0.7, 0.08),
+  ])
+}
+
 export function playDone(): void {
   hushBgm(2.6)
   playTones([7, 9, 10, 12, 14].map((n, i) => bell(n, i * 0.13, i === 4 ? 1.2 : 0.4, 0.1)))

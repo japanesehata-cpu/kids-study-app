@@ -33,6 +33,12 @@ export function guess(save: Save, friend: Friend): { save: Save; right: boolean 
   }
 }
 
+/** Those of this game who had never been met before: they are the last in `met`. */
+export function newcomers({ met, party }: Save): Friend[] {
+  const before = met.findLastIndex((friend) => !party.includes(friend))
+  return met.slice(before + 1)
+}
+
 /** After ばあ！ a new game can begin. */
 export function finishGame(save: Save, random: Random): Save {
   if (!isFinale(save)) return save

@@ -62,8 +62,14 @@ it('goes from the first tap through ばあ！ to the plaza by tapping alone', ()
   expect(document.querySelector('.confetti')).not.toBeNull()
   wait(2700)
   press('つぎへ')
+  // They all come for the first time, one after the other.
+  const strangers = () => screen.getAllByRole('button', { name: 'まだ あっていない こ' }).length
+  expect(strangers()).toBe(12)
+  for (let i = 1; i <= 5; i++) {
+    wait(1500)
+    expect(strangers()).toBe(12 - i)
+  }
   for (const friend of party) expect(button(FRIEND_NAMES[friend])).toBeTruthy()
-  expect(screen.getAllByRole('button', { name: 'まだ あっていない こ' })).toHaveLength(7)
   expect(loadSave()).toMatchObject({ games: 1, party: [], met: party })
   press('あそぶ')
   expect(loadSave().round).not.toBeNull()

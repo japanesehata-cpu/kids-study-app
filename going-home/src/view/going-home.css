@@ -1,0 +1,718 @@
+/* Sizes in the world are multiples of --u, one hundredth of the height of the cat
+   (motion/layout.ts). Everything between two stops fits into the stage. */
+.trip,
+.album {
+  padding-left: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.trip-header {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 0 12px;
+}
+
+.steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+@media (max-width: 340px) {
+  .steps {
+    gap: 4px;
+    padding: 6px 10px;
+  }
+}
+
+.step {
+  display: block;
+  font-size: 18px;
+  opacity: 0.28;
+  filter: grayscale(0.8);
+  transition: opacity 0.4s, filter 0.4s, transform 0.4s;
+}
+
+.step.done {
+  opacity: 1;
+  filter: none;
+  transform: scale(1.12);
+}
+
+.step.goal {
+  width: 38px;
+  height: 36px;
+  opacity: 0.75;
+  filter: none;
+}
+
+.step.goal.done {
+  opacity: 1;
+}
+
+/* Far away */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, #cdebfb, #fdf3e0 62%, #d9efc2 63%);
+}
+
+.backdrop > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 60%;
+}
+
+.backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: multiply;
+}
+
+.backdrop.evening::after {
+  background: linear-gradient(180deg, #ffc9d6, #ffe0b0 60%, #ffe9d0);
+}
+
+.backdrop.night::after {
+  background: linear-gradient(180deg, #8f93dd, #c3b4ee 60%, #cfcdf2);
+}
+
+/* The world */
+.scenes,
+.round {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.round {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* A layer of its own: the ground goes on behind the shelf. */
+.stage {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+
+.world {
+  --earth: #d0a57a;
+  --sea: #83c0da;
+  --u: min(calc(100cqw / var(--w)), calc(100cqh / 415));
+  position: absolute;
+  left: calc(50cqw - var(--u) * var(--w) / 2);
+  bottom: 22cqh;
+  width: calc(var(--u) * var(--w));
+  height: 0;
+}
+
+.world > * {
+  position: absolute;
+  display: block;
+}
+
+/* The picture is 150 deep. Under it the same earth goes on, as far as the screen does. */
+.ground {
+  height: calc(var(--u) * 900);
+  overflow: hidden;
+  z-index: 4;
+}
+
+.ground::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--u) * 145) calc(var(--u) * 4) 0;
+  border: solid #7c5048;
+  border-width: 0 calc(var(--u) * 1.8);
+  background: var(--earth);
+}
+
+.ground.plain {
+  background: linear-gradient(180deg, #a9dc8c calc(var(--u) * 14), #e3bf94 calc(var(--u) * 14));
+  border-radius: calc(var(--u) * 12) calc(var(--u) * 12) 0 0;
+}
+
+.seam {
+  z-index: 4;
+  width: calc(var(--u) * 18);
+  height: calc(var(--u) * 900);
+  background: var(--earth);
+}
+
+/* There is only one of her: she is already in the scene that comes. */
+.gone-by .cat > * {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.ground.plain::before {
+  content: none;
+}
+
+.ground > img {
+  position: absolute;
+  top: 0;
+  height: calc(var(--u) * 150);
+  width: auto;
+  max-width: none;
+}
+
+.from-left {
+  left: 0;
+}
+
+.from-right {
+  right: 0;
+}
+
+.from-middle {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.from-right.faded {
+  -webkit-mask-image: linear-gradient(90deg, transparent calc(100% - var(--u) * 78), #000 calc(100% - var(--u) * 38));
+  mask-image: linear-gradient(90deg, transparent calc(100% - var(--u) * 78), #000 calc(100% - var(--u) * 38));
+}
+
+.water {
+  z-index: 3;
+  height: calc(var(--u) * 900);
+  overflow: hidden;
+  background: linear-gradient(transparent calc(var(--u) * 80), var(--sea) 0);
+}
+
+.water.plain {
+  background: var(--sea);
+}
+
+.water > img {
+  display: block;
+  height: calc(var(--u) * 92);
+  width: auto;
+  max-width: none;
+  animation: drift 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(calc(var(--u) * -26));
+  }
+}
+
+.hole {
+  height: calc(var(--u) * 900);
+  background: linear-gradient(180deg, #b58a72, #7d5a5a calc(var(--u) * 60), #5d4656 calc(var(--u) * 130));
+}
+
+.rain {
+  overflow: hidden;
+}
+
+.rain > span {
+  position: absolute;
+  top: 0;
+  opacity: 0.85;
+  animation: fall 0.95s linear infinite;
+}
+
+@keyframes fall {
+  from {
+    top: -8%;
+  }
+
+  to {
+    top: 100%;
+  }
+}
+
+.cloud {
+  animation: hover 3.4s ease-in-out infinite alternate;
+}
+
+@keyframes hover {
+  to {
+    transform: translateY(calc(var(--u) * -6));
+  }
+}
+
+/* One place after the other, so that both are noticed. */
+.glow {
+  width: calc(var(--u) * 150);
+  height: calc(var(--u) * 150);
+  margin: 0 0 calc(var(--u) * -75) calc(var(--u) * -75);
+  border-radius: 50%;
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(#fff, rgba(255, 255, 255, 0.6) 45%, transparent 70%);
+  animation: glow 0.8s ease-in-out 0.9s;
+}
+
+.glow.nr2 {
+  animation-delay: 1.6s;
+}
+
+@keyframes glow {
+  50% {
+    opacity: 0.85;
+    transform: scale(1.15);
+  }
+}
+
+/* What moves. Its frame has no size: it is the point on which the thing stands. */
+.mover {
+  --grow: 0;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  z-index: 1;
+}
+
+.mover.cat {
+  z-index: 2;
+}
+
+/* The near side of what she sits in: below the rim in front of her. */
+.mover.over {
+  z-index: 3;
+}
+
+.over.boat .picture {
+  clip-path: polygon(0 10%, 9% 30%, 30% 43%, 60% 50%, 88% 38%, 100% 18%, 100% 100%, 0 100%);
+}
+
+.over.ring .picture {
+  clip-path: polygon(0 50%, 26% 47%, 33% 53%, 50% 56%, 67% 53%, 74% 47%, 100% 50%, 100% 100%, 0 100%);
+}
+
+/* Upside down: all of its roof, without the handle. */
+.over.umbrella .picture {
+  clip-path: polygon(0 0, 100% 0, 100% 52%, 0 52%);
+}
+
+.mover.cat[data-pose='hang'] {
+  transform-origin: 0 calc(var(--u) * -84);
+}
+
+/* A frame of 130, in which she stands 100 tall (scripts/prepare_pictures.py). */
+.cat-art {
+  position: absolute;
+  left: calc(var(--u) * -65);
+  bottom: 0;
+  width: calc(var(--u) * 130);
+  height: calc(var(--u) * 130);
+}
+
+.pose {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
+[data-pose='stand'] .stand,
+[data-pose='walk'] .walk,
+[data-pose='sit'] .sit,
+[data-pose='hang'] .hang,
+[data-pose='wet'] .wet,
+[data-pose='dizzy'] .dizzy,
+[data-pose='wonder'] .wonder,
+[data-pose='joy'] .joy {
+  visibility: visible;
+}
+
+.pose > .picture {
+  object-position: 50% 100%;
+}
+
+.leap {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+}
+
+/* y: '-22%' of this. */
+.leap {
+  width: 0;
+  height: calc(var(--u) * 100);
+}
+
+.cat-touch {
+  position: absolute;
+  left: calc(var(--u) * -45);
+  bottom: 0;
+  width: calc(var(--u) * 90);
+  height: calc(var(--u) * 100);
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.tool-art {
+  position: absolute;
+  bottom: 0;
+}
+
+.tool-art > .picture {
+  position: absolute;
+  inset: 0;
+  object-fit: fill;
+}
+
+.stalk {
+  position: absolute;
+  left: 50%;
+  width: calc(var(--u) * 74);
+  margin-left: calc(var(--u) * -37);
+  overflow: hidden;
+}
+
+/* It comes up out of the pot, its leaf first. */
+.stalk > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+
+.stalk .picture {
+  object-fit: fill;
+}
+
+.burst {
+  z-index: 6;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.burst > span {
+  position: absolute;
+  width: calc(var(--u) * 20);
+  height: calc(var(--u) * 20);
+  margin: calc(var(--u) * -10);
+}
+
+/* The tools */
+.shelf {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 10px calc(env(safe-area-inset-bottom) + 10px);
+  padding: 10px;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 5px 0 var(--shadow);
+  transition: transform 0.25s;
+}
+
+.shelf.busy {
+  transform: translateY(6px);
+}
+
+.shelf.busy .slot {
+  opacity: 0.5;
+}
+
+.slot {
+  flex: 1;
+  max-width: 124px;
+  height: clamp(76px, 15dvh, 116px);
+  border-radius: 22px;
+  background: var(--cell);
+  box-shadow: inset 0 2px 0 rgba(120, 160, 190, 0.18);
+  transition: opacity 0.25s;
+}
+
+.shelf .tool {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.shelf button.tool {
+  padding: 8px;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 3px 0 var(--shadow);
+  cursor: pointer;
+  transition: transform 0.08s;
+}
+
+.shelf button.tool:active {
+  transform: scale(0.94);
+}
+
+.shelf button.tool.hint {
+  animation: sway 0.9s ease-in-out infinite;
+}
+
+@keyframes sway {
+  25% {
+    transform: rotate(-5deg);
+  }
+
+  75% {
+    transform: rotate(5deg);
+  }
+}
+
+.guide-hand {
+  position: absolute;
+  top: 46%;
+  margin-left: -6px;
+  font-size: 40px;
+  z-index: 4;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 3px var(--shadow));
+}
+
+/* A way across as a photo */
+.photo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+/* Only what matters, as near as it goes with the balloons still in sight. */
+.photo .world {
+  --u: min(calc(100cqw / 250), calc(100cqh / 480));
+}
+
+.photo .rain > span,
+.photo .water > img,
+.photo .cloud {
+  animation: none;
+}
+
+.photo .rain > span {
+  top: auto;
+}
+
+.photo .rain > span:nth-child(4n) {
+  top: 12%;
+}
+
+.photo .rain > span:nth-child(4n + 1) {
+  top: 38%;
+}
+
+.photo .rain > span:nth-child(4n + 2) {
+  top: 62%;
+}
+
+.photo .rain > span:nth-child(4n + 3) {
+  top: 84%;
+}
+
+.photo.unknown {
+  opacity: 0.4;
+  filter: grayscale(0.7);
+}
+
+.new-photo {
+  position: absolute;
+  z-index: 5;
+  top: 4%;
+  left: 50%;
+  width: min(42cqw, 46cqh);
+  height: min(42cqw, 46cqh);
+  margin-left: calc(min(42cqw, 46cqh) / -2);
+  border: 7px solid #fff;
+  border-bottom-width: 16px;
+  border-radius: 16px;
+  box-shadow: 0 0 0 5px rgba(255, 228, 140, 0.9), 0 8px 18px var(--shadow);
+  pointer-events: none;
+}
+
+/* At home */
+.house {
+  left: calc(var(--u) * 164);
+  bottom: calc(var(--u) * -4);
+  width: calc(var(--u) * 190);
+  height: calc(var(--u) * 190);
+}
+
+.house > .picture {
+  position: relative;
+  object-position: 50% 100%;
+}
+
+.shine {
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(rgba(255, 236, 160, 0.95), rgba(255, 226, 140, 0.5) 45%, transparent 70%);
+  transition: opacity 1s;
+}
+
+.together .shine {
+  opacity: 1;
+}
+
+.mama {
+  z-index: 2;
+  bottom: 0;
+  width: 0;
+  height: calc(var(--u) * 142);
+}
+
+.mama > *,
+.hug > * {
+  position: absolute;
+  left: calc(var(--u) * -75);
+  bottom: 0;
+  width: calc(var(--u) * 150);
+  height: 100%;
+}
+
+/* She kneels, and the grass hides where her picture ends. */
+.mama .hug {
+  bottom: calc(var(--u) * -6);
+  display: block;
+  transform-origin: 50% 100%;
+}
+
+.hug > * {
+  left: 0;
+}
+
+.mama .picture {
+  object-position: 50% 100%;
+}
+
+.gift {
+  position: absolute;
+  z-index: 5;
+  top: 2%;
+  left: 50%;
+  width: min(40cqw, 42cqh);
+  height: min(40cqw, 42cqh);
+  margin-left: calc(min(40cqw, 42cqh) / -2);
+  padding: 20px;
+  border-radius: 50%;
+  background: radial-gradient(#fff 55%, rgba(255, 240, 180, 0.9));
+  box-shadow: 0 0 0 6px rgba(255, 228, 140, 0.9), 0 8px 18px var(--shadow);
+}
+
+.gift > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The album */
+.album {
+  background: linear-gradient(180deg, #ffe9f2, #fdf3e0);
+}
+
+.photos {
+  flex: 1;
+  display: grid;
+  grid-template: repeat(4, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  width: min(100%, 62dvh);
+  min-height: 0;
+  padding: 12px 12px calc(env(safe-area-inset-bottom) + 14px);
+}
+
+.frame,
+.big-button.frame {
+  position: relative;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0;
+  border: 5px solid #fff;
+  border-radius: 16px;
+  background: var(--cell);
+  box-shadow: 0 4px 0 var(--shadow);
+}
+
+.overlay.replay {
+  z-index: 10;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.replay-card {
+  position: relative;
+  display: flex;
+  width: min(92vw, 64dvh, 420px);
+  aspect-ratio: 0.9;
+  overflow: hidden;
+  border: 9px solid #fff;
+  border-radius: 28px;
+  box-shadow: 0 8px 0 var(--shadow);
+}
+
+.petals {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.petals > span {
+  position: absolute;
+  top: 0;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .round {
+    flex-direction: row;
+  }
+
+  .shelf {
+    flex-flow: column;
+    align-self: center;
+    gap: 8px;
+    margin: 0 calc(env(safe-area-inset-right) + 8px) 8px 0;
+  }
+
+  .slot {
+    flex: none;
+    width: 74px;
+    height: 66px;
+  }
+
+  .photos {
+    grid-template: repeat(2, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .guide-hand {
+    display: none;
+  }
+}

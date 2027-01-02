@@ -1,0 +1,26 @@
+# 絵の指示文
+
+Web 版の Gemini に、スープやさんのココと、ほかのアプリのねこや家などを並べた見本を渡し、同じチャットの中で、子ねこ、道具、地面、水と雲、おうち、背景の順に頼む。背景を消す絵は、その絵に使わない色（子ねこと、水と雲は純粋な緑、ほかは純粋な青）の上に描いてもらう。できた絵は [`prepare_pictures.py`](./prepare_pictures.py) で切り分けて仕上げる。
+
+## 1. 子ねこ（`kittens`）
+> Create an image. In exactly the same art style as the attached picture, with clean brown outlines, soft pastel cel shading and big brown eyes, draw a sheet of eight separate pictures in a grid of 4 columns and 2 rows with wide gaps, each centered in its cell. All show the same small cream kitten with pale orange ears and a pale orange tail, and a light blue ribbon with a tiny golden bell around her neck. No hat and no clothes. Always the same size. Top row: standing, front view, smiling; toddling to the right on two feet, three-quarter view facing right, one foot lifted; sitting with her paws in her lap, three-quarter view facing right, happy; hanging from both paws stretched straight up above her head, front view, legs dangling, happy, her paws holding nothing. Bottom row: sitting and laughing, dripping wet, with a small lily pad on her head; sitting dizzy but smiling, with three little yellow stars around her head; standing with her head tilted and one paw at her chin, wondering; jumping for joy with closed happy eyes and both arms up. No text. No ground, no shadows. Flat solid pure green #00FF00 background. Landscape format.
+
+耳としっぽは、オレンジにならずクリーム色で描かれた。かわいく仕上がったので、そのまま使い、おうちの絵のおかあさんもこの色に合わせた。
+
+## 2. 道具（`tools`）
+> Create an image. In exactly the same art style, with clean brown outlines and soft pastel cel shading, draw a sheet of eight separate pictures in a grid of 4 columns and 2 rows with wide gaps, each centered in its cell, exactly from the side. Top row: a small open wooden rowing boat with a pink stripe, no oars, no sail; a pink and white striped swim ring lying flat, seen from slightly above; a low arched wooden footbridge with low railings; a staircase of four steps built from large pastel toy blocks in pink, yellow and mint green, rising to the right, solid down to the ground. Bottom row: a small terracotta flower pot with a tiny green sprout; an open pink umbrella with white dots and a straight upright handle; a simple pastel yellow slide without a ladder, high on the left and sloping down to the right; a bunch of three balloons in pink, yellow and mint green, their strings tied together at the bottom. No faces. No text. No ground, no shadows. Flat solid pure blue #0000FF background. Landscape format.
+
+## 3. 地面（`ground`）
+> Create an image. In exactly the same art style and soft pastel colors, draw one single very wide block of ground for a side-scrolling game, seen exactly from the side, filling the width of the picture with a small gap left and right. Its top is a perfectly straight, level, thin layer of fresh pastel green grass with short soft blades hanging a little over the edge. Below it is smooth, light warm brown earth with only a few small pale stones, going down to the lower edge of the picture. Both upper corners are softly rounded and the left and right sides are straight and vertical. Clean brown outlines. Nothing else, no flowers, no text. Flat solid pure blue #0000FF background above and beside it. Landscape format.
+
+## 4. 水と雲（`weather`）
+> Create an image. In exactly the same art style, with soft pastel cel shading, draw two separate pictures one above the other with a wide gap. Above: a plump, friendly, pale gray-blue rain cloud with a clean brown outline, no face, no raindrops. Below: a wide rectangular piece of clear light blue water for a side-scrolling game, seen exactly from the side, with gentle round waves along its upper edge, a few soft white highlights, and straight sides, filling the width. No text. No ground, no shadows. Flat solid pure green #00FF00 background. Landscape format.
+
+## 5. おうち（`home`）
+> Create an image. In exactly the same art style as the kitten, with clean brown outlines and soft pastel cel shading, draw a sheet of six separate pictures in a grid of 3 columns and 2 rows with wide gaps, each centered in its cell. Top row: a cozy little cottage with a round pink roof, an open wooden door and windows glowing warm yellow, front view; the kitten's mother, a larger cream cat with the same ears and tail as the kitten, wearing a pink apron, standing, front view, smiling and waving; the same mother cat hugging the small kitten with the light blue ribbon in her arms, both with closed happy eyes. Bottom row: one tall thick curly green beanstalk, straight up, with a big flat round leaf on its top like a little platform; a closed pink photo album with a white heart on its cover; one single pink paw print. No text. No ground, no shadows. Flat solid pure blue #0000FF background. Landscape format.
+
+## 6. 背景（`backdrop`）
+> Create an image. In the same art style but with pale soft pastel colors and low contrast, draw a background for a phone game in portrait format 9:16, without any characters, houses or text: a gentle spring landscape seen from the side. The upper 55 percent is a light blue sky with a few soft white clouds. Below are soft round pale green hills in two or three layers, with a few small round pastel trees far away. Everything is calm, hazy and far away, with clean simple shapes.
+
+## ほかの絵
+ボタンとしずく（`drop`）、花びら（`flower`）の絵は、スープやさんの絵（`soup/public/images/`）の写し。

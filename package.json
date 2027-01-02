@@ -16,6 +16,7 @@
     "dev:hide-and-seek": "vite hide-and-seek",
     "dev:cat-errand": "vite cat-errand",
     "dev:sound-parade": "vite sound-parade",
+    "dev:going-home": "vite going-home",
     "build": "node scripts/build.mjs",
     "lint": "oxlint",
     "preview": "vite preview manabi-friends",

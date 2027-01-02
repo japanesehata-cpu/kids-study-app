@@ -3,7 +3,7 @@ import { isSpecial, type Animal, type Species } from '../rules/friends'
 import type { ColorId, PatternId, Shelf } from '../rules/ingredients'
 import type { Look } from '../rules/look'
 import { DrawnFriend } from './DrawnFriend'
-import { FITTINGS } from './fittings'
+import { FITTINGS, type Fitting } from './fittings'
 import { PAINTS } from './paints'
 import { pictureUrl, usePicture } from './pictures'
 import { RAINBOW } from './rainbow'
@@ -25,8 +25,8 @@ const paintOf = (color: ColorId | null) => (color ? PAINTS[color] : WHITE)
 const GROWTH = [0, 1, 1.35, 1.6]
 
 /** On the forehead and the body, clear of the face and of the ribbon. */
-const MARK_SPOTS = [
-  [76, 62], [124, 62], [84, 168], [117, 164], [100, 183], [100, 74],
+const markSpots = ({ eyes, ribbon }: Fitting) => [
+  [76, eyes - 32], [124, eyes - 32], [79, ribbon + 27], [119, ribbon + 23], [91, ribbon + 51], [122, ribbon + 50],
 ]
 const MARKS: Partial<Record<PatternId, ReactNode>> = { star: <Star />, flower: <Flower />, bubble: <Bubble /> }
 
@@ -47,7 +47,7 @@ export function FriendArt(props: FriendArtProps) {
 }
 
 function PaintedAnimal({ species, look, glow = [], lines }: FriendArtProps & { species: Animal; lines: ReactNode }) {
-  const { crown, ribbon, feet } = FITTINGS[species]
+  const { crown, eyes, ribbon, feet } = FITTINGS[species]
   const sizeOf = (id: string) => GROWTH[look.accessories.find((a) => a.id === id)?.amount ?? 0]
   const shine = (part: 'animal' | Shelf) => (glow.includes(part) ? 'soup-glow' : undefined)
   const marks = look.patterns.filter((p) => p.id !== 'rainbow')
@@ -75,8 +75,8 @@ function PaintedAnimal({ species, look, glow = [], lines }: FriendArtProps & { s
               <g strokeWidth={stripe} fill="none">
                 {RAINBOW.map((color, i) => (
                   <g key={color} stroke={color}>
-                    <path d={`M20 ${59 + i * stripe}Q100 ${35 + i * stripe} 180 ${59 + i * stripe}`} />
-                    <path d={`M50 ${170 + i * stripe}Q100 ${186 + i * stripe} 150 ${170 + i * stripe}`} />
+                    <path d={`M20 ${eyes - 40 + i * stripe}Q100 ${eyes - 64 + i * stripe} 180 ${eyes - 40 + i * stripe}`} />
+                    <path d={`M50 ${ribbon + 32 + i * stripe}Q100 ${ribbon + 48 + i * stripe} 150 ${ribbon + 32 + i * stripe}`} />
                   </g>
                 ))}
               </g>
@@ -88,7 +88,7 @@ function PaintedAnimal({ species, look, glow = [], lines }: FriendArtProps & { s
         {marks.length > 0 && (
           <span className="friend-layer" style={areaMask(species, 0)}>
             <Layer className={shine('pattern')}>
-              {MARK_SPOTS.map(([x, y], i) => {
+              {markSpots(FITTINGS[species]).map(([x, y], i) => {
                 const { id, amount } = marks[i % marks.length]
                 return (
                   <g key={i} transform={`rotate(${(i % 3) * 14 - 14} ${x} ${y})`}>

@@ -5,12 +5,13 @@ import { PictureArt } from './PictureArt'
 import { PlayHeader } from './PlayHeader'
 import { Runner } from './Runner'
 import { StarBoard } from './StarBoard'
-import { StarRack } from './StarArt'
+import { IconStar, StarRack } from './StarArt'
 import { TurnBoard } from './TurnBoard'
 import { Wish } from './Wish'
 import { ABOVE, BELOW, middleOf, stagePlace, startSpot } from './geometry'
 import { MANES, skyStyle } from './pictures'
 import { playDraw, playFidget, playTurn, playWithdraw } from './sounds'
+import { S } from './strings'
 import { useHint } from './useHint'
 import { useRun } from './useRun'
 
@@ -18,6 +19,8 @@ interface Props {
   round: Round
   /** Finished before this one. */
   rounds: number
+  /** So many in a row were settled by the first run. */
+  row: number
   onTurn: (cell: number) => void
   onDraw: (cell: number) => void
   /** Settles, and tells, what will come of it. */
@@ -27,7 +30,7 @@ interface Props {
 }
 
 /** One round. Give it a new key for the next. */
-export function RoadScreen({ round, rounds, onTurn, onDraw, onLaunch, onArrive, onHome }: Props) {
+export function RoadScreen({ round, rounds, row, onTurn, onDraw, onLaunch, onArrive, onHome }: Props) {
   const { running, start, stop } = useRun(round, { onArrive })
   const wanted = useHint(running === null, round.tries)
   const arriving = running?.run.arrived === true
@@ -74,7 +77,9 @@ export function RoadScreen({ round, rounds, onTurn, onDraw, onLaunch, onArrive, 
   return (
     <div className="screen road" data-kind={round.kind}>
       <span className="place" style={skyStyle} aria-hidden="true" />
-      <PlayHeader onHome={onHome} />
+      <PlayHeader onHome={onHome}>
+        {row > 0 && <p className="row-sign"><i className="row-star"><IconStar /></i>{S.inARow(row)}</p>}
+      </PlayHeader>
       <div className="stage-place">
         <div className="stage" style={{ '--cols': round.cols, '--rows': round.rows, '--high': round.rows + ABOVE + BELOW } as CSSProperties}>
           {gates.map(({ to }) => (

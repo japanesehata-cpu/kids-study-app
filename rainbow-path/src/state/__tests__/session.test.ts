@@ -31,9 +31,10 @@ it('goes on from round to round, and comes back to every one as it was left', ()
     save = solved(save)
     writeSave(save)
     expect(loadSave()).toEqual(save)
-    const { run, save: next } = launch(save)!
+    const { run, save: next, arrival } = launch(save)!
     expect(run).toMatchObject({ arrived: true, first: true })
-    expect(next).toEqual({ version: 1, rounds: n + 1, round: null })
+    expect(arrival!.score).toMatchObject({ row: n + 1, bonus: (n + 1) * 20 })
+    expect(next).toEqual({ version: 1, rounds: n + 1, row: n + 1, best: Math.max(save.best, arrival!.score.total), round: null })
     save = next
   }
 })
@@ -46,14 +47,32 @@ it('keeps the road and counts the try when the unicorn does not arrive', () => {
   expect(launch(solved(next))!.run.first).toBe(false)
 })
 
+it('takes only the row away when the unicorn does not arrive', () => {
+  const save = play({ ...emptySave(), row: 4, best: 180 }, seeded(1))
+  const failed = launch(save)!
+  expect(failed.arrival).toBeNull()
+  expect(failed.save).toMatchObject({ row: 0, best: 180 })
+  const { arrival, save: next } = launch(solved(failed.save))!
+  // Three cells of rainbow, and nothing on top.
+  expect(arrival).toMatchObject({ kind: 'plain', best: 180, score: { road: 30, row: 0, bonus: 0, total: 30 } })
+  expect(next).toMatchObject({ rounds: 1, row: 0, best: 180 })
+  // The same road at once is worth more.
+  expect(launch(solved(save))!.arrival!.score).toEqual({ road: 30, row: 5, bonus: 100, total: 130 })
+})
+
+it('reads a record from before there were points', () => {
+  storage.set(SAVE_KEY, JSON.stringify({ version: 1, rounds: 9, round: null }))
+  expect(loadSave()).toEqual({ ...emptySave(), rounds: 9 })
+})
+
 it('keeps the islands when the round is damaged', () => {
-  const save = { ...play({ ...emptySave(), rounds: 15 }, seeded(5)) }
+  const save = { ...play({ ...emptySave(), rounds: 15, row: 2, best: 90 }, seeded(5)) }
   for (const round of [
     null, 7, { ...save.round, cols: 9 }, { ...save.round, stars: [1, 2] }, { ...save.round, target: 'x' }, { ...save.round, kind: 'maze' },
     { kind: 'plain', cols: 2, rows: 2, tries: 0, pieces: [null, null, null, null] }, { kind: 'plain', cols: 2, rows: 2, tries: 0, pieces: [{ shape: 'loop', turn: 0 }] },
   ]) {
     storage.set(SAVE_KEY, JSON.stringify({ ...save, round }))
-    expect(loadSave()).toEqual({ version: 1, rounds: 15, round: null })
+    expect(loadSave()).toEqual({ version: 1, rounds: 15, row: 2, best: 90, round: null })
   }
   storage.set(SAVE_KEY, JSON.stringify({ ...save, round: { ...save.round, road: [0, 11, 'x', 1] } }))
   expect(loadSave().round).toMatchObject({ road: [0, 1] })

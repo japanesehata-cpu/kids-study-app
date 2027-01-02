@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { BigButton } from '../lib/BigButton'
+import { loadSave } from '../state/save'
 import { PieceArt } from '../view/PieceArt'
 import { PictureArt } from '../view/PictureArt'
 import type { Place } from '../view/RainbowPath'
@@ -14,6 +15,7 @@ export function StartScreen({ onOpen }: { onOpen: (place: Place) => void }) {
     loadPictures()
     loadVoice()
   }, [])
+  const [best] = useState(() => loadSave().best)
   return (
     <div className="screen start">
       <span className="start-place" style={skyStyle} aria-hidden="true" />
@@ -23,12 +25,13 @@ export function StartScreen({ onOpen }: { onOpen: (place: Place) => void }) {
       </h1>
       <BigButton className="start-play" label={S.play} onClick={() => onOpen('road')}>
         <span className="start-scene" aria-hidden="true">
-          <span className="start-road">{[0, 1, 2, 3].map((i) => <PieceArt key={i} shape="straight" turn={1} />)}</span>
+          <span className="start-road">{Array.from({ length: 16 }, (_, i) => i).map((i) => <PieceArt key={i} shape="straight" turn={1} />)}</span>
           <span className="start-castle"><PictureArt name="castle" emoji="🏰" /></span>
           <span className="start-unicorn"><Unicorn mane="pink" pose="run" /></span>
         </span>
         <span className="start-label">{S.play}</span>
       </BigButton>
+      {best > 0 && <p className="start-best"><i><PictureArt name="crown" emoji="👑" /></i>{S.best(best)}</p>}
       <BigButton className="start-islands" onClick={() => onOpen('island')}>{S.islands}</BigButton>
       <Restart onStart={() => onOpen('road')} />
       <small className="start-credit">{S.voiceCredit}</small>

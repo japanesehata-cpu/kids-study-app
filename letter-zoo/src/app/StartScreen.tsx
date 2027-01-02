@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { BigButton } from '../lib/BigButton'
+import { loadSave } from '../state/save'
 import { AnimalArt } from '../view/AnimalArt'
+import { PictureArt } from '../view/PictureArt'
 import type { Place } from '../view/LetterZoo'
 import { loadPictures, placeStyle } from '../view/pictures'
 import { S } from '../view/strings'
@@ -13,6 +15,7 @@ export function StartScreen({ onOpen }: { onOpen: (place: Place) => void }) {
     loadPictures()
     loadVoices()
   }, [])
+  const [best] = useState(() => loadSave().best)
   return (
     <div className="screen start">
       <span className="start-place" style={placeStyle('garden')} aria-hidden="true" />
@@ -30,6 +33,7 @@ export function StartScreen({ onOpen }: { onOpen: (place: Place) => void }) {
         </span>
         <span className="start-label">{S.play}</span>
       </BigButton>
+      {best > 0 && <p className="start-best"><i><PictureArt name="crown" emoji="👑" /></i>{S.best(best)}</p>}
       <BigButton className="start-zoo" onClick={() => onOpen('zoo')}>{S.zoo}</BigButton>
       <Restart onStart={() => onOpen('explore')} />
       <small className="start-credit">{S.voiceCredit}</small>

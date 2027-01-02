@@ -52,11 +52,18 @@ it('goes from the first touch to the island, and on to the next round', () => {
   expect(loadSave()).toMatchObject({ rounds: 1, round: null })
   wait(15000)
   expect(screen.getByRole('group', { name: 'おはなの しま' })).toBeTruthy()
+  // The points first; nobody has come yet.
+  for (let i = 0; i < 4; i++) wait(800)
+  expect(screen.getByLabelText('50てん')).toBeTruthy()
+  expect(screen.getByText('しんきろく！')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'おともだち' })).toBeNull()
+  press('しまへ')
+  expect(screen.getByText('うさぎが きたよ！')).toBeTruthy()
   expect(screen.getAllByRole('button', { name: 'おともだち' })).toHaveLength(1)
   expect(document.querySelector('.confetti')).not.toBeNull()
   press('あそぶ')
   expect(now()).toMatchObject({ cols: 3, rows: 2 })
-  expect(screen.queryByText(/./, { selector: 'p, h1' })).toBeNull()
+  expect(screen.getByText(/./, { selector: 'p, h1' }).textContent).toBe('1かい れんぞく')
 })
 
 it.each([3, 8, 12, 15, 21, 24])('can be finished by tapping alone after %i rounds', (rounds) => {

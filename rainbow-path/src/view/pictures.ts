@@ -40,7 +40,7 @@ export function usePicture(name: string) {
 export const PICTURES = [
   ...ICONS.map((icon) => `icon-${icon}`),
   ...MANES.flatMap((mane) => POSES.map((pose) => `unicorn-${mane}-${pose}`)),
-  'piece-straight', 'piece-curve', 'piece-end', 'castle', 'castle-open', 'cloud', 'star', 'sky',
+  'piece-straight', 'piece-curve', 'piece-end', 'castle', 'castle-open', 'cloud', 'star', 'sky', 'crown',
   ...ISLANDS.map((island) => `island-${island}`),
   ...ORNAMENTS,
   ...ANIMALS.flatMap((animal) => [`friend-${animal}`, `friend-${animal}-areas`]),

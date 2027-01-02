@@ -8,10 +8,14 @@ export interface Save {
   version: 1
   /** Finished so far. The islands and the difficulty follow from it. */
   rounds: number
+  /** So many rounds in a row were settled by the first run. */
+  row: number
+  /** The highest score of a round. */
+  best: number
   round: Round | null
 }
 
-export const emptySave = (): Save => ({ version: 1, rounds: 0, round: null })
+export const emptySave = (): Save => ({ version: 1, rounds: 0, row: 0, best: 0, round: null })
 
 export function writeSave(save: Save): void {
   writeJson(SAVE_KEY, save)
@@ -49,5 +53,6 @@ function readRound(raw: unknown): Round | null {
 export function loadSave(): Save {
   const raw = readJson(SAVE_KEY)
   if (!isRecord(raw)) return emptySave()
-  return { version: 1, rounds: isCount(raw.rounds) ? raw.rounds : 0, round: readRound(raw.round) }
+  const count = (v: unknown) => (isCount(v) ? v : 0)
+  return { version: 1, rounds: count(raw.rounds), row: count(raw.row), best: count(raw.best), round: readRound(raw.round) }
 }

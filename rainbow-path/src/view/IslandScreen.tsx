@@ -1,15 +1,17 @@
 import { motion } from 'framer-motion'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { BigButton } from '../lib/BigButton'
-import { colourOf, friendsOn, openIslands, ornamentsOn, type Friend, type Gift } from '../rules/islands'
+import { colourOf, friendsOn, openIslands, ornamentsOn, type Friend, type Gift, type Island } from '../rules/islands'
+import type { Arrival } from '../state/session'
 import { Confetti } from './Confetti'
 import { FriendArt } from './FriendArt'
 import { IconArt } from './IconArt'
 import { PictureArt } from './PictureArt'
 import { PlayHeader } from './PlayHeader'
 import { islandStyle } from './pictures'
+import { ScoreBoard } from './ScoreBoard'
 import { playArrival } from './sounds'
-import { ISLAND_NAMES, S } from './strings'
+import { FRIEND_NAMES, ISLAND_NAMES, ORNAMENT_NAMES, S } from './strings'
 import { useJoy } from './useJoy'
 
 const EMOJI = { tulips: '🌷', balloons: '🎈', lamp: '🌟', pinwheel: '🎏' }
@@ -19,13 +21,28 @@ interface Props {
   rounds: number
   /** What has just come, right after a round. */
   gift: Gift | null
+  /** What it was worth. */
+  arrival: Arrival | null
   onPlay: () => void
   onHome: () => void
 }
 
-export function IslandScreen({ rounds, gift, onPlay, onHome }: Props) {
+/** After a round the points are counted first, in front of the island as it was before. */
+export function IslandScreen({ rounds, gift, arrival, onPlay, onHome }: Props) {
+  const [counting, setCounting] = useState(arrival !== null)
+  if (!counting || !arrival) return <Islands key="after" rounds={rounds} gift={gift} onPlay={onPlay} onHome={onHome} />
+  return (
+    <Islands key="before" rounds={rounds - 1} start={gift?.island} gift={null} onPlay={onPlay} onHome={onHome}>
+      <ScoreBoard arrival={arrival} onDone={() => setCounting(false)} />
+    </Islands>
+  )
+}
+
+type IslandsProps = Omit<Props, 'arrival'> & { start?: Island; children?: ReactNode }
+
+function Islands({ rounds, gift, start, onPlay, onHome, children }: IslandsProps) {
   const open = openIslands(rounds)
-  const [at, setAt] = useState(() => (gift ? open.indexOf(gift.island) : open.length - 1))
+  const [at, setAt] = useState(() => Math.max(0, gift || start ? open.indexOf((gift?.island ?? start)!) : open.length - 1))
   const island = open[at]
   const news = gift?.island === island ? gift : null
   useEffect(() => {
@@ -46,6 +63,12 @@ export function IslandScreen({ rounds, gift, onPlay, onHome }: Props) {
       />
       {news && <Confetti delay={0.6} />}
       <PlayHeader onHome={onHome} />
+      {news && (news.friend || news.ornament) && (
+        <motion.p className="island-news" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 240, damping: 14, delay: COME_SECONDS + 0.5 }}>
+          {news.friend ? S.came(FRIEND_NAMES[news.friend]) : S.grew(ORNAMENT_NAMES[news.ornament!])}
+          {isNew && <span>{S.opened}</span>}
+        </motion.p>
+      )}
       <div className="ground" role="group" aria-label={ISLAND_NAMES[island]}>
         {ornaments.map((ornament, i) => (
           <motion.span
@@ -70,6 +93,7 @@ export function IslandScreen({ rounds, gift, onPlay, onHome }: Props) {
           <IconArt icon="arrow" />
         </BigButton>
       </nav>
+      {children}
     </div>
   )
 }

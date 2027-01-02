@@ -19,8 +19,8 @@
 //    aren't a character (a medal, a star, a sparkle for the results-screen reward burst).
 //    Neither of the above rules applies: not realism (nobody needs to learn what a real
 //    trophy looks like), not the character template (no face/eyes/proportions rules). Cute,
-//    glossy, polished 3D-rendered objects matching the app's overall warm aesthetic. See
-//    generate-reward-images.mjs and DECORATION_STYLE_GUARDRAIL below.
+//    polished 3D-rendered objects matching the app's overall warm aesthetic. Made by hand in
+//    the web version of Gemini; see build-rewards.py for the prompt.
 //
 // 4. SCENE track — まちがいさがし (spot-the-difference) scenes: one picture starring two of the
 //    mascots in their own polished pastel 3D style, with ten clearly separated things around
@@ -30,9 +30,9 @@
 // Model policy (docs/architecture.md, ADR "画像生成のモデル"): the Gemini API is used for
 // CHARACTER DESIGN ONLY — the mascots are the face of the app and the local models can't
 // reach that quality. Pictures WITH the mascots (closed-eye portraits, まちがいさがし scenes)
-// are made by hand in the web version of Gemini, within its free allowance, and cut by
-// build-blink-portraits.py / build-spot-pictures.py. Every other track (word flashcards,
-// decorations) is generated on-device with the SDXL-family scripts (*-local.py), which cost
+// and the decorations are made by hand in the web version of Gemini, within its free
+// allowance, and cut by build-blink-portraits.py / build-spot-pictures.py / build-rewards.py.
+// The word flashcards are generated on-device with the SDXL-family scripts (*-local.py), which cost
 // nothing per image. The Gemini API versions of the non-character scripts are kept only as
 // a record of how the existing assets were first made and refuse to run — see
 // assertGeminiAllowed below.
@@ -65,15 +65,3 @@ export const REALISTIC_STYLE_GUARDRAIL =
   'them in reality (e.g. no eyes on an apple). Do not alter real anatomy for cuteness ' +
   '(e.g. a giraffe keeps its real long neck, not a shortened one). No text, no letters, ' +
   'no watermark, no logos.'
-
-/** Appended to every reward-decoration prompt (see generate-reward-images.mjs). Distinct
- * from REALISTIC_STYLE_GUARDRAIL on purpose — these are celebratory UI accents, not
- * teaching content, so the polished-toy look that would be wrong for a flashcard is exactly
- * right here. */
-export const DECORATION_STYLE_GUARDRAIL =
-  'Polished 3D-rendered object, extremely glossy and premium, warm bright pastel colors ' +
-  'matching a cute children\'s app aesthetic, soft studio lighting from the upper front ' +
-  'with bright specular highlights and jewel-like shine, smooth rounded stylized shapes, ' +
-  'high-quality 3D animation rendering — like a premium mobile game reward icon. Avoid: ' +
-  'realistic textures, dark shadows, muted colors, any face, eyes, or character. No text, ' +
-  'no letters, no watermark, no logos.'

@@ -64,7 +64,7 @@ npm run dev          # http://localhost:5173/kids-study-app/
 - 物の絵は本物の形を正しく伝える。物に顔をつけたり、比率を変えたりしない（キャラクターと飾りの画像は別）。
 
 ### 素材の規則
-- 画像生成は、立ち絵のデザインは Gemini API、目つむりの絵とまちがいさがしの場面は Web 版の Gemini の無料枠、それ以外はローカルの SDXL 系モデルで作る（[architecture.md](./architecture.md#6-外部サービス依存関係)）。画風は `scripts/image-style-guardrail.mjs` に従う。
+- 画像生成は、立ち絵のデザインは Gemini API、目つむりの絵・まちがいさがしの場面・結果発表のごほうびの絵は Web 版の Gemini の無料枠、それ以外はローカルの SDXL 系モデルで作る（[architecture.md](./architecture.md#6-外部サービス依存関係)）。画風は `scripts/image-style-guardrail.mjs` に従う。
 - 生成した画像は、すべて元の画像と並べて目で確認し、使うものだけを `public/` に置く。採用しなかった候補は設定 JSON に `rejected` として残し、同じ失敗をくり返さない。
 - 固定の読み上げ文を足したり変えたりしたら、事前の音声を作り直す（`npm run generate:tts-cache`。自己紹介・挨拶・ほめ言葉・結果発表・いつも同じ問題文と、みつ のすべてのせりふは下の ElevenLabs の手順）。足りない音声がないかは `scripts/audit-tts-cache.mjs` で確かめる。
 - 自己紹介・挨拶・ほめ言葉・結果発表・いつも同じ問題文と、みつ のすべてのせりふの声は ElevenLabs で作る。声の割り当てと入力文は `scripts/voice-prompts.md` にそろえる。ダウンロードした音声を `voice/` に置き、`scripts/build-voices.py` で仕上げる。1回の生成に複数のせりふを入れたときは、切り分ける時刻を `scripts/voice-cuts.json` に書く。言葉として聞き取れるかだけでなく、耳で聞いて自然かを確かめてから使う。

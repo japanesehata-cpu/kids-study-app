@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FRIENDS, type Friend } from '../rules/gifts'
 import { TOOLS, type Tool } from '../rules/tools'
 import { POSES } from './motion/track'
 
@@ -24,10 +25,15 @@ export function usePicture(name: string) {
 
 export const TOOL_EMOJI: Record<Tool, string> = { boat: '⛵', ring: '🛟', bridge: '🌉', stairs: '🧱', sprout: '🌱', umbrella: '☂️', slide: '🛝', balloon: '🎈' }
 
+export const FRIEND_EMOJI: Record<Friend, string> = {
+  chick: '🐥', rabbit: '🐰', puppy: '🐶', bear: '🐻', squirrel: '🐿', penguin: '🐧', sheep: '🐑', owl: '🦉', lion: '🦁', unicorn: '🦄', dragon: '🐲',
+}
+
 export const PICTURES = [
   ...POSES.map((pose) => `cat-${pose}`),
   ...TOOLS.map((tool) => `tool-${tool}`),
   'beanstalk', 'ground', 'water', 'cloud', 'drop', 'backdrop', 'house', 'mama-wave', 'mama-hug', 'flower',
+  ...FRIENDS.map((friend) => `friend-${friend}`),
   ...ICONS.map((icon) => `icon-${icon}`),
 ]
 

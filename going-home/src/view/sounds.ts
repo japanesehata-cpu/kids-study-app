@@ -49,6 +49,21 @@ export function playHome(): void {
   playTones([7, 9, 10, 12, 10, 12, 14, 15, 17].map((n, i) => bell(n, i * 0.16, i === 8 ? 1.6 : 0.45, 0.1)))
 }
 
+/** Small hops on the grass, and a greeting. */
+export function playVisitor(ms: number): void {
+  const hops = Math.round(ms / 260)
+  playTones([
+    ...Array.from({ length: hops }, (_, i) => tri(380 + i * 30, 540 + i * 30, i * 0.26, 0.08, 0.06)),
+    ...[12, 14, 16, 19].map((n, i) => bell(n, ms / 1000 + i * 0.1, i === 3 ? 1.1 : 0.4, 0.08)),
+  ])
+}
+
+/** Everybody on a note of their own. */
+export function playFriend(index: number): void {
+  const n = 8 + (index % 7)
+  playTones([tri(340, 680, 0, 0.13, 0.07), bell(n, 0.08, 0.4, 0.08), bell(n + 2, 0.2, 0.6, 0.08)])
+}
+
 export function playGift(): void {
   playTones([12, 14, 15, 17, 19].map((n, i) => bell(n, i * 0.09, i === 4 ? 1.2 : 0.4, 0.08)))
 }

@@ -67,8 +67,33 @@ describe('the first trip', () => {
       fireEvent.pointerDown(document.body)
     }
     expect(loadSave().trips).toBe(0)
-    wait(6100)
+    wait(8100)
     expect(loadSave().trips).toBe(1)
+  })
+})
+
+describe('a friend who comes to play', () => {
+  const comeHome = (trips: number) => {
+    start({ trips, step: 2, round: { ...ROUND, places: ['rain'], shelf: ['stairs', 'umbrella'] } })
+    use('umbrella')
+    wait(ACT + 2500 + 1500)
+  }
+  const friends = () => [...document.querySelectorAll('.friend-touch')].map((each) => each.getAttribute('aria-label'))
+
+  it('comes after the gift, and the others are there already', () => {
+    comeHome(2)
+    expect(friends()).toEqual(['ひよこ', 'うさぎ'])
+    wait(4000)
+    expect(friends()).toEqual(['ひよこ', 'うさぎ', 'こいぬ'])
+    expect(document.querySelector('.visitor')).toBeTruthy()
+  })
+
+  it('goes on once all have come: they take turns', () => {
+    comeHome(11)
+    expect(friends()).toHaveLength(10)
+    wait(4000)
+    expect(document.querySelector('.visitor button')!.getAttribute('aria-label')).toBe('ひよこ')
+    expect(new Set(friends()).size).toBe(11)
   })
 })
 

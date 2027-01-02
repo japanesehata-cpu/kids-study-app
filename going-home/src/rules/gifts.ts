@@ -14,6 +14,13 @@ export const placesAfter = (trips: number): Place[] => [...FIRST_PLACES, ...LATE
 /** What the last of these trips brought, if anything. */
 export const giftOf = (trips: number): Tool | null => GIFTS[trips - 1] ?? null
 
+/** They come to play one by one, and stay. No kitten: that would be mistaken for the heroine. */
+export const FRIENDS = ['chick', 'rabbit', 'puppy', 'bear', 'squirrel', 'penguin', 'sheep', 'owl', 'lion', 'unicorn', 'dragon'] as const
+export type Friend = (typeof FRIENDS)[number]
+export const friendsAfter = (trips: number): Friend[] => FRIENDS.slice(0, trips)
+/** Who comes at the end of the last of these trips; once all have come, they take turns. */
+export const visitorOf = (trips: number): Friend => FRIENDS[(trips - 1) % FRIENDS.length]
+
 export const DAYTIMES = ['noon', 'evening', 'night'] as const
 export type Daytime = (typeof DAYTIMES)[number]
 export const daytimeOf = (trips: number): Daytime => DAYTIMES[trips % DAYTIMES.length]

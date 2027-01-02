@@ -34,7 +34,7 @@ npm run dev:going-home    # http://localhost:5183/kids-study-app/going-home/
 
 ### 画像の規則
 - 画風は [README の「画風の決まり」](../../README.md#画風の決まり)に従う。
-- ボタンとしずくの絵は `soup/public/images/` から写して使う。
+- ボタンとしずくの絵は `soup/public/images/` から写して使う。おともだち（`friend-*`）は、同じ所の線の絵と色の型を重ねて1枚にし、276×345に縮めたもの。
 - 新しい絵は、すべて Web 版の Gemini をブラウザから操作して作り、ほかの道具を混ぜない。指示文は `scripts/picture-prompts.md` にまとめる。ダウンロードはそのたびに開発者の許可を得る。元の画像は、手を加えずに `art/` に保管する。
 - 指示文に個人の情報を入れない。実在の作品や人物に似せる指示をしない。
 - 背景を消す絵は、単色の上に描いてもらい、`scripts/prepare_pictures.py` で透明にして縮小する。

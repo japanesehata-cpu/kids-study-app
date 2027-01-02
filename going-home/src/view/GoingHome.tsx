@@ -1,11 +1,12 @@
 import { AnimatePresence } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { random } from '../lib/random'
-import { daytimeOf, giftOf } from '../rules/gifts'
+import { daytimeOf } from '../rules/gifts'
 import type { Round } from '../rules/rounds'
 import { loadSave, writeSave, type Save } from '../state/save'
 import { begin, isHome, nextTrip, use } from '../state/session'
 import { AlbumScreen } from './AlbumScreen'
+import { Drift } from './Drift'
 import { HomeScene } from './HomeScene'
 import { RoundScene } from './RoundScene'
 import { TripHeader } from './TripHeader'
@@ -42,6 +43,7 @@ function TripScreen({ onHome }: { onHome: () => void }) {
   return (
     <div className="screen trip">
       <Backdrop daytime={daytimeOf(shown.trips)} />
+      <Drift night={daytimeOf(shown.trips) === 'night'} />
       <TripHeader onHome={onHome} step={shown.step} />
       <div className="scenes">
         {/* Not initial={false}: the sparkles and photos inside would not play either. */}
@@ -57,7 +59,7 @@ function TripScreen({ onHome }: { onHome: () => void }) {
               onDone={() => goOn(latest.current)}
             />
           ) : (
-            isHome(save) && <HomeScene key={shown.serial} gift={giftOf(shown.trips + 1)} onNext={() => goOn(nextTrip(latest.current))} />
+            isHome(save) && <HomeScene key={shown.serial} trips={shown.trips + 1} onNext={() => goOn(nextTrip(latest.current))} />
           )}
         </AnimatePresence>
       </div>

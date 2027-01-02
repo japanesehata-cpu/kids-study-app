@@ -10,7 +10,7 @@ going-home/                      # おうちへ かえろう
 ├── vite.config.ts               # going-home/ 専用のビルドと PWA の設定
 ├── tsconfig.json                # going-home/ 専用の TypeScript の設定
 ├── public/icon.png              # ホーム画面のアイコン
-├── public/images/               # 子ねこ、道具、地面、背景、おうち、ボタンの画像
+├── public/images/               # 子ねこ、おともだち、道具、地面、背景、おうち、ボタンの画像
 ├── art/                         # Gemini からダウンロードした元の画像
 ├── scripts/                     # 画像の指示文と、画像を仕上げる道具
 └── src/

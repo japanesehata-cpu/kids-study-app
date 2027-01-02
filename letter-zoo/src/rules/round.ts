@@ -12,6 +12,8 @@ export interface Round {
   boards: Board[]
   /** The board being played. */
   at: number
+  /** How many were found without help, one after another, up to now. */
+  run: number
 }
 
 const NEW_MAX = 2
@@ -69,7 +71,7 @@ export function makeRound(area: Area, finds: Finds, rounds: number, random: Rand
 
   if (kind === 'mixed') {
     const both = fitting(home, 2, LETTERS_MAX, ['ja', 'en'])
-    return { area, kind, at: 0, boards: [board([...names(both, 'ja'), ...names(both, 'en')], false)] }
+    return { area, kind, at: 0, run: 0, boards: [board([...names(both, 'ja'), ...names(both, 'en')], false)] }
   }
   const animals = shuffled(kind === 'secret' ? fitting(home, 3, LETTERS_MAX, ['ja']) : chooseAnimals(area, finds, ease.animals, random), random)
   const wanted = [...animals].sort(
@@ -77,7 +79,7 @@ export function makeRound(area: Area, finds: Finds, rounds: number, random: Rand
   )
   const english = fitting(wanted, ENGLISH_MAX, ease.englishLetters, ['en'])
   return {
-    area, kind, at: 0,
+    area, kind, at: 0, run: 0,
     boards: [board(names(animals, 'ja'), ease.gentle.ja), board(names(animals.filter((a) => english.includes(a)), 'en'), ease.gentle.en)],
   }
 }

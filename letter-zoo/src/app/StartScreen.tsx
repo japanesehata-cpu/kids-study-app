@@ -23,7 +23,7 @@ export function StartScreen({ onOpen }: { onOpen: (place: Place) => void }) {
       <BigButton className="start-play" label={S.play} onClick={() => onOpen('explore')}>
         <span className="start-animals">
           {(['rabbit', 'cat', 'bear'] as const).map((animal, i) => (
-            <motion.span key={animal} animate={{ y: [0, -10, 0] }} transition={{ duration: 2.2, delay: i * 0.35, repeat: Infinity, ease: 'easeInOut' }}>
+            <motion.span key={animal} animate={{ y: [0, -14, 0, 0], scaleY: [1, 1.04, 0.96, 1] }} transition={{ duration: 0.8, delay: 0.6 + i * 0.5, repeat: Infinity, repeatDelay: 2.2, ease: 'easeInOut' }}>
               <AnimalArt animal={animal} />
             </motion.span>
           ))}

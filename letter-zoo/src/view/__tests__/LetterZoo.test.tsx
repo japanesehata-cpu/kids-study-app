@@ -60,6 +60,15 @@ it('goes from the first tap to the zoo by tapping alone, in both languages', () 
     wait(2100)
   }
   expect(screen.getByText('おにわ')).toBeTruthy()
+  // Counted up first; only then do the two move in, one after the other.
+  for (let i = 0; i < 8; i++) wait(600)
+  expect(screen.getByLabelText('140てん')).toBeTruthy()
+  expect(screen.getByText('しんきろく！')).toBeTruthy()
+  expect(document.querySelectorAll('.resident.hiding')).toHaveLength(animalsIn('garden').length)
+  press('どうぶつえんへ')
+  wait(700)
+  expect(document.querySelectorAll('.resident.hiding')).toHaveLength(animalsIn('garden').length - 1)
+  wait(1600)
   expect(screen.getByRole('button', { name: 'ねこ' }).textContent).toBe('ねこcat')
   expect(document.querySelectorAll('.resident.hiding')).toHaveLength(animalsIn('garden').length - 2)
   expect(document.querySelector('.confetti')).not.toBeNull()
@@ -128,6 +137,22 @@ it('tells the first letter, and nothing more, when a card is touched', () => {
   expect(card.textContent).toBe('')
   fireEvent.click(card)
   expect(card.textContent).toBe('う')
+})
+
+it('gives fewer points once the card has told a letter', () => {
+  start()
+  fireEvent.click(document.querySelector<HTMLElement>('.card[data-animal="rabbit"]')!)
+  tap(RABBIT.path)
+  tap(CAT.path)
+  expect(now()!.words.map((w) => w.points)).toEqual([10, 20])
+})
+
+it('gives fewer points once a letter has fidgeted, and only for that one', () => {
+  start()
+  wait(HELP_AFTER_MS + 10)
+  tap(CAT.path)
+  tap(RABBIT.path)
+  expect(now()!.words.map((w) => w.points)).toEqual([10, 20])
 })
 
 it('carries on when it was closed after the last find', () => {

@@ -1,13 +1,14 @@
 import { motion } from 'framer-motion'
 import { nameOf } from '../rules/animals'
 import type { Board, Word } from '../rules/board'
+import { isAlone } from '../rules/score'
 import { AnimalArt } from './AnimalArt'
 import { middleOf } from './geometry'
 
 export const POP_MS = 1700
 
 /** The animal jumps out from among its letters. It lies over the board without taking touches. */
-export function PopOut({ board, word }: { board: Board; word: Word }) {
+export function PopOut({ board, word, points }: { board: Board; word: Word; points: number }) {
   const middles = word.path.map((cell) => middleOf(board, cell))
   const mean = (of: 'x' | 'y') => middles.reduce((sum, p) => sum + p[of], 0) / middles.length
   // Wholly on the board, wherever the letters are.
@@ -22,6 +23,7 @@ export function PopOut({ board, word }: { board: Board; word: Word }) {
     >
       <AnimalArt animal={word.animal} />
       <span className="pop-name" lang={word.lang}>{nameOf(word.animal, word.lang)}</span>
+      <motion.b className={`pop-points${isAlone(points) ? '' : ' plain'}`} initial={{ scale: 0 }} animate={{ scale: [0, 1.5, 1] }} transition={{ delay: 0.35, duration: 0.35 }}>+{points}</motion.b>
     </motion.div>
   )
 }

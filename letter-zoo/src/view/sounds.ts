@@ -31,6 +31,21 @@ export function playTurn(): void {
   playTones([5, 7, 9, 10, 12].map((n, i) => bell(n, i * 0.08, 0.4, 0.06)))
 }
 
+/** One more on the pile, a step higher each time; brighter for those found without help. */
+export function playCount(step: number, alone: boolean): void {
+  playTones([bell(4 + step, 0, 0.4, 0.1), ...(alone ? [bell(11 + step, 0.05, 0.35, 0.035)] : [])])
+}
+
+export function playTotal(record: boolean): void {
+  playTones([5, 7, 9].map((n, i) => bell(n, i * 0.09, 0.8, 0.09)))
+  if (record) playTones([12, 16, 19, 21, 24].map((n, i) => bell(n, 0.35 + i * 0.08, 0.9, 0.06)))
+}
+
+/** Somebody jumps into the zoo for the first time. */
+export function playMoveIn(): void {
+  playTones([5, 9, 12, 16].map((n, i) => bell(n, i * 0.07, 0.5, 0.07)))
+}
+
 export function playArrival(): void {
   hushBgm(3)
   playTones([7, 9, 10, 12, 14, 12, 15].map((n, i) => bell(n, i * 0.14, i === 6 ? 1.4 : 0.4, 0.1)))

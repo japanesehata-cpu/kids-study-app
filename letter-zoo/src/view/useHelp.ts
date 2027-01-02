@@ -10,8 +10,9 @@ export type Help = 0 | 1 | 2
 /** Grows while no finger touches or moves, and is gone as soon as one does. A finger that
  * only rests on the screen does not hold it back. `step` starts the waiting again. */
 export function useHelp(step: string, misses: number, atOnce: boolean): Help {
-  const [help, setHelp] = useState<Help>(0)
+  const [given, setGiven] = useState<{ step: string; help: Help }>({ step, help: 0 })
   useEffect(() => {
+    const setHelp = (help: Help) => setGiven({ step, help })
     let timers: ReturnType<typeof setTimeout>[] = []
     const wait = (first: number) => {
       timers.forEach(clearTimeout)
@@ -31,5 +32,6 @@ export function useHelp(step: string, misses: number, atOnce: boolean): Help {
       for (const sign of signs) window.removeEventListener(sign, restart, true)
     }
   }, [step, misses, atOnce])
-  return help
+  // What was given for the last step is not for this one.
+  return given.step === step ? given.help : 0
 }

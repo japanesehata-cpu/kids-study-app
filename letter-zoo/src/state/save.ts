@@ -10,10 +10,12 @@ export interface Save {
   round: Round | null
   /** Finished so far. */
   rounds: number
+  /** The highest score of a round. */
+  best: number
   finds: Finds
 }
 
-export const emptySave = (): Save => ({ version: 1, round: null, rounds: 0, finds: {} })
+export const emptySave = (): Save => ({ version: 1, round: null, rounds: 0, best: 0, finds: {} })
 
 export function writeSave(save: Save): void {
   writeJson(SAVE_KEY, save)
@@ -44,7 +46,7 @@ function readWord(raw: unknown, board: Pick<Board, 'cols' | 'rows' | 'cells'>): 
   const [animal, lang, path] = [raw.animal as Animal, raw.lang as Lang, raw.path as number[]]
   const name = [...nameOf(animal, lang)]
   const fits = path.length === name.length && path.every((cell, i) => board.cells[cell] === name[i] && (i === 0 || neighbours(board, path[i - 1]).includes(cell)))
-  return fits ? { animal, lang, path, found: raw.found === true } : null
+  return fits ? { animal, lang, path, found: raw.found === true, ...(isCount(raw.points) && { points: raw.points }) } : null
 }
 
 function readBoard(raw: unknown): Board | null {
@@ -62,7 +64,7 @@ function readRound(raw: unknown, finds: Finds): Round | null {
   if (!isRecord(raw) || !AREAS.includes(raw.area as Area) || !KINDS.includes(raw.kind as Kind) || !Array.isArray(raw.boards)) return null
   const boards = raw.boards.map(readBoard)
   if (!isOpen(finds, raw.area as Area) || boards.includes(null) || !isCount(raw.at) || raw.at >= boards.length) return null
-  return { area: raw.area as Area, kind: raw.kind as Kind, boards: boards as Board[], at: raw.at }
+  return { area: raw.area as Area, kind: raw.kind as Kind, boards: boards as Board[], at: raw.at, run: isCount(raw.run) ? raw.run : 0 }
 }
 
 /** Reads the save piece by piece: a damaged part goes back to its initial state without
@@ -71,5 +73,5 @@ export function loadSave(): Save {
   const raw = readJson(SAVE_KEY)
   if (!isRecord(raw)) return emptySave()
   const finds = readFinds(raw.finds)
-  return { version: 1, finds, rounds: isCount(raw.rounds) ? raw.rounds : 0, round: readRound(raw.round, finds) }
+  return { version: 1, finds, rounds: isCount(raw.rounds) ? raw.rounds : 0, best: isCount(raw.best) ? raw.best : 0, round: readRound(raw.round, finds) }
 }

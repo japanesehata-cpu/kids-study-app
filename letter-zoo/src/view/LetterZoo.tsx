@@ -44,7 +44,7 @@ export function LetterZoo({ start, onHome }: { start: Place; onHome: () => void 
       board={board}
       finds={save.finds}
       first={save.rounds === 0}
-      onFind={(index) => update(findWord(latest.current, index))}
+      onFind={(index, helped) => update(findWord(latest.current, index, helped))}
       onDone={() => {
         const next = advance(latest.current)
         update(next.save)

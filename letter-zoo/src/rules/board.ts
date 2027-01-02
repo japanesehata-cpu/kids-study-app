@@ -7,6 +7,8 @@ export interface Word {
   /** The numbers of its cells, in reading order. */
   path: number[]
   found: boolean
+  /** What it brought when it was found. */
+  points?: number
 }
 
 export interface Board {

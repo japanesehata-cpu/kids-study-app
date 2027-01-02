@@ -23,7 +23,7 @@ export function usePicture(name: string) {
   }
 }
 
-export const PICTURES = [...ICONS.map((icon) => `icon-${icon}`), 'flower', ...ANIMALS.map(animalPicture), ...AREAS.map((area) => `place-${area}`)]
+export const PICTURES = [...ICONS.map((icon) => `icon-${icon}`), 'flower', 'crown', ...ANIMALS.map(animalPicture), ...AREAS.map((area) => `place-${area}`)]
 
 let kept: HTMLImageElement[] = []
 

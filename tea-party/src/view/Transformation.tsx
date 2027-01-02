@@ -68,9 +68,9 @@ export function Transformation({ effects, children }: { effects: Counts | null; 
         <motion.span
           key={i}
           className="effect-heart"
-          style={{ left: `${6 + ((i * 37) % 88)}%` }}
+          style={{ left: `${2 + ((i * 37) % 88)}%` }}
           initial={{ y: 0, scale: 0, opacity: 0 }}
-          animate={{ y: [0, -150 - (i % 3) * 30], scale: [0.3, 1.1, 1], opacity: [0, 1, 0] }}
+          animate={{ y: [0, -90 - (i % 3) * 30], scale: [0.3, 1.1, 1], opacity: [0, 1, 0] }}
           transition={{ duration: 1.9, delay: STARTS + i * 0.16, repeat: Infinity, repeatDelay: 0.5 }}
         >
           <IconArt icon="heart" />

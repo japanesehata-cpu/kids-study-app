@@ -474,7 +474,8 @@ function FlowerMark() {
   const draw = { initial: { pathLength: 0, opacity: 0 }, animate: { pathLength: 1, opacity: 1 } }
   return (
     <motion.svg className="flower-mark" viewBox="0 0 120 120" role="img" aria-label={S.right} initial={{ rotate: -10 }} animate={{ scale: [1, 1, 1.15, 1] }} transition={{ duration: 0.5, delay: 2 }}>
-      <circle cx={60} cy={60} r={56} fill="#fff" opacity={0.85} />
+      {/* The paper comes with the first stroke, and not as a blank before it. */}
+      <motion.circle cx={60} cy={60} r={56} fill="#fff" initial={{ opacity: 0 }} animate={{ opacity: 0.85 }} transition={{ duration: 0.25, delay: 0.95 }} />
       <g fill="none" stroke="#f0608f" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round">
         <motion.path d={SPIRAL} {...draw} transition={{ duration: 0.6, delay: 1 }} />
         <motion.path d={PETALS} {...draw} transition={{ duration: 0.6, delay: 1.5 }} />

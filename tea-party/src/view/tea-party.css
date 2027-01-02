@@ -3,6 +3,37 @@
   gap: 6px;
   isolation: isolate;
   overflow: hidden;
+  animation: party-appear 0.35s;
+}
+
+/* From one scene into the other, softly. */
+@keyframes party-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Nobody stands stock-still. */
+@keyframes party-breathe {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-1%) scale(0.994, 1.014);
+  }
+}
+
+.visitor .guest-art,
+.start .cake-guest .guest-art,
+.party-princess-body > * {
+  transform-origin: 50% 100%;
+  animation: party-breathe 2.8s ease-in-out infinite;
+}
+
+.party-princess-body > *,
+.cake-guest:nth-child(2n + 1) .guest-art {
+  animation-delay: -1.3s;
 }
 
 /* The room: a wall above, and below it the table, which is the lower part of the picture. */
@@ -89,6 +120,22 @@
 
 .party-seat:not(:empty) {
   border-style: solid;
+}
+
+/* Who has been served takes a seat. */
+.party-seat .guest-art {
+  animation: party-sit 0.6s 1.1s backwards;
+}
+
+@keyframes party-sit {
+  from {
+    transform: translateY(160%) scale(1.9);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(-12%) scale(1.25);
+    opacity: 1;
+  }
 }
 
 .party-seat .guest-art {
@@ -244,8 +291,9 @@
 
 .effect-heart {
   position: absolute;
-  top: 30%;
-  font-size: 22px;
+  /* From above the head: never over the face. */
+  top: -6%;
+  font-size: 24px;
   pointer-events: none;
 }
 
@@ -426,9 +474,11 @@ svg.plate-art {
   justify-content: space-evenly;
   width: 100%;
   padding: 6px 2px;
-  border-radius: 24px;
-  background: var(--card);
-  box-shadow: 0 5px 0 var(--shadow);
+  border: 3px solid #9a6a4e;
+  border-radius: 26px;
+  /* A wooden tray with a raised edge. */
+  background: linear-gradient(180deg, #f6dcbb, #f0cda3);
+  box-shadow: inset 0 0 0 4px #dba877, inset 0 9px 7px rgba(122, 76, 46, 0.2), 0 6px 0 rgba(150, 90, 90, 0.35);
 }
 
 .party-treat {
@@ -501,6 +551,18 @@ svg.plate-art {
   width: 118px;
   height: 76px;
   font-size: 40px;
+  animation: party-beckon 1.7s 1.2s ease-in-out infinite;
+}
+
+@keyframes party-beckon {
+  0%,
+  70%,
+  100% {
+    transform: scale(1);
+  }
+  85% {
+    transform: scale(1.07);
+  }
 }
 
 /* The meal */
@@ -911,5 +973,12 @@ button.cake-topping::after {
 
   .shelf-play {
     height: 96px;
+  }
+}
+
+/* Two wishes need more room above the head. */
+@media (orientation: portrait) and (max-height: 620px) {
+  [data-order='greedy'] .party-scene {
+    --guest: min(46vw, 23dvh);
   }
 }

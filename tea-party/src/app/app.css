@@ -1,58 +1,122 @@
 .start {
-  justify-content: space-evenly;
+  justify-content: flex-end;
+  gap: 6px;
   isolation: isolate;
   overflow: hidden;
-}
-
-/* The same room as in the game. */
-.start-room {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-position: 50% 100%;
-  background-size: cover;
+  /* A bright room behind the picture, should it be late. */
+  background: #ffe9ec;
 }
 
 .start h1 {
-  margin: 0;
-  font-size: min(7.6vw, 36px);
-  text-align: center;
-  color: var(--pink-deep);
-  /* Legible in front of the flags too. */
-  -webkit-text-stroke: 8px #fff;
-  paint-order: stroke fill;
-  filter: drop-shadow(0 4px 5px var(--shadow));
-}
-
-.start-character {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 26px 36px;
-  border-radius: 48px;
+  gap: 2px;
+  margin: 0 0 auto;
+  padding-top: 0.5dvh;
+  font-weight: 900;
+  line-height: 1.1;
 }
 
-.start-art {
-  display: block;
-  width: min(46vw, 19dvh, 190px);
+.start-whose {
+  color: var(--pink-deep);
+  font-size: min(8vw, 4.4dvh, 34px);
+  -webkit-text-stroke: 7px #fff;
+  paint-order: stroke fill;
+}
+
+.start-name {
+  display: flex;
+  font-size: min(13.6vw, 7.2dvh, 58px);
+  filter: drop-shadow(0 4px 0 rgba(150, 100, 140, 0.3));
+}
+
+.start-name span {
+  color: #ef7d17;
+  -webkit-text-stroke: 0.2em #fff;
+  paint-order: stroke fill;
+  animation: title-bob 2.8s ease-in-out infinite alternate;
+}
+
+.start-name span:nth-child(3n + 2) { color: #e0588d; }
+.start-name span:nth-child(3n) { color: #3a93cf; }
+.start-name span:nth-child(2n) { animation-delay: -1.4s; }
+
+@keyframes title-bob {
+  from { transform: translateY(2px) rotate(-3deg); }
+  to { transform: translateY(-3px) rotate(3deg); }
+}
+
+/* The table of the cake (view/tea-party.css), with everybody around it. */
+.start .cake-place {
+  --square: min(90vw, 36dvh, 380px);
+  flex: none;
+  align-items: flex-end;
+  height: var(--square);
+}
+
+.start .cake-scene {
+  --cake-guest: min(25vw, 13dvh, 128px);
+  position: static;
+  width: var(--square);
 }
 
 .start-play {
+  position: relative;
+  width: var(--square);
+  height: var(--square);
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.start .cake-guest > * {
+  display: block;
+  width: 100%;
+}
+
+/* ココ looks over the cake, larger than a guest would. */
+.start .cake-guest:nth-child(2) {
+  width: calc(var(--cake-guest) * 1.24);
+  height: calc(var(--cake-guest) * 1.24);
+  bottom: calc(100% - var(--cake-guest) * 0.3);
+  margin-left: calc(var(--cake-guest) * -0.62);
+}
+
+/* Nobody has come yet. */
+.start .cake-guest:empty::before {
+  content: none;
+}
+
+.start-label {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 12px);
+  margin-left: -95px;
+  flex: none;
   display: grid;
   place-items: center;
-  width: 130px;
-  height: 62px;
-  border-radius: 31px;
-  border: 3px solid var(--pink);
-  background: var(--pink-pale);
-  color: var(--pink-deep);
+  width: 190px;
+  height: 70px;
+  border-radius: 35px;
+  background: var(--pink-deep);
+  box-shadow: 0 5px 0 #b53f6e;
+  color: #fff;
   font-size: 30px;
+  animation: start-beckon 1.7s ease-in-out infinite;
+}
+
+@keyframes start-beckon {
+  0%, 70%, 100% { transform: scale(1); }
+  85% { transform: scale(1.06); }
 }
 
 .start-shelf {
-  width: 100px;
-  height: 88px;
+  flex: none;
+  width: 104px;
+  height: 84px;
+  /* Below the label, which hangs over the edge of the table. */
+  margin-top: 92px;
   padding: 6px 14px;
 }
 
@@ -65,7 +129,8 @@
 
 /* Quiet, for the parents, but legible on the picture. */
 .start-restart {
-  min-height: 60px;
+  flex: none;
+  min-height: 46px;
   background: none;
   box-shadow: none;
   color: var(--text);
@@ -130,34 +195,118 @@
   width: 130px;
 }
 
-@media (orientation: landscape) and (max-height: 500px) {
-  .start-room {
-    background-position: 50% 30%;
+@media (orientation: portrait) and (max-height: 620px) {
+  .start .cake-place {
+    --square: min(66vw, 30dvh);
   }
 
+  .start .cake-scene {
+    --cake-guest: 11.4dvh;
+  }
+
+  .start-whose {
+    font-size: 20px;
+  }
+
+  .start-name {
+    font-size: 36px;
+  }
+
+  .start-label {
+    height: 60px;
+  }
+
+  .start-shelf {
+    height: 66px;
+    margin-top: 78px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
   .start {
-    flex-flow: row wrap;
-    justify-content: center;
-    align-content: space-evenly;
-    gap: 0 40px;
+    display: grid;
+    grid-template: auto 84px auto auto 1fr / 1.2fr 1fr;
+    justify-items: center;
+    align-items: center;
+    gap: 2px 20px;
   }
 
   .start h1 {
+    grid-area: 1 / 1 / 2 / 3;
+    flex-direction: row;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+  }
+
+  .start-whose {
+    font-size: 24px;
+  }
+
+  .start-name {
+    font-size: 34px;
+  }
+
+  /* The button itself reaches over both columns: the table left, its label right. */
+  .start .cake-place {
+    --square: 56dvh;
+    grid-area: 2 / 1 / 6 / 3;
+    align-self: end;
+    justify-content: flex-start;
+    max-width: none;
+  }
+
+  .start .cake-room {
+    left: 50%;
+  }
+
+  .start-play {
     width: 100%;
-    font-size: 32px;
   }
 
-  .start-character {
-    padding: 14px 30px;
-    gap: 8px;
+  .start .cake-scene {
+    --cake-guest: 22dvh;
+    position: absolute;
+    left: calc((100% - 20px) * 0.2727 - var(--square) / 2);
+    bottom: 0;
   }
 
-  .start-art {
-    width: 22dvh;
+  .start .cake-guest:nth-child(1) {
+    left: -16%;
+  }
+
+  .start .cake-guest:nth-child(2) {
+    left: 50%;
+    bottom: 90%;
+    z-index: -1;
+  }
+
+  .start .cake-guest:nth-child(3) {
+    left: 116%;
+  }
+
+  .start-label {
+    left: calc((100% - 20px) * 0.7727 + 20px);
+    /* Right below the title. */
+    top: calc(-1 * (44dvh - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+    height: 62px;
+  }
+
+  .start-shelf {
+    grid-area: 3 / 2;
+    z-index: 1;
+    height: 72px;
+    margin: 0;
+  }
+
+  .start-restart {
+    grid-area: 4 / 2;
+    z-index: 1;
   }
 
   .start-credit {
-    width: 100%;
-    text-align: center;
+    grid-area: 5 / 2;
+    align-self: start;
+    z-index: 1;
   }
 }
